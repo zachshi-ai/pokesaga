@@ -91,6 +91,8 @@ def main():
     for name, ident in aliases.items():
         if ident in pairs:
             register(name, *pairs[ident])
+    if "究极爆裂结晶" in icons:
+        icons["究极奈克洛Ｚ"] = icons["究极爆裂结晶"]
     shapes = sorted(set(icons.values()))
     if not shapes:
         raise FileNotFoundError(f"未找到 {src} 中的道具图片及调色板")

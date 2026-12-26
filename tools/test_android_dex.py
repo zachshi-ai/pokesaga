@@ -38,12 +38,32 @@ def run(adb_path, serial, out):
 
     def tap(x,y):
         sx, sy = pixel(x, y)
-        adb("shell","input","tap",str(sx),str(sy))
-        time.sleep(.36)
+        adb("shell","input","swipe",str(sx),str(sy),str(sx),str(sy),"92")
+        time.sleep(.42)
+
+    def wait_screen(name, ready):
+        deadline = time.monotonic() + 40
+        while time.monotonic() < deadline:
+            frame = capture()
+            if ready(frame):
+                time.sleep(.65)
+                return
+            time.sleep(.25)
+        frame.save(out / ("missing-" + name + ".png"))
+        raise RuntimeError("Screen did not appear: " + name)
 
     def arrival():
         adb("shell","am","start","-W","-n",ACTIVITY)
-        time.sleep(2)
+        wait_screen("title", lambda im: im.getpixel(pixel(49, 219))[0] > 220 and
+                    im.getpixel(pixel(49, 219))[2] < 175 and im.getpixel(pixel(425, 11))[2] > 105)
+
+    def has_start_button(im):
+        # Wait for the first rendered field. The title discards queued touches
+        # while a large save is loading, so a fixed delay can miss START.
+        icon = im.crop((*pixel(402, 9), *pixel(452, 33)))
+        values = list(icon.getdata())
+        return (sum(min(rgb) > 224 for rgb in values) > len(values) * .035 and
+                sum(r < 70 and 42 < g < 99 and 38 < b < 96 for r,g,b in values) > len(values) * .55)
 
     def write_save(raw):
         adb("shell","am","force-stop",PACKAGE)
@@ -88,6 +108,7 @@ def run(adb_path, serial, out):
         write_save(json.dumps(save,ensure_ascii=False).encode())
         arrival()
         tap(102,219)  # Continue from the title into the prepared save.
+        wait_screen("field", has_start_button)
         tap(435,22)  # Open the field START menu.
         tap(393,72)  # Select Pokédex, its first row.
         lookup("990",True)
@@ -112,6 +133,8 @@ def run(adb_path, serial, out):
         portrait(869,"ALCREMIE_MATCHA_CREAM_RIBBON",True,"09-alcremie-square")
     finally:
         write_save(raw)
+        if adb("exec-out","run-as",PACKAGE,"cat","files/save.json") != raw:
+            raise RuntimeError("Failed to restore the test slot")
         arrival()
     print("ANDROID DEX PASS: 9 screenshots; original QA save restored")
 

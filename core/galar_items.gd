@@ -8,13 +8,14 @@ const CARDS := {
 }
 const FLIGHTS := [
 	["化朗镇","galar_postwick","g_home"],["木杆镇","galar_wedgehurst","g_leon_arrives"],
-	["旷野地带车站","galar_wild_south","g_train"],["机擎市","galar_motostoke","g_leon_card"],
+	["旷野地带车站","galar_meetup","g_train"],["机擎市","galar_motostoke","g_leon_card"],
 	["草路镇","galar_turffield","g_yamper"],["水舟镇","galar_hulbury","g_hulbury_rose"],
 	["拳关市","galar_hammerlocke","g_hammer_rose"],["溯传镇","galar_stow","g_gym_4_ready"],
 	["舞姿镇","galar_ballonlea","g_gym_5_ready"],["战竞镇","galar_circhester","g_gym_6_ready"],
 	["尖钉镇","galar_spikemuth","g_badge_7"],["宫门市","galar_wyndon","g_wyndon_arrival"]]
 const CAMPS := ["galar_1","galar_2","galar_3","galar_4","galar_wild_south","galar_wild_lake","galar_wild_north",
-	"galar_5","galar_6","galar_7","galar_8","galar_9","galar_10","galar_lake_out"]
+	"galar_5","galar_6","galar_7","galar_8","galar_9","galar_10","galar_lake_out",
+	"galar_dusty","armor_desert","armor_challenge_beach"]
 
 static func use(g,item_name: String) -> bool:
 	if preload("res://core/galar_hotel_cafes.gd").use(g,item_name):return true
@@ -22,11 +23,7 @@ static func use(g,item_name: String) -> bool:
 	elif item_name=="伽勒尔宝可梦图鉴":g._open_dex()
 	elif item_name==SWIFT:_swift(g)
 	elif item_name=="露营组合":_camp(g)
-	elif item_name=="宝可梦盒":
-		var mid:=str(g.world.map_data.get("id",""))
-		if mid in ["galar_turffield_pitch","galar_turffield_mission"]:
-			g._dialog(["道馆挑战进行中，走回大厅再打开宝可梦盒。"],item_name)
-		else:g._open_pc(false)
+	elif item_name=="宝可梦盒":g._open_pc(false)
 	elif item_name=="飞翔出租车":_taxi(g)
 	elif item_name=="伽勒尔离洞绳":_rope(g)
 	elif item_name=="许愿星":g._dialog(["从夜空坠落的星形石头。把它带回二号道路的湖边，木兰博士知道该怎么使用。"],item_name)
@@ -52,12 +49,20 @@ static func _camp(g) -> void:
 			g._heal_party()
 			g._dialog(["大家分着吃完了热咖喱，体力和招式次数都恢复了！"],"露营组合"))
 
+static func outdoors(m:Dictionary)->bool:
+	# Include the upper floors and annexes whose map IDs have no _room suffix.
+	if m.get("region","")!="galar" or m.get("hoenn_art",{}).get("indoor_light",false):return false
+	if m.get("biome","") in ["interior","cave"] or m.get("style","") in ["facility","interior","gym","crossing"]:return false
+	return m.id not in ["galar_turffield_pitch","galar_turffield_mission","galar_tower_summit"]
+
 static func _taxi(g) -> void:
-	var mid:=str(g.world.map_data.get("id",""))
-	if g.world.map_data.get("region","")!="galar" or mid in ["galar_mine","galar_mine2","galar_turffield_pitch","galar_turffield_mission"] or mid.ends_with("_room") or mid in ["galar_motostoke_stadium","galar_motostoke_inn","galar_player_home","galar_hop_home","galar_hop_upstairs"]:
+	if not outdoors(g.world.map_data):
 		g._dialog(["请到伽勒尔的户外呼叫飞翔出租车。"],"飞翔出租车")
 		return
-	var places:=FLIGHTS.filter(func(row):return bool(g._flags().get(row[2],false)))
+	var progress:Dictionary=g._flags()
+	var campaign=load("res://core/galar_campaign.gd")
+	var places:=FLIGHTS.filter(func(row):
+		return progress.get(row[2],false) and campaign.gate({"region":"galar","map":row[1]},progress,g.world.map_data)=="")
 	if places.is_empty():return
 	g._pick("飞翔出租车 · 要到哪里？",places.map(func(row):return row[0]),func(i):
 		var m: Dictionary=g.get_node("/root/Data").load_map("galar",places[i][1])

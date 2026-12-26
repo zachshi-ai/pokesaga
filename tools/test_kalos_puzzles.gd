@@ -47,13 +47,17 @@ func run()->void:
 	w.taken=JSON.parse_string(JSON.stringify(controls.progress))
 	check(w.can_enter(Vector2i(19,13),Vector2i.UP),"reloaded active ice bridge")
 	var kalos:Dictionary=db.load_map("kalos","kalos_geosenge")
+	w.load_map(kalos)
 	var normal:=Geometry.town(w,kalos.hoenn_art,{})
 	var initial: Array=w.emerald_collision
 	var weapon:=Geometry.town(w,kalos.hoenn_art,{"k_two_buttons":true})
 	var during: Array=w.emerald_collision
 	var crater:=Geometry.town(w,kalos.hoenn_art,{"k_two_buttons":true,"k_last_lysandre":true})
 	check(initial!=during and during!=w.emerald_collision,"three Geosenge collision phases")
-	check(normal.scene!=weapon.scene and weapon.scene!=crater.scene,"three Geosenge field appearances")
+	check(normal.street_pages!=weapon.street_pages and weapon.street_pages!=crater.street_pages,"three Geosenge field appearances")
+	check(w.emerald_collision!=initial and initial==kalos.physics.collision,"no mutation of town map")
+	for state in [normal,weapon,crater]:
+		check(ResourceLoader.exists(state.street_pages.back()[0]),"missing active layer")
 	var fairy:Dictionary=db.load_map("kalos","kalos_gym_laverre")
 	var portals:Array=fairy.warps.filter(func(row):return row.to.map==fairy.id)
 	check(portals.size()==24 and portals.filter(func(row):return row.to.get("kalos_requires",[])==["k_badge_6"]).size()==2,"twelve pairs and the badge shortcut")

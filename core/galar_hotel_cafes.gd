@@ -27,6 +27,21 @@ static func team(city:String,early:bool)->Array:
 	if city=="hammerlocke":return [{"species":685,"level":37,"moves":[583,496,270,412]},{"species":869,"level":37,"moves":[605,496,213,345]}]
 	return [{"species":685,"level":47,"moves":[605,53,270,85]},{"species":869,"level":47,"moves":[605,105,94,345]}]
 
+static func board(g,city:String)->void:
+	var f:Dictionary=g._flags()
+	var today:=Time.get_date_string_from_system()
+	var status:="本店今天已对战，明天再来。" if f.get("g_cafe_"+city,"")==today else "今日可挑战，前往柜台找店长。"
+	var levels:=team(city,not f.get("g_badge_2",false))
+	var heading:="双打" if levels.size()>1 else "单打"
+	var names:=PackedStringArray()
+	for m in levels:
+		names.append("%s Lv.%d"%[g.get_node("/root/Data").species_of(int(m.species)).name,m.level])
+	var remaining:=PackedStringArray()
+	for k in ["motostoke","hammerlocke","wyndon"]:
+		if f.get("g_cafe_"+k,"")!=today:remaining.append({"motostoke":"机擎","hammerlocke":"拳关","wyndon":"宫门"}[k])
+	g._dialog([status,"%s　%s"%[heading,"、".join(names)],
+		"三间店都挑战过了，明天见！" if remaining.is_empty() else "今天还能挑战的分店有%s。"% "、".join(remaining)],"对战预告")
+
 static func cafe(g,city:String)->void:
 	var f:Dictionary=g._flags()
 	var today:=Time.get_date_string_from_system()
@@ -114,6 +129,18 @@ static func use(g,name:String)->bool:
 	else:g._pick("让谁学习？",labels,func(i):g._tm_teach_one(id,slots[i],"刺耳声" if id==103 else "假哭",true))
 	return true
 
+static func evidence(tag:String,f:Dictionary)->String:
+	if f.get("g_ionia_solved",false):
+		return {"tray":"果盘上还沾着一点红色果汁。侦探已经把丢失的树果还给了旅客。",
+			"bed":"床单已经换过了。床边不再有那些小脚印。",
+			"window":"窗闩依旧牢牢扣着。屋里的失窃案已经查清了。"}[tag]
+	if not f.get("g_ionia_case",false):return "房里的人都在找东西，先问问果盘旁的侦探吧。"
+	var trace:String={"tray":"果盘空了，地毯左边还散着几粒果籽。","bed":"床单上有一串小脚印，从床沿一直延伸到地毯旁。","window":"窗闩从里面扣紧了，积雪上也没有脚印。"}[tag]
+	var n:=0
+	for j in 3:
+		if f.get("g_ionia_guest_"+str(j),false):n+=1
+	return trace+("\n三份证词齐了。去找最可疑的那一位吧。" if n==3 else "\n已经听过 %d / 3 份证词。"%n)
+
 static func talk(g,role:String)->void:
 	var f:Dictionary=g._flags()
 	if role in ["venue_fitting","venue_style_guest"] or role.begins_with("venue_salon_") or role.begins_with("venue_boutique_"):
@@ -122,7 +149,10 @@ static func talk(g,role:String)->void:
 	if role.begins_with("venue_suspect_"):
 		var i:=int(role.get_slice("_",2))
 		if f.get("g_ionia_case",false):f["g_ionia_guest_"+str(i)]=true;g._persist()
-		g._dialog([SUSPECTS[i]]);return
+		if f.get("g_ionia_solved",false):
+			g._dialog([["树果找回来了，下回还是放进柜子里吧。","我一会儿再来换床单。","瞧，它连最后一颗果籽都没放过！"][i]])
+		else:g._dialog([SUSPECTS[i]])
+		return
 	match role:
 		"venue_morimoto":morimoto(g)
 		"venue_director":director(g)
@@ -132,7 +162,8 @@ static func talk(g,role:String)->void:
 			f.g_ionia_case=true;g._persist()
 			g._dialog(["树果失踪案已经结案，多谢你。" if f.get("g_ionia_solved",false) else "客人的树果不见了。帮我问问屋里的三位客人，再去和你怀疑的家伙说话。"],"侦探")
 		"venue_skwovet":
-			if f.get("g_ionia_solved",false) or not f.get("g_ionia_guest_0",false) or not f.get("g_ionia_guest_1",false) or not f.get("g_ionia_guest_2",false):
+			if f.get("g_ionia_solved",false):g._dialog(["它把爪子藏到了身后。"],"贪心栗鼠");return
+			if not f.get("g_ionia_case",false) or not f.get("g_ionia_guest_0",false) or not f.get("g_ionia_guest_1",false) or not f.get("g_ionia_guest_2",false):
 				g._dialog(["它鼓着腮帮盯着你。"],"贪心栗鼠");return
 			g._give_bag_item("广角镜","held","WIDE_LENS")
 			f.g_ionia_solved=true;g._persist()

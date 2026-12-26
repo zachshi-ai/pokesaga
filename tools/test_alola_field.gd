@@ -12,6 +12,22 @@ func run() -> void:
 	var book:Dictionary=Machines.book(game._flags())
 	for v in Field.VERSIONS:
 		var f:Dictionary={"a_version":v,"a_starter":725}
+		for area in [["aether_docks","a_nanu","a_faba",2,"骷髅队员"],
+				["aether_lab_b","a_faba","a_lusamine",5,"以太职员"],
+				# Route 17 trainer 320 is on the Sun/Moon roster only.
+				["17","a_kidnapped","a_lillie_taken",3 if v.begins_with("ultra") else 4,"骷髅队员"],
+				["po","a_kidnapped","a_lillie_taken",4,"骷髅队员"],
+				["shady_house_131","a_kidnapped","a_lillie_taken",1,"骷髅队员"]]:
+			var field:Dictionary=db.load_map("alola","alola_"+str(area[0]))
+			var stage:=f.duplicate()
+			expect(Routes.roster(field,stage,[]).is_empty(),v+" before "+area[0])
+			stage[area[1]]=true
+			var present:=Routes.roster(field,stage,[])
+			expect(present.size()==int(area[3]),v+" active "+area[0])
+			for visitor in present:
+				expect(preload("res://core/alola_cast.gd").character(visitor)==area[4],v+" role "+area[0])
+			stage[area[2]]=true
+			expect(Routes.roster(field,stage,[]).is_empty(),v+" after "+area[0])
 		var table:Dictionary=Machines.book(f)
 		expect(table.size()==100,v+" has 100 machines")
 		for num in table:
@@ -45,9 +61,40 @@ func run() -> void:
 		var bag:=game.bag_items.duplicate(true) as Array
 		Routes.harvest(game,piles[0])
 		expect(game.bag_items==bag,"daily harvest cannot repeat")
+	await reef_trip(db)
 	game.save_data.money=cash
 	game.queue_free()
 	await process_frame
 	Save.clear_test_slot()
 	print("ALOLA FIELD ", "FAIL" if failed else "PASS"," checks=",checks)
 	quit(1 if failed else 0)
+
+func reef_trip(db) -> void:
+	var m:Dictionary=db.load_map("alola","alola_15")
+	var w=game.world
+	w.taken=game._flags()
+	w.load_map(m)
+	w.warp_to(Vector2i(36,76))
+	w.finish_walk()
+	w.facing="left"
+	w.toggle_surf()
+	w.tick_walk(1.0)
+	for i in 9:
+		expect(w.step(Vector2i.LEFT),"swim up to reef")
+		w.tick_walk(1.0)
+	expect(w.surfing and w.player_pos==Vector2i(26,76),"surf at breakwater")
+	game._on_action()
+	expect(not w.object_at(Vector2i(25,76)).is_empty() and not w.step(Vector2i.LEFT),"cannot break reef before Sharpedo")
+	game._close_all_dialogs()
+	game._flags().a_ride_sharpedo=true
+	game._on_action()
+	expect(w.object_at(Vector2i(25,76)).is_empty(),"Sharpedo opens tidal pool")
+	for i in 12:
+		expect(w.step(Vector2i.LEFT),"cross to sandbar")
+		w.tick_walk(1.0)
+	var old:int=game._bag_count("大珍珠")
+	game._on_action()
+	expect(game._bag_count("大珍珠")==old+1 and not w.surfing,"collect pearl after landing")
+	w.load_map(m)
+	expect(w.object_at(Vector2i(25,76)).is_empty() and w.object_at(Vector2i(13,76)).is_empty(),"reef and pearl persist")
+	await process_frame

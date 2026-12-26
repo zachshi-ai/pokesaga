@@ -30,6 +30,7 @@ static func graph(db,era: String) -> bool:
 			continue
 		for w in Passages.active(m):
 			var destinations: Array=[w.to]
+			if w.to.has("unova_phase_exit"):destinations.append(w.to.merged(w.to.unova_phase_exit.target,true))
 			for port in w.to.get("unova_dock_returns",{}).values():destinations.append(w.to.merged(port,true))
 			for dest in destinations:
 				if dest.region!="unova" or str(dest.map).begins_with("unova_pass_"):continue
@@ -52,6 +53,7 @@ static func reach(db,era: String) -> bool:
 	for room in all:
 		for w in Passages.active(room.m):
 			var targets: Array=[w.to]
+			if w.to.has("unova_phase_exit"):targets.append(w.to.merged(w.to.unova_phase_exit.target,true))
 			for dock in w.to.get("unova_dock_returns",{}).values():targets.append(w.to.merged(dock,true))
 			for t in targets:
 				if t.region=="unova" and t.map!=room.mid:
@@ -114,10 +116,23 @@ static func ledges(db,w,era: String) -> bool:
 			var direction: Vector2i=DIR[warp.trigger]
 			w.warp_to(start)
 			w.surfing=w.is_water(start) or w.is_water(target)
-			if not w.step(direction) or w.player_pos!=target or not w.jumping:
+			var slide:bool=warp.get("source_warp","")=="ledge_scree"
+			var current:bool=warp.get("water_current",false)
+			if current:
+				w.surfing=false
+				if w.can_step(direction) or w.step(direction):
+					print("unova current without Surf ",era,"/",room.mid," ",start)
+					ok=false
+				w.surfing=true
+			if not w.step(direction) or w.player_pos!=target or w.jumping==(slide or current) or w.scree_slide!=slide or w.riding_current!=current:
 				print("unova ledge: ",era,"/",room.mid," ",start," -> ",target)
 				ok=false
+			if current:
+				w.tick_walk(0.09)
+				if not w.surfing or w.jump_lift!=0 or w.render_pos in [Vector2(start),Vector2(target)]:
+					print("unova current animation ",room.mid," ",start)
+					ok=false
 			w.finish_walk()
 			tested+=1
-	print("unova ledges: ",era," actual jumps=",tested)
+	print("unova ledges: ",era," jumps, slides and currents=",tested)
 	return ok

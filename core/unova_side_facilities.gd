@@ -16,7 +16,35 @@ static func data() -> Dictionary:
 static func side():
 	return load("res://core/unova_side.gd")
 
-static func open(g,kind: String) -> void:
+# The two opposite lobbies access one tournament. A paused run keeps
+# its original squad and wins whichever side it is resumed from.
+static func location(g,kind: String) -> String:
+	if kind=="tower" and g.world.map_data.get("unova_zone","")=="white_treehollow":
+		return "白色树洞"
+	return NAMES[kind]
+
+const SERVICES:=["单打列车","超级单打列车","双打列车","超级双打列车"]
+
+static func platform(g,line:int)->void:
+	if not g._flags().get(Field.flag_prefix(g._flags())+"badge_3",false):
+		g._dialog(["拿到第三枚徽章后，就能在齿轮站办理手续了。"],"站务员")
+		return
+	if line==4:
+		var scores:=PackedStringArray()
+		var prefix:="us_record_"+Field.era(g._flags())
+		for mode in SERVICES:
+			scores.append("%s　%d 连胜"%[mode,int(g.save_data.get(prefix+mode,0))])
+		g._dialog([scores[0]+"\n"+scores[1],scores[2]+"\n"+scores[3]],"最高连胜纪录")
+	elif line==5:exchange(g)
+	elif line==6:
+		g._pick("要在休息室等下一班车吗？",["休息一会儿","直接出发"],func(i):
+			if i!=0:return
+			g._heal_party()
+			g._persist()
+			g._dialog(["伙伴们都恢复了精神。出发前记得看看站牌。"],"值班员"))
+	elif line>=0 and line<4:open(g,"subway",SERVICES[line])
+
+static func open(g,kind: String,line: String="") -> void:
 	if kind=="pwt":
 		load("res://core/unova_side_pwt.gd").open(g)
 		return
@@ -32,10 +60,17 @@ static func open(g,kind: String) -> void:
 	if kind=="subway":
 		for mode in ["单打列车","双打列车"]:
 			if int(g.save_data.get("us_record_"+era+mode,0))>=21:modes.append("超级"+mode)
+	if kind=="subway" and not line.is_empty():
+		if line not in modes:
+			g._dialog(["请先在%s取得二十一连胜，再来搭乘%s。"%[line.trim_prefix("超级"),line]],"检票员")
+			return
+		modes=[line]
 	var labels:=modes.duplicate()
-	if kind!="tower":labels.append("兑换奖品（%d BP）"%int(g.save_data.get("unova_bp",0)))
+	if kind!="tower" and line.is_empty():labels.append("兑换奖品（%d BP）"%int(g.save_data.get("unova_bp",0)))
 	labels.append("离开")
-	g._pick(NAMES[kind],labels,func(i):
+	var title:=location(g,kind)
+	if kind=="tower":title+=" · 两馆共用挑战进度"
+	g._pick(title,labels,func(i):
 		if i==labels.size()-1:return
 		if i>=modes.size():exchange(g);return
 		var mode: String=modes[i]
@@ -59,7 +94,7 @@ static func enroll(g,key: String,kind: String,mode: String,chosen: Array) -> voi
 
 static func menu(g,run: Dictionary) -> void:
 	var kind:=str(run.kind)
-	var prompt: String="%s · %s"%[NAMES[kind],run.mode]
+	var prompt: String="%s · %s"%[location(g,kind),run.mode]
 	if kind=="tower":prompt+=" · "+("寻找守门训练家" if int(run.round)==0 else "挑战区域首领")
 	elif kind=="subway":prompt+=" · %d 连胜"%(int(run.start)+int(run.round))
 	else:prompt+=" · "+["第一轮","半决赛","决赛"][int(run.round)]
@@ -150,7 +185,7 @@ static func finish(g,run: Dictionary,win: bool) -> void:
 		g.save_data.unova_bp=int(g.save_data.get("unova_bp",0))+bp
 		text="全场获胜！获得 %d BP。"%bp
 	g._persist()
-	g._dialog([text],NAMES[run.kind])
+	g._dialog([text],location(g,run.kind))
 
 static func exchange(g) -> void:
 	var bp:=int(g.save_data.get("unova_bp",0))

@@ -25,35 +25,91 @@ func command(words: String,at: Vector2,extent: Vector2)->Button:
 	add_child(button)
 	return button
 
+var count:Label
+const METAL:=Color("#89979f")
+const INK:=Color("#172038")
+const SUN:=Color("#ffcd6f")
+const DUSK:=Color("#ff9a96")
+const INSTRUCTION:="照一侧石壁的纹样点亮七盏灯，再检查石像。"
+
+func face(fill:Color,edge:Color,highlight:Color)->StyleBoxFlat:
+	var box:=StyleBoxFlat.new()
+	box.bg_color=fill
+	box.border_color=edge
+	box.set_border_width_all(2)
+	box.set_corner_radius_all(4)
+	box.shadow_size=2
+	box.shadow_offset=Vector2(0,2)
+	box.shadow_color=highlight
+	box.anti_aliasing=false
+	return box
+
+func detail(b:Button,on:Color)->void:
+	var normal:=face(Color("#303e59"),METAL,INK)
+	var down:=face(on,Color("#ffedb8"),Color("#96523c"))
+	b.add_theme_stylebox_override("normal",normal)
+	b.add_theme_stylebox_override("hover",face(Color("#435675"),Color("#beddeb"),INK))
+	b.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("pressed",down)
+	b.add_theme_stylebox_override("hover_pressed",down)
+	b.add_theme_color_override("font_pressed_color",INK)
+	b.add_theme_color_override("font_hover_pressed_color",INK)
+	b.add_theme_color_override("font_color",Color("#ebf6e0"))
+
+func _draw()->void:
+	draw_rect(Rect2(0,0,480,320),INK)
+	for y in range(0,320,12):
+		for x in range(-32+(y%24)*2,480,44):
+			draw_rect(Rect2(x,y,43,11),Color("#28334b"))
+			draw_rect(Rect2(x,y,42,1),Color("#38405a"))
+	for frame in [Rect2(8,63,251,212),Rect2(267,63,204,139)]:
+		draw_style_box(face(Color("#1e2941"),Color("#758696"),INK),frame)
+		for x in [frame.position.x+6,frame.end.x-7]:
+			for y in [frame.position.y+6,frame.end.y-7]:
+				draw_rect(Rect2(x,y,3,3),SUN)
+	for j in 2:
+		var origin:=Vector2(289+j*96,117)
+		for i in SPOTS.size():
+			var where:=origin+Vector2(SPOTS[i])*15.
+			var c:Color=(SUN if j==0 else DUSK) if i in [ELECTRIC,DRAGON][j] else Color("#48546a")
+			draw_circle(where,6,INK)
+			draw_circle(where+Vector2.UP,5,c)
+			draw_rect(Rect2(where+Vector2(-2,-4),Vector2(4,1)),c.lightened(.38))
+	draw_rect(Rect2(17,285,446,2),Color("#718292"))
+	for i in range(5):
+		draw_rect(Rect2(186+i*26,283,6,6),SUN if i==2 else METAL)
+
+func refresh_count()->void:
+	count.text="点亮 %d / 7"%lamps.filter(func(b):return b.button_pressed).size()
+	hint.text=INSTRUCTION
+
 func _ready()->void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var panel:=ColorRect.new()
-	panel.color=Color("#25363d")
-	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(panel)
-	caption(self,"抉择遗迹",Vector2(20,8),24)
-	hint=caption(self,"按石壁上的纹样点亮地板，再唤醒石像。",Vector2(21,41),14)
+	caption(self,"抉择遗迹",Vector2(14,3),22)
+	hint=caption(self,INSTRUCTION,Vector2(16,35),14)
+	count=caption(self,"",Vector2(372,12),16)
+	count.add_theme_color_override("font_color",SUN)
 	for i in SPOTS.size():
 		var pos:=Vector2(SPOTS[i])
-		var b:=command("○",Vector2(26,67)+pos*Vector2(43,39),Vector2(41,37))
+		var b:=command("○",Vector2(17,76)+pos*Vector2(47,47),Vector2(44,44))
 		b.name="Lamp"+str(i+1)
+		b.add_theme_font_size_override("font_size",22)
+		detail(b,SUN)
 		b.toggle_mode=true
-		b.tooltip_text="石灯 "+str(i+1)
 		b.toggled.connect(func(on):
 			b.text="●" if on else "○"
-			b.modulate=Color("#ffe59d") if on else Color.WHITE)
+			refresh_count())
 		lamps.append(b)
 	for j in 2:
-		var origin:=Vector2(296+j*95,105)
-		caption(self,["电纹","龙首"][j],origin+Vector2(3,-30),16)
-		for i in SPOTS.size():
-			var dot:=ColorRect.new()
-			dot.position=origin+Vector2(SPOTS[i])*12
-			dot.size=Vector2(6,6)
-			dot.color=(Color("#e6c87c") if j==0 else Color("#e9a5a1")) if i in [ELECTRIC,DRAGON][j] else Color("#506066")
-			add_child(dot)
-	command("检查石像",Vector2(278,210),Vector2(120,39)).pressed.connect(check)
-	command("离开",Vector2(402,210),Vector2(67,39)).pressed.connect(func():cancelled.emit())
+		var label:=caption(self,["电纹","龙首"][j],Vector2(302+j*96,78),17)
+		label.add_theme_color_override("font_color",SUN if j==0 else DUSK)
+	var inspect:=command("检查石像",Vector2(268,213),Vector2(120,54))
+	var leave:=command("离开",Vector2(395,213),Vector2(76,54))
+	detail(inspect,SUN)
+	detail(leave,DUSK)
+	inspect.pressed.connect(check)
+	leave.pressed.connect(func():cancelled.emit())
+	refresh_count()
 
 func check()->void:
 	var lit: Array=[]

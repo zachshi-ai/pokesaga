@@ -59,6 +59,16 @@ static func phase(crop: Dictionary,now: int=-1) -> String:
 	if p>=.25:return "发芽"
 	return "播种"
 
+static func view(crop: Dictionary,now: int) -> Dictionary:
+	if not crop.has("berry"):
+		return {"art":"field_berry_mulch" if crop.has("mulch") else "field_berry_soil","next":0,"wet":false}
+	var stage:=phase(crop,now)
+	var elapsed:=maxi(0,now-int(crop.at))
+	var block:=int(data().berries[crop.berry][1])*900
+	var art: String={"播种":"pip","发芽":"seed","长高":"bush","开花":"blossoms","成熟":"ripe"}[stage]
+	var due:=0 if stage=="成熟" else int(crop.at)+(floori(float(elapsed)/block)+1)*block
+	return {"art":"field_berry_"+art,"next":due,"wet":crop.get("water",[]).has(stage)}
+
 static func yield_count(spec: Array,crop: Dictionary) -> int:
 	var fertilizer:=str(crop.get("mulch",""))
 	var watering_bonus: int=crop.water.size() * (2 if fertilizer in ["速效肥","惊奇肥"] else 1)
@@ -84,7 +94,7 @@ static func plot(g,i: int,bed: Dictionary) -> void:
 			var which: String=choices[n]
 			if g._bag_count(label(g,which))<1:return
 			g._consume_item(label(g,which));crop.berry=which;crop.at=int(Time.get_unix_time_from_system());crop.water=[]
-			bed[key]=crop;g._persist();g._dialog(["种下了%s。"%label(g,which)]))
+			bed[key]=crop;g._persist();g.world.refresh_orchards();g._dialog(["种下了%s。"%label(g,which)]))
 		return
 	if phase(crop)=="成熟":
 		g._pick("%s成熟了。"%label(g,crop.berry),["采收","暂时留下"],func(n):
@@ -94,14 +104,14 @@ static func plot(g,i: int,bed: Dictionary) -> void:
 			give(g,crop.berry,qty)
 			var mutation:=cross(g,i,bed,crop)
 			if mutation!="":give(g,mutation,1)
-			bed.erase(key);g._persist()
+			bed.erase(key);g._persist();g.world.refresh_orchards()
 			g._dialog(["收获了%d颗%s。"%[qty,label(g,crop.berry)]]+(["枝头还长出了一颗%s！"%label(g,mutation)] if mutation!="" else [])))
 		return
 	var stage:=phase(crop)
 	g._pick("%s正在%s。"%[label(g,crop.berry),stage],["用莲叶童子喷壶浇水","离开"],func(n):
 		if n!=0:return
 		if not crop.water.has(stage):crop.water.append(stage)
-		g._persist();g._dialog(["土壤变得湿润了。"]))
+		g._persist();g.world.refresh_orchards();g._dialog(["土壤变得湿润了。"]))
 
 static func cross(g,i: int,bed: Dictionary,crop: Dictionary) -> String:
 	var neighbors: Array=[]
@@ -124,7 +134,7 @@ static func mulch(g,crop: Dictionary,key: String,bed: Dictionary) -> void:
 	g._pick("用哪种肥料？",stocks+["返回"],func(i):
 		if i>=stocks.size():return
 		if crop.has("mulch"):g._dialog(["这里已经施过肥了。"]);return
-		g._consume_item(stocks[i]);crop.mulch=stocks[i];bed[key]=crop;g._persist();g._dialog(["土壤里混入了%s。"%stocks[i]]))
+		g._consume_item(stocks[i]);crop.mulch=stocks[i];bed[key]=crop;g._persist();g.world.refresh_orchards();g._dialog(["土壤里混入了%s。"%stocks[i]]))
 
 static func mix(g,selected: Array,bed: Dictionary) -> void:
 	var choices:=owned(g).filter(func(k):return g._bag_count(label(g,k))>selected.count(k))

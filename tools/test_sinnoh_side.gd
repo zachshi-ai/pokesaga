@@ -171,11 +171,17 @@ func extra_checks():
 	game._close_all_dialogs()
 	check(Side.source(game)=="PASTORIA_CITY_OBSERVATORY_GATE_1F" and not game.save_data.has("s_marsh"),"last step returns through gate and removes unused balls")
 	switch("MINING_MUSEUM")
+	# The earlier wall dig can itself uncover a fossil. Measure the change
+	# against that inventory, also checking an unselected second fossil.
+	var previous_skulls:int=game._bag_count(Side.item_name("SKULL_FOSSIL"))
+	Side.give(game,"ARMOR_FOSSIL")
+	var held_armor:int=game._bag_count(Side.item_name("ARMOR_FOSSIL"))
 	Side.give(game,"SKULL_FOSSIL")
+	check(game._bag_count(Side.item_name("SKULL_FOSSIL"))==previous_skulls+1,"one test skull added")
 	interact("MiningMuseum_FossilResearcher")
 	click(Side.item_name("SKULL_FOSSIL"))
 	game._close_all_dialogs()
-	check(game._bag_count(Side.item_name("SKULL_FOSSIL"))==0 and int(game._flags().s_fossil_pending)==408,"museum takes only the selected fossil")
+	check(game._bag_count(Side.item_name("SKULL_FOSSIL"))==previous_skulls and game._bag_count(Side.item_name("ARMOR_FOSSIL"))==held_armor and int(game._flags().s_fossil_pending)==408,"museum takes only the selected fossil")
 	switch("OREBURGH_CITY")
 	Side.step(game)
 	switch("MINING_MUSEUM")

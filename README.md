@@ -1,8 +1,18 @@
 # PokeSaga · 安卓学习版
 
-用 Godot 4.7.2 开发的横屏宝可梦同人 RPG。当前学习版为 `4.68.0-study`，versionCode 为 101，包名为 `com.stepx.pokesaga.study`。使用学习版的玩家可以覆盖安装，继续同一份存档。
+用 Godot 4.7.2 开发的横屏宝可梦同人 RPG。当前学习版为 `4.69.0-study`，versionCode 为 102，包名为 `com.stepx.pokesaga.study`。可从 4.68 学习版直接覆盖安装，在标题画面点「继续冒险」。卸载应用会清除本机存档。
 
-[下载 4.68 安卓学习版（ARM64 APK）](https://github.com/zachshi-ai/pokesaga/releases/download/v4.68.0-study/PokeSaga-4.68.0-study.apk) · [查看发布说明](https://github.com/zachshi-ai/pokesaga/releases/tag/v4.68.0-study)
+[下载 4.69 安卓学习版（ARM64 APK）](https://github.com/zachshi-ai/pokesaga/releases/download/v4.69.0-study/PokeSaga-4.69.0-study.apk) · [下载 64 处新旧画面对照册](https://github.com/zachshi-ai/pokesaga/releases/download/v4.69.0-study/PokeSaga-4.69.0-study-compare.html) · [查看发布说明](https://github.com/zachshi-ai/pokesaga/releases/tag/v4.69.0-study)
+
+## 4.69 在地图上可以试什么
+
+在水脉市从西岸喷泉旁进图书馆，看看借阅台、楼梯和门外的落点。到合众两年后的 5 号道路，拿到第四枚徽章后从树下的小路进去，在洞里保存再返回。到伽勒尔从木杆镇车站坐火车，随当地剧情开放新站点。路边带座位的长椅可以靠近按 A 坐下，再按方向键起身。
+
+| 水脉市 · 4.68 | 水脉市 · 4.69 |
+| --- | --- |
+| ![旧版水脉市西岸](.github/preview/v4.69/d68_sinnoh_canalave.png) | ![新版图书馆门口、喷泉与吊桥](.github/preview/v4.69/d69_sinnoh_canalave.png) |
+
+本轮覆盖神奥到伽勒尔的 2,163 份地图文件，包含合众两段、两块扩展区以及梦境和跨区通道。遇到新建筑占用了旧存档位置，读档时会调整落点。[逐图清单、实际走法和验收范围](doc/field-audit/4.69/README.md) · [安卓原图](.github/preview/v4.69)
 
 ## 从城都到伽勒尔的实地走图
 

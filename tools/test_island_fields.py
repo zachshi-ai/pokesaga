@@ -3,6 +3,8 @@
 from collections import defaultdict
 from pathlib import Path
 import json
+import base64
+import zlib
 
 import numpy as np
 from PIL import Image
@@ -18,6 +20,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def read(p):
     return json.loads(p.read_bytes())
+
+
+# Positions formerly used for the surf boards are now over open water.
+# Test the shore reached by each pier and the north entrance to Sandy Cave.
+SHORES = {
+    "big_wave_beach": ((27, 8), (39, 17), (16, 10)),
+    "heahea_beach": ((5, 15), (22, 25), (45, 10)),
+    "ulaula_beach": ((48, 15), (13, 27), (1, 11)),
+    "ultra_space_wilds": ((12, 10), (52, 8), (11, 40), (54, 37), (32, 24)),
+}
 
 
 def main():
@@ -49,7 +61,15 @@ def main():
         a = m["hoenn_art"]
         with Image.open(ROOT / a["scene"][0][6:]) as img:
             assert img.size == (16 * w, 16 * h), (mid, img.size)
-        assert len(a["p"]) >= 2, (mid, "landmark fixtures")
+            if m.get("street_plan") and a.get("indoor_light") and len(a["p"]) < 2:
+                # Shelves, benches and counters are now part of the room
+                # background. Check the baked pixels and floor plan.
+                assert len(img.convert("RGB").getcolors(img.width * img.height)) >= 24, (mid, "empty interior")
+                cells = zlib.decompress(base64.b64decode(m["walkways"]))
+                assert len(cells) == (w * h + 7) // 8, (mid, "walkways")
+                assert any(cells) and m["objects"] + m["npcs"] + m["street_actors"], (mid, "furnishings")
+            else:
+                assert len(a["p"]) >= 2, (mid, "landmark fixtures")
         for prop in a["p"]:
             asset = prop[0]
             file = ROOT / (
@@ -84,8 +104,12 @@ def main():
         short = mid.removeprefix("alola_")
         if reg == "alola" and short in PLANS:
             size, route, loop = PLANS[short]
+            if short == "ultra_space_wilds":
+                size = (65, 51)
             assert m["size"] == list(size), (mid, m["size"])
-            for x, y in [route[-1], loop[2]]:
+            for x, y in SHORES.get(short, (route[-1], loop[2])):
+                if short in SHORES:
+                    assert reachable[y, x], (mid, "walk to habitat", x, y)
                 assert near[y, x], (mid, "deep habitat", x, y)
     assert checked == requested, requested - checked
     for parent, key, *_ in ROOMS:

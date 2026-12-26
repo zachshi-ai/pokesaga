@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>PokeSaga · 旅途对照册</title>
+<style>
+:root{--pine:#123e35;--leaf:#137458;--tea:#daf1d9;--honey:#f8ca61;--ink:#163d34;--muted:#586f65;--rim:#d4decf;--sheet:#fffef8;--pad:clamp(12px,2.8vw,42px);--shade:0 5px 0 #123e3508;--font:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:radial-gradient(#d6decf .8px,transparent .95px) 0 0/14px 14px,#f0f3e8;font:15px/1.6 var(--font);font-variant-numeric:tabular-nums}button,select,input{font:inherit;color:inherit}button,select{cursor:pointer}button{background:none;border:0;font-weight:620;white-space:nowrap;padding:8px 14px;min-height:42px;border-radius:10px;touch-action:manipulation}button:disabled{opacity:.44;cursor:default}button:hover:not(:disabled){background:#e3eddf}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #de9626;outline-offset:3px}button[aria-pressed=true],button[aria-pressed=true]:hover{color:#fff;background:var(--leaf)}svg{vertical-align:middle;flex-shrink:0}svg.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+header{background:var(--pine);color:#fff;border-bottom:4px solid #9ec476}.shell{max-width:1372px;margin:auto;padding:0 var(--pad)}header .shell,.headgroup,.row,.seg,.pagers,.titlebar,.counts,.filter,.search,.flag{display:flex;align-items:center}header .shell{min-height:80px;justify-content:space-between;gap:14px}.headgroup{gap:14px}.emblem{width:51px;image-rendering:pixelated}header h1{font-size:23px;line-height:1.32;margin:0;letter-spacing:.075em}header small{display:block;color:#b7d9c0;font-weight:670;font-size:11px;letter-spacing:.16em}header .version{font:600 14px/1.3 var(--font);color:#eaf4df;text-align:right}header .version b{color:var(--honey)}header .version small{letter-spacing:.02em;font-size:12px;margin-top:5px}
+nav{display:flex;gap:5px;padding:16px 1px 13px;overflow:auto;scrollbar-width:thin}nav button{font-size:15px;padding:5px 16px}nav b{font-size:11px;margin-left:6px;opacity:.72}main{display:grid;grid-template-columns: minmax(0,1fr) minmax(282px,28%);align-items:start;gap:20px}article,aside{border:1px solid var(--rim);border-radius:20px;background:var(--sheet);box-shadow:var(--shade);min-width:0}article{padding:16px 18px 13px}.titlebar{justify-content:space-between;gap:10px;padding-bottom:13px;flex-wrap:wrap}.counts{gap:8px;color:var(--muted);font-size:13px;font-weight:600}.counts span:first-child{color:var(--leaf)}.counts span+span:before{content:"·";padding-right:8px}h2{margin:2px 0 0;font-size:clamp(19px,2vw,26px);line-height:1.35;letter-spacing:.015em}.seg{border-radius:13px;background:#edf1e7;padding:4px;gap:2px}.seg button{font-size:14px;min-height:40px;padding:8px 14px}
+.stage{position:relative;aspect-ratio:3/2;background-color:#1c352f;border-radius:10px;isolation:isolate;overflow:hidden;max-height:calc(100vh - 359px);min-height:0;width:auto;margin:auto;user-select:none;-webkit-user-select:none;--cut:50%}.stage img{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;pointer-events:none}.prev{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}.stage[data-mode="new"] .prev,.stage[data-mode="old"] .next{visibility:hidden}.stage[data-mode="old"] .prev{clip-path:none}.stage:not([data-mode="split"]) .divider,.stage:not([data-mode="split"]) #slide{display:none}.divider{position:absolute;top:0;bottom:0;left:var(--cut);width:3px;background:#fffdf0;transform:translateX(-50%);box-shadow:0 0 0 1px #20322591;pointer-events:none}.grip{display:grid;place-content:center;position:absolute;top:50%;left:50%;translate:-50% -50%;width:39px;height:39px;border:2px solid #fffef5;border-radius:50%;color:#fff;background:#104536;box-shadow:0 2px 7px #07261c66}#slide{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}.stage:focus-within{outline:3px solid #df972c;outline-offset:3px}
+.row{justify-content:space-between;gap:8px}.caption{padding:12px 1px 8px;min-height:72px;font-size:15px;line-height:1.74}.flag{display:inline-flex;background:#e9f1e4;color:#215e48;border-radius:7px;font-size:12px;font-weight:650;vertical-align:1px;padding:1px 7px;margin:0 6px 0 0}.flag.moved{color:#79511b;background:#ffedc2}.pagers{border-top:1px solid #e1e7dc;padding-top:9px;justify-content:space-between;gap:8px}.pagers button{color:#175640;padding:6px 9px}.pagers small,.meta{color:var(--muted);font-size:13px}.pagers small{text-align:center}
+aside{padding:15px 13px 8px;position:sticky;top:10px}aside h3{margin:0 3px;font-size:16px}.filter{margin:11px 0 8px;gap:6px}.search,select{border:1px solid #c9d7c6;min-height:43px;background:white;border-radius:10px;font-size:14px}.search{padding:0 10px;flex:1;min-width:0;color:#718677;gap:6px}.search input{width:100%;min-width:0;border:none;background:transparent;color:var(--ink);padding:7px 0}.search input:focus{outline:0}.search:focus-within,select:focus{box-shadow:0 0 0 2px var(--leaf)}select{padding:7px 5px 7px 8px;color:#285f4b}#hits{padding:3px 0;max-height:calc(100vh - 321px);min-height:180px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#bbcdb4 transparent;scroll-padding:8px}#hits button{width:100%;text-align:left;display:flex;align-items:center;gap:10px;white-space:normal;line-height:1.4;padding:10px 8px;border:1px solid transparent}#hits button[aria-current=true]{background:#e4f2df;border-color:#bbd8bc}#hits button img{flex-shrink:0;width:75px;aspect-ratio:3/2;border-radius:6px;image-rendering:pixelated;background:#d2dbcc}#hits button span{display:grid;padding:2px 0;gap:4px;word-break:break-word;font-size:14px}#hits button small{display:block;color:#597469;font-size:12px;font-weight:480}#hits .now{width:8px;height:8px;border-radius:100%;margin-left:auto;flex-shrink:0;background:var(--leaf)}.none{padding:1.2em .25em;color:var(--muted)}.none button{display:block;color:var(--leaf);margin-top:8px}footer{padding:17px 3px 28px;color:var(--muted);font-size:13px;line-height:1.8}footer summary{display:inline-block;cursor:pointer;text-decoration:underline;text-underline-offset:4px;color:#275543}footer p{margin:8px 0 0;max-width:70em}#empty{text-align:center;padding:58px 12px}#empty button{margin-top:12px;background:#e8f2df;color:#146248}[hidden]{display:none!important}
+@media(min-width:881px){.stage{width:min(100%, max(540px,calc((100vh - 362px) * 1.5)));max-height:none}}
+@media(max-width:1060px){.seg button{padding:6px 10px}nav button{padding:6px 11px}article{padding:15px}.titlebar{gap:8px}main{gap:14px}}
+@media(max-width:880px){.shell{max-width:780px}header .shell{min-height:70px}main{display:block}aside{position:static;margin-top:16px}#hits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:0;max-height:430px}nav{padding:10px 0}nav button{font-size:14px}article{padding:14px}.stage{width:100%;max-height:none}.caption{min-height:auto;margin-bottom:4px}select,.search{font-size:16px}}
+@media(max-width:600px){.headgroup{gap:9px}.emblem{width:39px}header h1{font-size:18px}header small{font-size:10px}header .version{font-size:13px}header .version small{font-size:11px}.titlebar{display:block;padding-bottom:9px}.seg{margin-top:10px}.seg button{flex:1;font-size:14px;padding:5px}article{border-radius:16px;padding:12px 10px 8px}.caption{font-size:14px;padding-top:10px}.pagers small{font-size:12px}.pagers button{font-size:14px;padding:5px 2px}.pagers{gap:3px}.pagers svg.icon{width:16px}nav{gap:4px;padding:8px 0}nav b{display:none}nav button{padding:7px 12px}#hits{display:block;max-height:386px}aside{margin-top:12px;padding:13px}#hits button img{width:78px}.grip{width:34px;height:34px}.filter{margin-top:9px}}
+@media(max-width:600px){nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 4px;padding:7px 0;overflow:visible}nav button{padding:7px 1px;min-height:39px}nav button:last-child{grid-column:span 2}}
+@media(max-width:345px){header .version small{max-width:108px;font-size:10px}.headgroup{gap:6px}header .shell{gap:6px}.emblem{width:32px}.seg button{font-size:13px}.pagers small{font-size:11px}}
+@media(prefers-reduced-motion:no-preference){button{transition:background .14s}}
+</style>
+</head>
+<body>
+<header><div class="shell">
+<div class="headgroup">
+<svg viewBox="0 0 32 32" fill="none" class="emblem" aria-hidden="true" shape-rendering="crispEdges">
+<path fill="#eff4d2" d="M1 6h4V4h6v2h9V4h7V2h4v24h-4v2h-7v2h-9v-2H5v2H1z"/>
+<path fill="#86c38b" d="M3 8h3V6h5v2h9V6h7V4h2v20h-3v2h-6v2h-9v-2H5v2H3z"/>
+<path fill="#439a6e" d="M10 8h3v18h-3zM19 8h3v18h-3z"/>
+<path fill="#146a53" d="M4 17h2v-4h2v4h2v3H4zm10 6h2v-4h2v4h2v3h-6zM22 18h2v-3h2v3h2v4h-6z"/>
+<path stroke="#fff7b9" stroke-width="2" d="M4 24h4v-2h4v-5h5v-3h6V9"/>
+<path fill="#f8b948" d="M17 1h10v6H17z"/><path stroke="#143e35" stroke-width="2" d="M17 1v14"/>
+</svg>
+<div><small>POKESAGA</small><h1>旅途对照册</h1></div></div>
+<div class="version">4.68　→　<b>4.69</b><small id="legend">安卓实拍</small></div>
+</div></header>
+<div class="shell">
+<nav aria-label="选择地区" id="regions"></nav>
+<main>
+<article aria-label="前后对照">
+<div id="viewer">
+<div class="titlebar"><div aria-live="polite"><div class="counts"><span id="where"></span><span id="kind"></span><span id="count"></span></div><h2 id="name"></h2></div>
+<div class="seg" role="group" aria-label="显示方式"><button data-id="old">旧版 4.68</button><button data-id="split">拖动对比</button><button data-id="new" aria-pressed="true">新版 4.69</button></div></div>
+<div class="stage" data-mode="new" id="stage">
+<img class="next" id="after" alt=""><img class="prev" id="before" alt="">
+<div class="divider"><div class="grip"><svg class="icon" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg></div></div>
+<input type="range" id="slide" min="0" max="100" value="50" aria-label="左侧旧版画面占比">
+</div>
+<div class="caption"><span class="flag" id="moved"></span><span id="story"></span></div>
+<div class="pagers"><button id="back"><svg class="icon" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg> 上一处</button><small id="hint"></small><button id="forward">下一处 <svg class="icon" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
+</div>
+<div id="empty" hidden>没有符合条件的地点。<br><button id="reset">查看全部</button></div>
+</article>
+<aside aria-label="地点索引">
+<div class="row"><h3>地点索引</h3><span id="total" class="meta"></span></div>
+<div class="filter">
+<label class="search"><svg class="icon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" autocomplete="off" id="find" placeholder="搜地名、建筑或道路" aria-label="搜索地点"></label>
+<select aria-label="筛选场景" id="scene"><option value="">全部场景</option><option>城镇</option><option>道路</option><option>室内</option><option>异空间</option><option>连接道</option><option>落点有变</option></select>
+</div>
+<div id="hits"></div>
+</aside>
+</main>
+<footer><details><summary>这些画面是怎么拍的？</summary>
+<p>两版在同一台 Android 11 模拟器上运行，每张截图均为 1080 × 720。先把测试角色放在选定的地点，用 4.68 游戏菜单保存，再让 4.69 读取这份存档。画面保留触控键、人物、地形和游戏原有的昼夜效果。可在地点索引里单独查看落点有变的样本。</p>
+<p>位置用地图格数表示，从左上角开始向右、向下计数。新旧坐标相同，镜头仍可能因地图边界改变而移动。这里挑选了城镇、野外、室内与跨区通道作对照，完整地图清单随版本说明提供。</p>
+<p>键盘左右键切换地点。选中对比滑条后，用左右键微调分界线。离线版所有图片均随文件保存。</p></details></footer>
+</div>
+<script id="frames" type="application/json">[
+{"id":"sinnoh_canalave","region":"神奥","title":"水脉市 · 图书馆外","kind":"城镇","note":"从吊桥向西走，石板在喷泉前分开，两侧都能绕到图书馆的正门。","old":[5,16],"now":[5,16],"land":false},
+{"id":"sinnoh_library","region":"神奥","title":"水脉图书馆 · 一层","kind":"室内","note":"进门沿绿毯走，左侧的楼梯通往二层。书架和借阅台各有一条通道。","old":[11,9],"now":[11,9],"land":false},
+{"id":"sinnoh_solaceon","region":"神奥","title":"随意镇 · 饲育屋","kind":"城镇","note":"白色围栏把放牧区和人行路分开。到栏杆边按 A 也能交谈。","old":[8,10],"now":[8,10],"land":false},
+{"id":"sinnoh_windworks","region":"神奥","title":"山谷发电厂 · 外围","kind":"城镇","note":"风机移出了正门前的视线，灰色台阶从门口接到土路。","old":[19,15],"now":[19,15],"land":false},
+{"id":"sinnoh_206","region":"神奥","title":"206 号道路","kind":"道路","note":"自行车桥和桥下土路分层。以前在水上的测试位置，如今会回到路边。","old":[25,89],"now":[22,89],"land":true},
+{"id":"sinnoh_222","region":"神奥","title":"222 号道路","kind":"道路","note":"海岸的树带向内收，沙路和岸边的石块之间留着人行空间。","old":[92,30],"now":[89,26],"land":false},
+{"id":"sinnoh_twinleaf","region":"神奥","title":"双叶镇","kind":"城镇","note":"信箱在门前小径的一侧。沿花带拐弯，左下方的木桥接上镇外道路。","old":[20,23],"now":[20,23],"land":false},
+{"id":"sinnoh_jubilife","region":"神奥","title":"祝庆市","kind":"城镇","note":"斑马线连接两侧人行道。两名路人站在广场边，中心门口留给行人。","old":[52,43],"now":[52,43],"land":false},
+{"id":"sinnoh_snowpoint","region":"神奥","title":"雪峰市","kind":"城镇","note":"石阶从雪面接到门口，建筑两侧有积雪和松树，转角留着路牌。","old":[15,32],"now":[15,32],"land":false},
+{"id":"sinnoh_sunyshore","region":"神奥","title":"滨海市","kind":"城镇","note":"沿海高架通道从街区两侧绕过，临海小路从宝可梦中心前经过。","old":[27,51],"now":[27,51],"land":false},
+{"id":"unova_nuvema","region":"合众","title":"鹿子镇","kind":"城镇","note":"沿着三岔口上行，两边的花带把住宅入口让给行人。","old":[14,14],"now":[14,14],"land":false},
+{"id":"unova_bw_zone_5","region":"合众","title":"黑色市 · 钟楼交易厅","kind":"室内","note":"看钟面下的红毯、台阶和两侧接待员，中央通路一直留到门口。","old":[13,20],"now":[13,20],"land":false},
+{"id":"unova_pwt","region":"合众","title":"宝可梦世界锦标赛","kind":"室内","note":"这里保留了原有的场馆构图。观察接待窗口和正对它的站位。","old":[25,18],"now":[25,18],"land":false},
+{"id":"unova_b2_zone_506","region":"合众","title":"菊老大之路","kind":"道路","note":"看坑道中央的矿车和两条铁轨。读档后能站在轨道旁，不会陷进车体里。","old":[16,6],"now":[15,6],"land":false},
+{"id":"unova_5","region":"合众","title":"5 号道路 · 树洞入口","kind":"道路","note":"大树底下有一道暗口。合众两年后拿到第四枚徽章，向上走一步，面对树洞按 A。","old":[53,10],"now":[53,10],"land":false},
+{"id":"unova_b2_zone_445","region":"合众","title":"算木牧场 · 放牧场","kind":"道路","note":"河流沿牧场纵向穿过，房子旁的小路到水边停住。对岸的树洞要从水路接近。","old":[52,14],"now":[52,14],"land":false},
+{"id":"unova_7","region":"合众","title":"7 号道路 · 高架木道","kind":"道路","note":"小屋的正门朝着土路，两侧木阶接上横向栈道。树洞藏在木道北侧。","old":[10,34],"now":[10,34],"land":false},
+{"id":"unova_b2_zone_518","region":"合众","title":"隐藏洞穴 · 5 号道路","kind":"道路","note":"曲径绕过蘑菇和灌木。这里沿用旧版从 5 号道路实际走进来的存档，洞口和遭遇都跟着这次访问保留。","old":[15,16],"now":[15,16],"land":false},
+{"id":"unova_castelia","region":"合众","title":"飞云市","kind":"城镇","note":"抬头看路牌右侧的红砖立面。入口有门廊，路牌下方还有一块沿街标志。","old":[29,43],"now":[29,43],"land":false},
+{"id":"unova_nimbasa","region":"合众","title":"雷文市","kind":"城镇","note":"临水步道与主街之间留了一排灯。红顶中心的门口与滨水步道之间可以直接通行。","old":[22,54],"now":[22,54],"land":false},
+{"id":"unova_driftveil","region":"合众","title":"帆巴市","kind":"城镇","note":"石板颜色和方格纹一直延续到中心台阶。花箱靠着建筑放，路口留出转弯的空间。","old":[28,31],"now":[28,31],"land":false},
+{"id":"kalos_cave","region":"卡洛斯","title":"串连地洞 · 7 号道路侧","kind":"道路","note":"岩壁旁有路牌和矿灯。即使还没推开另一段的石头，也可以留在这一侧读档。","old":[67,23],"now":[67,23],"land":false},
+{"id":"kalos_13","region":"卡洛斯","title":"13 号道路 · 发电区","kind":"道路","note":"看风机底座、围栏断口和台阶。沿沙土路能找到上坡的入口。","old":[118,27],"now":[118,27],"land":false},
+{"id":"kalos_camphrier","region":"卡洛斯","title":"古木镇","kind":"城镇","note":"正门前收成了一段短楼梯，台阶两边留着花圃，街道从下方穿过。","old":[25,34],"now":[25,34],"land":false},
+{"id":"kalos_6","region":"卡洛斯","title":"6 号道路","kind":"道路","note":"树冠沿主路向两侧退开，路中央的土色连续，两边是更窄的林间道。","old":[41,80],"now":[41,80],"land":false},
+{"id":"kalos_9","region":"卡洛斯","title":"9 号道路","kind":"道路","note":"峡谷边的平台有台阶和护栏，入口留出了能站下人的一段。","old":[16,57],"now":[16,57],"land":false},
+{"id":"kalos_lumiose_central","region":"卡洛斯","title":"密阿雷市 · 中央广场","kind":"城镇","note":"路灯与树篱标出广场南口，铺装顺着圆弧转向，树篱和路面之间留有人行通道。","old":[56,102],"now":[56,102],"land":false},
+{"id":"kalos_coumarine","region":"卡洛斯","title":"比翼市","kind":"城镇","note":"看车站正门、两侧的花槽和街灯。石阶与旁边的林荫路相接。","old":[61,93],"now":[61,93],"land":false},
+{"id":"kalos_laverre","region":"卡洛斯","title":"香薰市","kind":"城镇","note":"沿落叶走到大树前，钟楼嵌在秋叶之间，门洞开在树根下方。","old":[38,52],"now":[38,52],"land":false},
+{"id":"alola_iki","region":"阿罗拉","title":"利利小镇","kind":"城镇","note":"木台接上正南的阶梯，灯柱、花和石头都留在台外。","old":[13,14],"now":[13,14],"land":false},
+{"id":"alola_paniola","region":"阿罗拉","title":"欧哈纳镇","kind":"城镇","note":"湖面和树带分隔了岸边小路。这个位置会从旧水面回到可步行的岸边。","old":[1,34],"now":[4,35],"land":true},
+{"id":"alola_heahea_beach","region":"阿罗拉","title":"慷待海滩","kind":"道路","note":"椰树、摊位和遮阳伞沿海滩一侧摆放，木步道把沙地和街道连在一起。","old":[24,1],"now":[24,5],"land":true},
+{"id":"alola_hauoli","region":"阿罗拉","title":"好奥乐市 · 商业区","kind":"城镇","note":"喷泉与花圃围出步行广场，两旁的路留给来往行人，长椅靠花圃摆放。","old":[53,36],"now":[53,36],"land":false},
+{"id":"alola_malie_library","region":"阿罗拉","title":"马利埃图书馆 · 一层","kind":"室内","note":"进门沿蓝绿色地毯向北，阅读桌排在两侧。绕过书架可以去二楼。","old":[14,12],"now":[14,12],"land":false},
+{"id":"alola_malie_garden","region":"阿罗拉","title":"马利埃庭园","kind":"城镇","note":"路牌靠着广场西边的沙地，台阶缓缓收窄，沿花坛边缘走可以到桥头。","old":[52,64],"now":[52,64],"land":false},
+{"id":"galar_wedgehurst","region":"伽勒尔","title":"木杆镇","kind":"城镇","note":"从绿顶车站旁穿过红砖广场，能沿浅色小路走到商店街。","old":[20,12],"now":[20,12],"land":false},
+{"id":"galar_motostoke","region":"伽勒尔","title":"机擎市","kind":"城镇","note":"铜齿轮嵌在广场地面，花箱、长椅和灯柱沿街边排开。","old":[16,19],"now":[16,19],"land":false},
+{"id":"galar_hammerlocke","region":"伽勒尔","title":"拳关市","kind":"城镇","note":"城门前的徽记和两侧路灯对着入口，广场中央留给步行。","old":[22,15],"now":[22,15],"land":false},
+{"id":"galar_hulbury","region":"伽勒尔","title":"水舟镇","kind":"城镇","note":"灯塔在临海一侧。木栈桥有边沿，车站前的石路和码头分开。","old":[16,18],"now":[16,18],"land":false},
+{"id":"galar_postwick","region":"伽勒尔","title":"化朗镇","kind":"城镇","note":"水边小径绕开池塘，走到栅栏内侧能找到长椅和路牌。","old":[41,24],"now":[37,24],"land":false},
+{"id":"crown_freezington","region":"伽勒尔","title":"冻凝村","kind":"城镇","note":"积雪到湖边收住，木栅栏、长椅和灯柱排在岸上。","old":[4,20],"now":[4,16],"land":false},
+{"id":"galar_gym_4_mission","region":"伽勒尔","title":"溯传竞技场 · 旋转座椅赛道","kind":"室内","note":"地板上标出旋转轨道、方向和转角。控制座椅时可以看着轨道判断去向。","old":[14,40],"now":[14,40],"land":false},
+{"id":"galar_ballonlea","region":"伽勒尔","title":"舞姿镇","kind":"城镇","note":"大蘑菇旁的小路通向粉色圆顶建筑，街灯和花坛围在门廊两侧。","old":[18,16],"now":[18,16],"land":false},
+{"id":"galar_circhester","region":"伽勒尔","title":"战竞镇","kind":"城镇","note":"水池用石块围起，木平台接上旁边的石街。两侧建筑之间可以看见积雪和松树。","old":[18,14],"now":[18,14],"land":false},
+{"id":"galar_wyndon","region":"伽勒尔","title":"宫门市","kind":"城镇","note":"竞技场的蓝色门廊对着广场，沿街有花箱和电话亭。砖路从广场边缘通向商店。","old":[12,14],"now":[12,14],"land":false},
+{"id":"armor_dojo","region":"伽勒尔","title":"马师傅武馆","kind":"室内","note":"从红毯中间进练习场。左右接待台分开，中间可以直接走过。","old":[14,13],"now":[14,13],"land":false},
+{"id":"galar_wedgehurst_station_room","region":"伽勒尔","title":"木杆镇 · 车站候车厅","kind":"室内","note":"候车区、时刻表和售票台都摆到两侧。地垫下方的小箭头提示出站方向。","old":[8,11],"now":[8,11],"land":false},
+{"id":"dream_cottage","region":"跨区与梦境","title":"梦境小屋 · 起居室","kind":"室内","note":"床、书桌和书架沿墙摆放。地毯尽头的双箭头指向门槛。","old":[3,6],"now":[7,10],"land":false},
+{"id":"dream_manor","region":"跨区与梦境","title":"洋馆小径","kind":"城镇","note":"从池塘前分成两条小径，门廊两侧留出花园和休憩区。","old":[18,17],"now":[18,17],"land":false},
+{"id":"dream_oak","region":"跨区与梦境","title":"梦之树","kind":"城镇","note":"顺着溪边的土路拐进树荫，树根之间有一道入口。","old":[19,15],"now":[19,15],"land":false},
+{"id":"dream_sea","region":"跨区与梦境","title":"光辉海洋","kind":"道路","note":"浅色小路通向灯塔和海岸，棕榈树在外侧，长椅旁可以停下来。","old":[15,13],"now":[15,13],"land":false},
+{"id":"dream_sky","region":"跨区与梦境","title":"开阔天空","kind":"道路","note":"高架平台以栏杆收边，沿着灯柱和棚顶之间的通道过桥。","old":[15,15],"now":[15,15],"land":false},
+{"id":"dream_village","region":"跨区与梦境","title":"梦境小屋 · 村口","kind":"城镇","note":"浅石广场连接台阶、长椅和两边的绿地，来访者不再挤在路口。","old":[19,14],"now":[19,14],"land":false},
+{"id":"distortion_altar","region":"跨区与梦境","title":"归途祭台","kind":"异空间","note":"中央装置和地面罗盘处在一条线上，石阶从下方接入。","old":[15,14],"now":[15,14],"land":false},
+{"id":"distortion_cascade","region":"跨区与梦境","title":"逆流瀑布","kind":"异空间","note":"蓝色桥面跨过断开的石台。瀑布从两侧经过，通道在中央。","old":[22,10],"now":[22,10],"land":false},
+{"id":"distortion_pillars","region":"跨区与梦境","title":"倒置石柱群","kind":"异空间","note":"四面的桥在罗盘处汇合，矮石柱标出每座桥的边界。","old":[18,14],"now":[18,14],"land":false},
+{"id":"distortion_threshold","region":"跨区与梦境","title":"反转世界入口","kind":"异空间","note":"天球仪在石台北侧，脚下的圆盘对齐两边接入的蓝桥。","old":[20,15],"now":[20,15],"land":false},
+{"id":"sinnoh_pass_distortion_threshold","region":"跨区与梦境","title":"送泉裂隙步径","kind":"连接道","note":"木桥落在两岸的石台上，花丛和树带让出通往送泉的路。","old":[12,17],"now":[12,17],"land":false},
+{"id":"sinnoh_pass_hisui_jubilife","region":"跨区与梦境","title":"时空遗迹步廊","kind":"连接道","note":"穿过南边的红色门架，沿石阶走向台地。","old":[19,11],"now":[19,11],"land":false},
+{"id":"unova_pass_alola_hauoli","region":"跨区与梦境","title":"美乐美乐群岛长桥","kind":"连接道","note":"栈桥顺着海岸转弯，岸边有照明、系缆柱和货箱。","old":[16,12],"now":[16,12],"land":false},
+{"id":"unova_pass_blueberry_academy","region":"跨区与梦境","title":"蓝莓海底观景廊","kind":"连接道","note":"走廊在水族窗下方，栏杆外有鱼群和珊瑚。","old":[14,7],"now":[14,7],"land":false},
+{"id":"unova_pass_dream_village","region":"跨区与梦境","title":"梦烟小径","kind":"连接道","note":"走过花圃旁的岔口，沿水边的木桥向前。","old":[14,12],"now":[14,12],"land":false},
+{"id":"unova_pass_galar_wedgehurst","region":"跨区与梦境","title":"北海石脊古道","kind":"连接道","note":"从木栈桥踏上雪地，路牌和松树标出往内陆的方向。","old":[18,13],"now":[18,13],"land":false},
+{"id":"kalos_pass_paldea_n3","region":"跨区与梦境","title":"连理山口","kind":"连接道","note":"桥头以木阶接上土路。岸边立着路牌，水面和草地的边界清楚。","old":[17,12],"now":[17,12],"land":false}
+]</script>
+<script>
+'use strict';
+const pictures={};
+const $=id=>document.getElementById(id);
+const all=JSON.parse($('frames').textContent);
+const regions=['全部','神奥','合众','卡洛斯','阿罗拉','伽勒尔','跨区与梦境'];
+const paths=(v,id)=>pictures[v+'_'+id] || '../../../.github/preview/v4.69/'+v+'_'+id+'.png';
+const clean=s=>s.toLowerCase().replace(/[\s·・号]/g,'');
+const adjusted=r=>String(r.old)!==String(r.now);
+let mode='new',country='全部',current=all.find(r=>r.id===location.hash.slice(1))||all[0],matches=[];
+$('legend').textContent=all.length+' 处 · 安卓模拟器实拍';
+function setMode(value){
+  mode=value;
+  $('stage').dataset.mode=mode;
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===value));
+  $('hint').textContent=mode==='split'?'左边旧版，右边新版':mode==='old'?'4.68 · 升级前':'4.69 · 升级后';
+}
+function split(){
+  $('stage').style.setProperty('--cut',$('slide').value+'%');
+  $('slide').setAttribute('aria-valuetext','旧版 '+$('slide').value+'%');
+}
+function pick(row,reveal=false){
+  if(!row)return;
+  current=row;
+  $('where').textContent=row.region;
+  $('kind').textContent=row.kind;
+  $('name').textContent=row.title;
+  $('count').textContent=(matches.indexOf(row)+1)+' / '+matches.length;
+  $('story').textContent=row.note;
+  $('before').src=paths('d68',row.id);
+  $('after').src=paths('d69',row.id);
+  $('before').alt='4.68 版的'+row.title;
+  $('after').alt='4.69 版的'+row.title;
+  $('moved').classList.toggle('moved',adjusted(row));
+  $('moved').textContent=(adjusted(row)?(row.land?'从水面回到陆地 ':'落点调整 ')+row.old.join(', ')+' → ':'同一位置 ')+row.now.join(', ');
+  for(const button of $('hits').querySelectorAll('button')){
+    const yes=button.dataset.id===row.id;
+    button.setAttribute('aria-current',yes?'true':'false');
+    button.lastElementChild.hidden=!yes;
+    if(yes){
+      const list=$('hits'),y=button.getBoundingClientRect().top-list.getBoundingClientRect().top;
+      if(y<0||y+button.offsetHeight>list.clientHeight)list.scrollTop+=y-8;
+    }
+  }
+  if(reveal && window.innerWidth<=880) $('viewer').scrollIntoView({block:'start'});
+  try{history.replaceState(null,'','#'+row.id)}catch(e){}
+}
+function refresh(){
+  const query=clean($('find').value),kind=$('scene').value;
+  matches=all.filter(r=>(country==='全部'||r.region===country)&&(!kind||r.kind===kind||(kind==='落点有变'&&adjusted(r)))&&clean([r.title,r.id,r.kind,r.region,r.note].join(' ')).includes(query));
+  for(const b of $('regions').children)b.setAttribute('aria-pressed',b.dataset.region===country);
+  $('total').textContent=matches.length+' 处';
+  $('viewer').hidden=!matches.length;
+  $('empty').hidden=Boolean(matches.length);
+  $('back').disabled=$('forward').disabled=matches.length<2;
+  const list=$('hits');
+  list.replaceChildren();
+  if(!matches.length){
+    const item=document.createElement('div');item.className='none';item.textContent='换个地名或清除筛选。';
+    const btn=document.createElement('button');btn.textContent='清除筛选';btn.onclick=reset;
+    item.append(btn);list.append(item);return;
+  }
+  for(const r of matches){
+    const item=document.createElement('button');
+    item.dataset.id=r.id;
+    const img=new Image();img.alt='';img.loading='lazy';img.src=paths('d69',r.id);
+    const label=document.createElement('span');label.textContent=r.title;
+    const small=document.createElement('small');small.textContent=[r.region,r.kind,adjusted(r)?'落点调整':''].filter(Boolean).join(' · ');
+    label.append(small);
+    const dot=document.createElement('i');dot.className='now';dot.hidden=true;
+    item.append(img,label,dot);item.onclick=()=>pick(r,true);list.append(item);
+  }
+  pick(matches.includes(current)?current:matches[0]);
+}
+function reset(){
+  $('find').value='';$('scene').value='';country='全部';current=all[0];refresh();
+}
+function step(inc){if(matches.length)pick(matches[(matches.indexOf(current)+matches.length+inc)%matches.length])}
+for(const r of regions){
+  const btn=document.createElement('button');btn.textContent=r;btn.dataset.region=r;
+  const total=document.createElement('b');total.textContent=all.filter(x=>r==='全部'||r===x.region).length;
+  btn.append(total);btn.onclick=()=>{country=r;refresh()};$('regions').append(btn);
+}
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{if(b.dataset.id==='split'&&mode!=='split'){$('slide').value=50;split()}setMode(b.dataset.id)});
+$('slide').oninput=split;
+$('find').oninput=refresh;
+$('scene').onchange=refresh;
+$('reset').onclick=reset;
+$('back').onclick=()=>step(-1);
+$('forward').onclick=()=>step(1);
+document.addEventListener('keydown',e=>{
+  if(['INPUT','SELECT'].includes(e.target.tagName)||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
+});
+split();setMode('new');refresh();
+</script>
+</body>
+</html>

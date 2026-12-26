@@ -11,7 +11,7 @@ def platforms(a):
     era='bw' if '_bw_' in mid else 'b2'
     town=mid.split('_gym_')[-1] if '_gym_' in mid else 'nimbasa'
     kind=KINDS.get(town,'lift')
-    if era=='b2':kind={'castelia':'cocoon','mistralton':'wind','nimbasa':'runway'}.get(town,kind)
+    if era=='b2' and mid!='unova_nimbasa_old_gym':kind={'castelia':'cocoon','mistralton':'wind','nimbasa':'runway'}.get(town,kind)
     z=a['z'];grid,n=ndimage.label(~(a['collision']|a['water']));origin=a['origin']
     def coord(p):return tuple(np.array(p,dtype=int)-origin)
     def label(p):

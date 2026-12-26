@@ -99,10 +99,38 @@ static func habitat(map: Dictionary, flags: Dictionary, method: String) -> Array
 		pool.append({"species":id,"form":form,"min":slot[2],"max":slot[3],"weight":slot[4]})
 	return pool
 
+# Use a local calendar day and a stable bin key. Leaving by the other
+# road or restoring a save must not reroll the same day's encounter.
+static func search_bin(g,o:Dictionary,today:Dictionary={}) -> void:
+	if today.is_empty():today=Time.get_date_dict_from_system()
+	var weekly:bool=o.kalos_bin=="weekly"
+	var village:bool=g.world.map_data.id=="kalos_village"
+	var visit:=Time.WEEKDAY_THURSDAY if village else Time.WEEKDAY_TUESDAY
+	if weekly and int(today.weekday)!=visit:
+		g._dialog(["桶边有一张旧布告。「每周四收集旧玩具」。" if village else "电器桶里静悄悄的。桶边的小字写着「周二回收」。"])
+		return
+	var stamp:="%04d-%02d-%02d"%[today.year,today.month,today.day]
+	# Old saves used the coordinates alone and only had the hotel.
+	var key:="%s:%d,%d"%[g.world.map_data.id,o.at[0],o.at[1]]
+	var records:Dictionary=g.save_data.get("kalos_bins",{})
+	var legacy: String="" if village else records.get("%d,%d"%[o.at[0],o.at[1]],"")
+	if records.get(key,legacy)==stamp:
+		g._dialog([("下周四再来看吧。" if village else "桶已经空了。下周二再来看吧。") if weekly else "桶里只剩下一些旧报纸了。明天再来吧。"])
+		return
+	if not g._has_party():
+		g._dialog(["里面有动静！先带上能战斗的伙伴吧。"])
+		return
+	var method:="trash_weekly" if weekly else "trash_daily"
+	var wild:Dictionary=Encounter.roll(habitat(g.world.map_data,g._flags(),method),g.rng)
+	if wild.is_empty():return
+	g.save_data.get_or_add("kalos_bins",{})[key]=stamp
+	g._persist()
+	g._start_wild_battle(int(wild.species),int(wild.level),str(wild.get("form","")))
+
 static func terrain(map: Dictionary,at: Vector2i,water: bool) -> String:
 	if water:return "surf"
 	var layers: Dictionary=map.get("physics",{})
-	for kind in ["yellow_flowers","purple_flowers","red_flowers","rough_terrain"]:
+	for kind in ["yellow_flowers","purple_flowers","red_flowers","rough_terrain","ambush_bush","ambush_dust","ambush_shadow"]:
 		var rows: Array=layers.get(kind,[])
 		if at.y>=0 and at.y<rows.size() and at.x>=0 and at.x<rows[at.y].size() and int(rows[at.y][at.x])!=0:return kind
 	var zone:=str(map.get("kalos_zone","")).trim_suffix(".0")
@@ -111,3 +139,8 @@ static func terrain(map: Dictionary,at: Vector2i,water: bool) -> String:
 	for family in ["rough_terrain","yellow_flowers","purple_flowers","red_flowers","ambush_shadow","ambush_dust"]:
 		if methods.has(family):return family
 	return "grass"
+
+static func fishing_bank(map: Dictionary,cell: Vector2i) -> bool:
+	for spot in map.get("kalos_casting",[]):
+		if Vector2i(spot[0],spot[1])==cell:return true
+	return false

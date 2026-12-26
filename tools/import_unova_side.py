@@ -105,6 +105,11 @@ def bw2_pickups(src, items):
                 item,count=lookup[e['script']]
                 coord=e['grid']
                 rows.append([coord['x'],coord['z'] if 'id' in e else coord['y'],e['script'],item,count])
+        # The crown pedestal is a local script. Generic item extraction
+        # only recognizes global script numbers and missed this reward.
+        if path.stem=='abyssal_ruins_8':
+            assert any(n.get('script')==9 for n in ev.get('npcs',[]))
+            rows.append([13,10,9,'RELIC_CROWN',1])
         if rows:zones[path.stem]=rows
     return zones
 
@@ -143,8 +148,10 @@ def compile_all(bw,b2,csv_dir):
             modern=names.get(d['name'].casefold().replace(' wing',' feather'),'')
             zh=translations.get(modern,zh)
         if key.endswith('_GEM') and d.get('hold_effect'):category='held'
+        if key=="RAGE_CANDY_BAR":zh="愤怒馒头"
         meta[key]=[zh,category,d['price']]
-    field={'bw':bw1_pickups(bw,items),'b2':bw2_pickups(b2,items)}
+    from fieldcraft.provisions import align
+    field=align({'bw':bw1_pickups(bw,items),'b2':bw2_pickups(b2,items)})
     text=subprocess.check_output(['git','-C',str(b2),'show','HEAD:src/entralink/hidden_hollow.c'],text=True)
     entry=re.findall(r'\{ZONE_(\w+), (\d+), \d+, (\d+)\}',text)
     hollows=[]

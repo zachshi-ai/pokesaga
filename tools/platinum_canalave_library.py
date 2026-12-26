@@ -11,94 +11,120 @@ from platinum_layout import ROOT
 
 
 def facade():
-    # Platinum C2_S02: a broad seamed roof over three upper and two lower
-    # windows. The shallow projecting canopy has its own four square supports.
-    image = Image.new("RGBA", (80, 94))
-    d = ImageDraw.Draw(image)
-    edge, shade, stone, light = "#384f59", "#72857f", "#aaba9f", "#c5cdb0"
-    teal, roof, seam, glint = "#346b85", "#508ca2", "#49839b", "#83b5c2"
+    """A copper-roofed reading hall on the west quay. The book over the
+    entrance is visible from the drawbridge even when the roof is off screen.
+    The five-cell footprint and lower centre line are the physical frontage.
+    """
+    pic = Image.new("RGBA", (80, 97))
+    p = ImageDraw.Draw(pic)
+    edge, ink, shade = "#3c4958", "#655e59", "#988672"
+    stone, trim, ivory = "#d0b999", "#e7d7b4", "#fff0c6"
+    deep, copper, sun = "#315d6a", "#3f838a", "#83b9b0"
+    gold, brass = "#f2cf79", "#b98247"
+    box, line = p.rectangle, p.line
 
-    # Short run of end blocks and a single shaded return along the garden side.
-    d.rectangle((6, 35, 73, 88), fill=shade, outline=edge)
-    d.rectangle((8, 38, 70, 85), fill=stone)
-    for y in range(42, 85, 6):
-        d.line((8, y, 69, y), fill="#9caa94")
-        for x in range(9 + 6 * ((y // 6) % 2), 70, 13):
-            d.line((x, y + 1, x, min(85, y + 5)), fill="#a1b09a")
-    d.line((9, 40, 9, 85), fill=light, width=2)
-    d.line((70, 39, 70, 85), fill=shade, width=2)
-    d.line((7, 85, 72, 85), fill="#879588", width=2)
-    d.line((7, 88, 72, 88), fill=edge)
+    # A recessed masonry wall and two projected book stacks.
+    box((4,31,75,93), fill=shade, outline=edge)
+    box((6,34,72,89), fill=stone)
+    for y in range(42,90,6):
+        line((6,y,72,y),fill="#c1a988")
+        for x in range(7+(y//6%2)*6,72,12):
+            line((x,y+1,x,y+5),fill="#c1a988")
+    for y in (36,60,89):
+        box((3,y,75,y+3),fill=shade,outline=ink)
+        line((4,y,74,y),fill=trim)
+    for x in (5,24,49,68):
+        box((x,35,x+6,89),fill=shade,outline=ink)
+        box((x+1,37,x+4,88),fill=trim)
+        line((x+1,37,x+1,87),fill=ivory)
+        for y in (38,44,50,56,62,68,74,80,86):
+            line((x+1,y,x+4,y),fill=stone)
+        for y in (37,60,86):
+            box((x-1,y,x+7,y+3), fill=stone, outline=ink)
+            line((x,y+1,x+6,y+1),fill=trim)
 
-    # Upright sheet-metal ribs sit above staggered green-grey masonry. The
-    # eaves expose a dark underside, like Emerald's harbour warehouses.
-    d.polygon([(2, 7), (6, 2), (72, 2), (77, 7), (79, 37),
-               (77, 40), (3, 40), (1, 37)], fill=edge)
-    d.polygon([(4, 8), (8, 4), (71, 4), (75, 8), (77, 33),
-               (3, 33)], fill=roof)
-    # The DS silhouette has three transverse levels. On GBA the value steps
-    # separate its broad lit upper plane from the steeper rolled front eave.
-    d.polygon([(5, 9),(75, 9),(75, 16),(4, 16)], fill="#5b99ac")
-    d.polygon([(4, 22),(76, 22),(77, 28),(3, 28)], fill="#4b829b")
-    d.polygon([(3, 29),(77, 29),(77, 33),(3, 33)], fill="#42778e")
-    d.line((8, 4, 71, 4), fill=glint, width=2)
-    # Broken and staggered joints leave the roof's perspective to its eaves;
-    # an unbroken line from ridge to gutter reads as a vertical shutter.
-    for y, phase in [(8,0), (17,7), (23,0), (29,7)]:
-        for x in range(11+phase, 74, 16):
-            d.line((x, y, x, y+3), fill=seam)
-            d.point((x+1, y+1), fill="#6296a8")
-    d.line((5, 16, 75, 16), fill="#76a6b4")
-    d.line((4, 27, 76, 27), fill="#658fa6")
-    d.line((3, 32, 77, 32), fill="#3c6c86")
-    d.line((3, 33, 77, 33), fill=glint)
-    d.rectangle((3, 34, 77, 37), fill=teal)
-    d.line((4, 36, 76, 36), fill="#40798a")
-    d.line((4, 38, 76, 38), fill="#537a7e")
-    d.line((6, 40, 73, 40), fill=shade, width=2)
-    for x in (6, 73):
-        d.line((x, 3, x, 7), fill="#ae9470", width=2)
-        d.point((x, 3), fill="#e0c58e")
+    # Slate undercut below a ridged hipped roof. Short seams, no vertical stripes.
+    for x in (9,63):
+        box((x,3,x+7,25),fill=stone,outline=edge)
+        box((x-1,2,x+8,6),fill=shade,outline=edge)
+        line((x,3,x+7,3),fill=trim)
+        line((x+1,8,x+1,23),fill=ivory)
+    p.polygon([(0,31),(13,8),(66,8),(79,31),(79,37),(0,37)],fill=edge)
+    for y in range(10,32):
+        offset=2+int((31-y)*0.58)
+        base=["#5f9d9f","#529496","#43848b","#3a757f"][min(3,(y-10)//6)]
+        line((offset,y,79-offset,y),fill=base if (y-10)%6 else sun)
+        if (y-10)%6 not in (0,5):
+            for x in range(9+(y//6%2)*6,78,12):
+                if offset+2<=x<77-offset:
+                    p.point((x,y),fill=copper)
+        p.point((offset,y),fill=sun)
+        p.point((78-offset,y),fill=deep)
+    for y,c in ((31,deep),(32,sun),(33,copper),(34,deep),(36,trim)):
+        line((1,y,78,y),fill=c)
+    for x in range(4,78,5):
+        line((x,36,x,38),fill=shade)
 
-    def window(x, y):
-        d.rectangle((x, y + 2, x + 8, y + 8), fill=edge)
-        d.line((x + 2, y, x + 6, y), fill=shade)
-        d.line((x + 1, y + 1, x + 7, y + 1), fill=edge)
-        d.rectangle((x + 2, y + 2, x + 6, y + 7), fill="#74879b")
-        d.line((x+6,y+3,x+6,y+7), fill="#586b83")
-        d.line((x + 2, y + 3, x + 4, y + 2), fill="#b5c6c9")
-        d.point((x + 2, y + 4), fill="#90aaba")
-        d.line((x - 1, y + 8, x + 9, y + 8), fill=light)
-        d.line((x - 1, y + 9, x + 9, y + 9), fill=shade)
+    def casement(cx,cy):
+        # Arched windows divided by the balcony moulding, lit from the west.
+        for r,c in ((6,ink),(5,trim),(4,edge)):
+            p.ellipse((cx-r,cy-r,cx+r,cy+r),fill=c)
+            box((cx-r,cy,cx+r,cy+10),fill=c)
+        box((cx-3,cy-1,cx+3,cy+9),fill="#5b7b8e")
+        box((cx-2,cy-3,cx+2,cy+5),fill="#7ea4b0")
+        line((cx-3,cy+2,cx+1,cy-2),fill="#bde1d3",width=2)
+        line((cx-2,cy+7,cx+3,cy+2),fill="#98bfc4")
+        line((cx,cy-3,cx,cy+9),fill=edge)
+        line((cx-3,cy+2,cx+3,cy+2),fill=deep)
+        box((cx-7,cy+11,cx+7,cy+13), fill=shade,outline=ink)
+        line((cx-6,cy+11,cx+6,cy+11),fill=ivory)
+    for cx in (17,61):
+        casement(cx,46)
+        casement(cx,71)
+    box((28,34,51,89),fill=stone,outline=ink)
+    # The stairs tower stands out against the recessed stacks.
+    p.polygon([(23,33),(39,16),(40,16),(56,33),(56,38),(23,38)],fill=edge)
+    p.polygon([(26,34),(39,20),(40,20),(53,34)],fill=trim)
+    line((22,35,39,17,40,17,57,35),fill=deep,width=3)
+    line((22,33,39,15,40,15,57,33),fill=sun)
+    for x in (30,46):
+        box((x,38,x+3,66),fill=trim,outline=shade)
+    for r,c in ((6,ink),(5,gold),(4,deep),(3,"#86b5be")):
+        p.ellipse((39-r,30-r,40+r,31+r),fill=c)
+    line((40,28,40,34),fill=deep)
+    line((36,31,43,31),fill=deep)
+    casement(39,44)
 
-    for x in (13, 35, 57):
-        window(x, 43)
-    for x in (13, 57):
-        window(x, 55)
-    # A one-cell-wide recessed glazed door at the actual warp, with no raised
-    # staircase on the walking cell. Keep part of the doorway lit under the hood.
-    d.rectangle((30, 67, 49, 88), fill=edge)
-    d.rectangle((32, 69, 47, 87), fill="#516d75")
-    for x in (33, 41):
-        d.rectangle((x, 70, x + 5, 84), fill="#77a3a7")
-        d.line((x, 72, x + 2, 70), fill="#bfd5ce")
-        d.line((x, 80, x + 5, 80), fill="#526e74")
-        d.line((x, 85, x + 5, 85), fill=teal)
-    d.rectangle((23, 89, 56, 91), fill="#a7ada0")
-    d.line((23, 89, 56, 89), fill="#d5d8bf")
-
-    # Horizontal porch wings, short four-post arcade and a raised central hood.
-    for x in (7, 23, 54, 70):
-        d.rectangle((x, 70, x + 2, 89), fill=shade)
-        d.line((x, 71, x, 88), fill=light)
-        d.line((x - 1, 90, x + 3, 90), fill="#697873")
-    d.polygon([(4, 67), (25, 67), (39, 59), (53, 67), (74, 67),
-               (76, 74), (53, 74), (39, 67), (25, 74), (3, 74)], fill=teal, outline=edge)
-    d.line([(4, 68), (25, 68), (39, 60), (54, 68), (74, 68)], fill=glint)
-    for x in (10, 16, 22, 57, 63, 69):
-        d.line((x, 69, x - 1, 72), fill=seam)
-    d.line([(5, 73), (25, 73), (39, 65), (54, 73), (74, 73)], fill="#638e95")
-    return image
+    # Deep entrance, book sign over the portico and two amber wall lamps.
+    box((28,67,51,94),fill=ink,outline=edge)
+    box((31,70,48,93),fill="#614840",outline=edge)
+    for x in (32,40):
+        box((x,72,x+6,91),fill="#995e48")
+        box((x+1,73,x+5,83),fill="#62828c",outline=ink)
+        line((x+2,76,x+4,74),fill="#c2dfd8")
+        line((x+1,86,x+5,86),fill=brass)
+    for x in (37,42):
+        line((x,83,x,85),fill=gold)
+    for x in (25,50):
+        box((x,69,x+4,92),fill=stone,outline=ink)
+        line((x+1,70,x+1,91),fill=ivory)
+        box((x-1,73,x+5,80),fill=brass,outline=edge)
+        box((x+1,74,x+3,78),fill=gold)
+        line((x+1,75,x+1,78),fill=ivory)
+        box((x-1,89,x+5,93),fill=shade,outline=ink)
+        line((x,90,x+4,90),fill=trim)
+    p.polygon([(19,65),(26,57),(53,57),(60,65),(60,70),(19,70)],fill=edge)
+    p.polygon([(21,65),(27,59),(52,59),(58,65)],fill=copper)
+    line((20,66,59,66),fill=sun)
+    line((20,68,59,68),fill=deep)
+    box((29,55,50,69),fill=deep,outline=edge)
+    box((30,56,49,68),outline=brass)
+    from platinum_library_furniture import open_book
+    open_book(p,33,60)
+    line((39,66,39,68),fill="#bd5646")
+    for y,c in enumerate((edge,stone,trim,shade,edge),92):
+        line((30, y,49, y),fill=c)
+    return pic
 
 
 def harbour_house(original):

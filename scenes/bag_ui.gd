@@ -1,9 +1,8 @@
 extends Control
 
 const UI := preload("res://core/field_ui.gd")
-const ATLAS := preload("res://assets/ui/field/bag_icons.png")
 const CATEGORIES := [
-	["ball","精灵球","精灵球"],["heal","回复药","伤药"],["key","重要道具","其他"],
+	["ball","精灵球","精灵球"],["heal","药品","伤药"],["key","重要道具","其他"],
 	["battle","战斗","力量强化"],
 	["berry","树果","橙橙果"],["held","携带物","携带"],["evo","进化道具","火之石"],
 	["tera","太晶","太晶"],["tm","学习器","TM"],["other","其他","其他"]
@@ -55,14 +54,7 @@ func setup(p_items: Array) -> void:
 	_switch(cur_cat)
 
 func _icon(key: String) -> TextureRect:
-	var v := UI.art("")
-	var idx := int(names.get(key,-1))
-	if idx>=0:
-		var region := AtlasTexture.new()
-		region.atlas = ATLAS
-		region.region = Rect2((idx%16)*24,(idx/16)*24,24,24)
-		v.texture = region
-	return v
+	return UI.inventory_icon(key,names)
 
 func _switch(cat: String) -> void:
 	cur_cat = cat
@@ -75,7 +67,7 @@ func _category(obj: Dictionary) -> String:
 	var name := str(obj.get("name",""))
 	if name.contains("招式学习器") or name.contains("秘传学习器"):
 		return "tm"
-	var key := str(obj.get("category","other"))
+	var key := Data.bag_category(str(obj.get("category","other")))
 	for group in CATEGORIES:
 		if key == group[0]: return key
 	return "other"
@@ -95,7 +87,7 @@ func refresh() -> void:
 		var b := UI.button("",_use.bind(nm))
 		b.custom_minimum_size.y = 47
 		row_box.add_child(b)
-		var key := nm if names.has(nm) else fallback
+		var key := nm if names.has(nm) or nm in UI.STOCK else fallback
 		if nm.contains("秘传学习器"): key = "HM"
 		elif nm.contains("招式学习器"): key = "TM"
 		UI.place(b,_icon(key),6,4,38,38)

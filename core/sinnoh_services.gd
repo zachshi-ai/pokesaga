@@ -214,6 +214,7 @@ static func app_open(g,app: String):
 		"数字时钟":
 			var t:=Time.get_time_dict_from_system()
 			FR.say(g,"%02d:%02d:%02d"%[int(t.hour),int(t.minute),int(t.second)],app)
+		"计数器":preload("res://core/platinum_arcade_shops.gd").counter(g)
 		"计步器":FR.say(g,"已记录 %d 步。"%int(g.save_data.get("s_pedometer",0)),app)
 		"队伍状态":
 			var labels: Array=[]
@@ -243,13 +244,156 @@ static func app_open(g,app: String):
 		"通信搜寻":
 			FR.say(g,"附近没有正在进行本地通信的玩家。",app)
 
+static func shelter(g,who:String)->void:
+	var prompt=g._dialog(["外面不好走，要和伙伴在这儿歇一会儿吗？"],who)
+	prompt.ask("休息","继续赶路")
+	prompt.answered.connect(func(stay:bool):
+		if stay:
+			g._heal_party()
+			g._dialog(["大家都恢复精神了。"],who))
+
+static func board(g,side,place:String)->void:
+	var options:Array=[]
+	var inventory:=PackedStringArray()
+	for key in ["RED_SHARD","BLUE_SHARD","YELLOW_SHARD","GREEN_SHARD"]:
+		inventory.append(str(g._bag_count(side.item_name(key))))
+	for id in side.data().tutors:
+		var entry:Dictionary=side.data().tutors[id]
+		if entry.location!=place:continue
+		var costs:=PackedStringArray()
+		for c in entry.shards:costs.append(str(int(c)))
+		options.append("%s　%s"%[Data.move_of(int(id)).name," / ".join(costs)])
+	options.append("收起价目表")
+	g._pick("红 / 蓝 / 黄 / 绿　持有 "+" / ".join(inventory),options,func(i):
+		if i+1<options.size():FR.say(g,"请带上这些碎片，和屋里的招式老师交谈。","教学价目表"))
+
+const GALLERY := [
+	["黑金","瓢太","石炭","沿着运煤车的轨道下到坑底，才见到那顶红色的安全帽。"],
+	["百代","菜种","森林","转动花钟，花圃间的小桥就接到了一起。"],
+	["家缘","梅丽莎","遗迹","黑暗中找到地板上的记号，才能选对那扇门。"],
+	["帷幕","阿李","圆石","拳击袋荡过木板，露出了最后一段路。"],
+	["野原","吉宪","沼泽","水位一涨，池底的浮板就成了桥。"],
+	["水脉","东瓜","矿山","踏上升降台，脚下的钢架一层层远去。"],
+	["雪峰","小菘","冰河","从高处滑下，拦路的雪球一个接一个碎开。"],
+	["滨海","电次","灯塔","齿轮咬合的那一刻，脚下的路转向了馆主。"]
+]
+
+static func gallery(g,i:int)->void:
+	var row:Array=GALLERY[i-1]
+	var title:="%s道馆　%s"%[row[0],row[1]]
+	var f:Dictionary=g._flags()
+	var words:="石刻上留着一处凹槽。还没得到%s徽章。"%row[2]
+	if f.get("s_badge_%d"%i,false):
+		words="第%d枚　%s徽章\n%s"%[i,row[2],row[3]]
+	FR.say(g,words,title)
+
 static func talk(g,side,script: String) -> bool:
+	if script=="PokemonLeague_Statue":
+		var n:=badges(g._flags())
+		var text:="上方的瀑布通往联盟。沿东西两边的回廊，能看到八座道馆的石刻。"
+		if g.world.player_pos.y<26:
+			text="西廊从黑金到帷幕，东廊从野原到滨海。已经点亮了%d座石刻。"%n
+		FR.say(g,text,"胜利杯")
+		return true
+	if script=="PokemonLeague_SignboardVictoryRoad":
+		FR.say(g,"北边的石拱门通往冠军之路。左边的红顶小屋可以让队伍休息。","冠军之路南口")
+		return true
+	if script=="PokemonLeague_ArrowSignpostPokemonleague":
+		FR.say(g,"往北从石阶下水，越过瀑布就是联盟。往东回冠军之路。","冠军之路北口")
+		return true
+	if preload("res://core/sinnoh_frontier.gd").kiosk(g,script):return true
+	if not script.is_empty() and preload("res://core/platinum_exhibits.gd").visit(g,side,script):return true
+	if script.begins_with("JubilifeTV") and preload("res://core/platinum_studios.gd").visit(g,side,script):return true
+	if preload("res://core/platinum_arcade_shops.gd").visit(g,side,script):return true
 	if side.data().sellers.has(script):
 		shop(g,side,script)
 		return true
 	var mon:=first(g)
 	match script:
+		"TeamGalacticEternaBuilding1F_WallBlockingRotomsRoom":
+			FR.say(g,"墙缝里藏着一个钥匙孔。百代市商店的配送员好像收到了特别的包裹。","暗门")
+		"EternaGym_GymGuide":FR.say(g,"每当你战胜一位训练家，花钟的木桥就会转动。顺着桥面上的箭头走吧。","道馆向导")
+		"SunyshoreGymRoom1_GymGuide":
+			FR.say(g,"踩中蓝色开关，齿轮顺时针转一格。绿色反着转，黄色转半圈。\n如果桥没接上，可以用入口旁带弯箭头的手轮复位。","道馆向导")
+		"SunyshoreGym_Rewind","SunyshoreGym_Return":
+			var north:=script.ends_with("Return")
+			var prompt=g._dialog(["接通回程的桥吗？" if north else "要把这间屋的齿轮转回起点吗？"],"手轮")
+			prompt.ask("转动手轮","保持原样")
+			prompt.answered.connect(func(yes:bool):
+				if yes:
+					preload("res://core/platinum_gym.gd").state(g.world).rotation=2 if north else 0
+					g.world._rebuild()
+					g._persist())
+		"CanalaveGym_GymGuide":
+			FR.say(g,"绿箭头往上，红箭头往下。黄箭头的平板会沿着钢索横渡井道。\n留意墙上的灯，亮几盏就是第几层。","道馆向导")
+		"VeilstoneGym_GymGuide":
+			FR.say(g,"先站在右边那个红沙袋的左侧，面朝它按 A。\n沙袋沿着轨道冲出去，撞散轮胎就能开路。看袋上的黄箭头，有些能换个方向再打。","道馆向导")
+		"VeilstoneGym_LeftPoster":FR.say(g,"先找准站位。脚下站稳了，再朝箭头的方向出拳！","训练海报")
+		"VeilstoneGym_MiddlePoster":FR.say(g,"一招一式，都从每天的练习开始。","训练海报")
+		"VeilstoneGym_RightPoster":FR.say(g,"急着回去的话，试试右侧那条长轨道。","训练海报")
+		"SnowpointGym_GymGuide":
+			FR.say(g,"踏上浅蓝色的冰面，就会一直滑到下一块防滑垫。\n借着滑行的冲劲撞碎雪球吧。直接走过去是推不动的。","道馆向导")
+		"PastoriaGym_GymGuide":
+			FR.say(g,"看浮桥两头的小灯。黄灯一格是低水位，绿灯两格是中水位，蓝灯三格是高水位。\n先往左踩黄色开关。西侧窄道只能往下回入口。","道馆向导")
+		"HearthomeGym_Bypass":FR.say(g,"拿到遗迹徽章后，这条捷径就会开放。先从大厅正门进去，找出和地面光纹一样的门。","剧场护栏")
+		"GalacticHQ4F_SafetyRail":FR.say(g,"实验室仍在运转。紧急出口暂时封闭。","安全栅")
+		"GalacticHQ2F_Bed":shelter(g,"银河队休息室")
+		"GalacticHQ2F_BgSignNapRoom":FR.say(g,"休息室。请轮班休息，用完把床铺整理好。","值班表")
+		"GalacticHQ2F_BgSignTVRoom":FR.say(g,"直播室。演说期间，所有人去北边的传送台集合。","通知")
+		"GalacticHQ1F_Door","GalacticHQ3F_Door","GalacticHQ4F_Door","GalacticHQB2F_Door","VeilstoneCityGalacticWarehouse_GalacticHQDoor":
+			var hint:="需要银河队钥匙。仓库后面有一条地下通道。"
+			if script.begins_with("Veilstone"):hint="仓库上了锁。等帅哥带来仓库钥匙。"
+			elif script=="GalacticHQ4F_Door":hint="演说还没结束。先去二楼东边的传送台找帅哥。"
+			FR.say(g,hint,"电子门")
 		"Platinum_StoragePC":g._open_pc()
+		"GrandLakeRoute213Lobby_AceTrainerF":shelter(g,"湖畔酒店")
+		"GrandLakeRoute213Lobby_Looker":FR.say(g,"问过警卫了。那家伙从北门跑了出去，正朝立志湖的方向逃！","帅哥")
+		"GrandLakeRoute213Lobby_Policeman":FR.say(g,"北门外就是湖畔的客房区。这边的南门下去通向沙滩。","警卫")
+		"Cafe_Waitress":preload("res://core/platinum_arcade_shops.gd").snack(g,[["哞哞鲜奶",500]],"咖啡馆")
+		"Cafe_Rancher":FR.say(g,"牧场的牛奶刚刚送到，来一瓶吗？柜台在右边。","牧场主")
+		"PokemonMansionMaidsRoom_Bed":shelter(g,"休息室")
+		"PokemonMansionOffice_Statue":FR.say(g,"底座上刻着一行字，愿后院四季常青。","铜像")
+		"PokemonMansion_MaidWest":FR.say(g,"这一排有三间休息室。中间的门通向我的房间，累了可以歇歇。","女仆")
+		"RotomsRoom_MysteriousNotebook":FR.say(g,"试着让洛托姆进入家电。每台机器能用的招式都不同。","神秘的笔记")
+		"RotomsRoom_OldNotebook":FR.say(g,"想让洛托姆出来，就再调查一次相同的家电。","旧笔记")
+		"CelesticTownCave_Painting":FR.say(g,"三道细小的光芒，围着中央的星纹连成了一圈。","壁画")
+		"Contests_ReceptionistLinkContest":FR.say(g,"这边是通信柜台。今天个人赛在中间的柜台报名，练习请去右手边。","接待员")
+		"Contests_LinkContestRecordsDisplay":preload("res://core/platinum_studios.gd").records(g,side,"GlobalRankingRoom_RecordMachineContests")
+		"Route205House_PokefanF":shelter(g,"房主")
+		"Route216House_Bed","Shelter_Bed":shelter(g,"休息床")
+		"Route216House_Hiker":FR.say(g,"围炉边烤一烤吧。要睡一会儿的话，右下角那张床空着。","登山男")
+		"Route227House_ExpertF":shelter(g,"婆婆")
+		"Route217WestHouse_Hiker":
+			if g._flags().get("s_pick_VisibleItems_Route217_HM08",false):
+				side.receive(g,"s_icicle_plate","ICICLE_PLATE",1,"登山男")
+			else:FR.say(g,"风雪太大，我把攀岩的秘传学习器掉在屋子附近了。","登山男")
+		"CommonScript_ShardCostWindowRoute212":board(g,side,"ROUTE_212")
+		"CommonScript_ShardCostWindowSnowpointCity":board(g,side,"SNOWPOINT_CITY")
+		"CommonScript_ShardCostWindowSurvivalArea":board(g,side,"SURVIVAL_AREA")
+		"Route208House_Book":
+			FR.say(g,"摘了树果，记得在松软的土壤里留下一颗。按时浇水，等下一季开花。","树果笔记")
+		"Route208House_OldMan":
+			var day:=Time.get_date_string_from_system()
+			if g._flags().get("s_berry_visit","")==day:
+				FR.say(g,"今天的树果已经送给你了。明天再来吧。","树果爷爷")
+			else:
+				var kinds:=["ORAN_BERRY","ASPEAR_BERRY","RAWST_BERRY","PECHA_BERRY","CHERI_BERRY"]
+				var berry:String=kinds[g.rng.randi_range(0,kinds.size()-1)]
+				side.give(g,berry)
+				side.change(g,"s_berry_visit",day)
+				FR.say(g,"刚摘下来的%s，拿去给伙伴尝尝吧。"%side.item_name(berry),"树果爷爷")
+		"PokemonCenter2FCommon_AttendantSignTrainerCard":
+			FR.say(g,"我来帮你核对记录吧。神奥徽章 %d 枚，神奥图鉴里见过 %d 种宝可梦。"%[badges(g._flags()),side.regional_seen(g)],"训练家卡片柜台")
+		"PokemonCenter2FCommon_AttendantUnionRoom":
+			FR.say(g,"今天的交流室没有开放。要整理队伍的话，左边的电脑可以直接连到你的寄存箱。","交流室接待员")
+		"PokemonCenter2FCommon_AttendantColosseum":
+			FR.say(g,"对战室今天休息。想找人切磋的话，去一楼看看吧。有些训练家会结伴旅行，每天在不同的城镇歇脚。","对战室接待员")
+		"PokemonCenterB1FCommon_AttendantWifiPlaza":
+			FR.say(g,"广场的灯还没亮呢。要在这里等朋友吗？鱼缸旁边有座位。","广场接待员")
+		"PokemonCenterB1FCommon_AttendantWiFiClub":
+			FR.say(g,"通讯线路还没有接通。别担心，右手边的寄存电脑可以照常用。","俱乐部接待员")
+		"PokemonCenterB1FCommon_AttendantInfo":
+			FR.say(g,"从右边的扶梯上去就到一楼。要查训练家卡片，再搭一楼左侧的扶梯到二楼。","问讯处")
 		"Route209LostTower5F_OldWoman1","Route209LostTower5F_OldWoman2":
 			var first_woman:=script.ends_with("1")
 			if not g._flags().get("s_defog_lost_tower",false):
@@ -259,6 +403,12 @@ static func talk(g,side,script: String) -> bool:
 			FR.say(g,"我挖掘洞穴，你去寻找不同模样的未知图腾。你已经见过 %d 种了！"%unown_seen(g.save_data).size(),"遗迹迷")
 		"SolaceonTownPokemonNewsPress_GymGuide":news(g,side)
 		"SolaceonTownEastHouse_NinjaBoy":trader(g,side)
+		"SunyshoreCity_SignboardBlank":
+			FR.say(g,"沿海边向东，上楼梯后向西去道馆，向南去灯塔。\n从这里往北穿过桥底，就到沙滩了。","滨海市步行图")
+		"SunyshoreCity_SignboardVistaLighthouse":
+			FR.say(g,"滨海灯塔　乘电梯可到瞭望台。\n返回市区请沿西边的太阳能栈道走。","瞭望台")
+		"SunyshoreCity_SignboardPokemonRock":
+			FR.say(g,"从这里往北看！海风一层层磨掉了岩石，留下两只尖尖的耳朵。","海上奇岩")
 		"SunyshoreMarket_SealShop":seals_shop(g,side)
 		"SunyshoreMarket_EffortRibbonWoman":
 			if mon.is_empty():return true

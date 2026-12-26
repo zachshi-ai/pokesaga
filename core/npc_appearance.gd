@@ -16,14 +16,39 @@ const TRAINERS := {
 }
 const NAMES := {"小镇少女":"lass", "开拓少女":"battle_girl", "对战塔前台":"clerk", "登记员":"clerk", "工地师傅":"man", "女士":"woman", "空手道师父":"old_expert"}
 
+static var rare_visitors:Dictionary={}
+
 static func texture_for(npc: Dictionary) -> Texture2D:
 	if npc.has("field_art"):
+		# The overworld sheet is the standard palette. A guaranteed
+		# shiny encounter must use its own registered variant in the field.
+		if npc.has("field_shiny_species"):
+			var id:=int(npc.field_shiny_species)
+			if not rare_visitors.has(id):
+				var rare:=preload("res://core/dex_art.gd").texture(id,"",true)
+				if rare:
+					var frame:=rare.get_image()
+					frame=frame.get_region(frame.get_used_rect())
+					var ratio:=minf(26./frame.get_width(),28./frame.get_height())
+					frame.resize(roundi(frame.get_width()*ratio),roundi(frame.get_height()*ratio),Image.INTERPOLATE_NEAREST)
+					rare_visitors[id]=ImageTexture.create_from_image(frame)
+			if rare_visitors.has(id):return rare_visitors[id]
+		# This visitor only has a party icon. Keep its feet and centre
+		# aligned with the other occupants of the ruined laboratory.
+		if npc.field_art=="unova_pokemon_517":
+			var munna:=AtlasTexture.new()
+			munna.atlas=load("res://assets/party/517.png")
+			munna.region=Rect2(16,16,32,32)
+			return munna
 		var sheet: Texture2D=load(DIRECTORY + str(npc.field_art) + ".png")
-		if not npc.has("field_pose"):return sheet
+		if not npc.has("field_pose") and not str(npc.field_art).begins_with("fr_tower_"):return sheet
+		var face:=str(npc.get("facing","down"))
+		var pose:=int(npc.get("field_pose",1 if face=="up" else (2 if face in ["left","right"] else 0)))
 		var tex:=AtlasTexture.new()
 		tex.atlas=sheet
 		var width:=sheet.get_width()/3
-		tex.region=Rect2(int(npc.field_pose)*width,0,width,sheet.get_height())
+		tex.region=Rect2(pose*width,0,width,sheet.get_height())
+		tex.filter_clip=true
 		return tex
 	var name_text := str(npc.get("name", ""))
 	var role := str(npc.get("gfx", ""))

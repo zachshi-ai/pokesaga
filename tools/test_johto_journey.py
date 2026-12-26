@@ -175,12 +175,26 @@ class JohtoPlayer(Player):
 
 
 
-def play(p):
+def play(p, previous=None):
     from johto_story_route import main_story
     from johto_postgame_route import postgame
     bedroom = "johto_players_house_2f"
-    if p.pos != (bedroom,*p.routes.fields[bedroom].data["spawn"]) or p.state["party"] or p.state["badges"]:
-        raise RuntimeError("Expected a fresh Johto bedroom")
+    if p.pos != (bedroom,*p.routes.fields[bedroom].data["spawn"]) or p.state["party"]:
+        raise RuntimeError("Expected a fresh Johto bedroom and an empty party")
+    if previous is None:
+        assert not p.state["badges"]
+    else:
+        p.do("save")
+        arrived = json.loads((p.save_dir / "save.json").read_bytes())
+        assert arrived["chapters"]["johto"] == "boxed"
+        assert not arrived["regional_badges"].get("johto")
+        for key in ("origin", "badges", "hall_of_fame", "money", "dex", "dex_variants"):
+            assert previous.get(key) == arrived.get(key), key
+        def stored(data):
+            return [m for box in data.get("boxes", []) for m in box["mons"] if m]
+        assert stored(arrived) == stored(previous) + [m for m in previous["party"] if m]
+        assert not arrived["flags"].get("johto_starter")
+        print("JOHTO LEGACY TRANSFER PASS", len(stored(arrived)), "stored", flush=True)
     p.interact("johto_players_house_1f",(3,2))
     p.milestone("j_gear")
     main_story(p)
@@ -220,7 +234,9 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot",default="godot")
     parser.add_argument("--pack",type=Path)
-    parser.add_argument("--resume",type=Path,help="Continue a previous input-driven playthrough from a copied save")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--resume",type=Path,help="Continue an existing Johto chapter")
+    source.add_argument("--legacy",type=Path,help="Take a previous Kanto save to New Bark and deposit the team")
     parser.add_argument("--result-save",type=Path)
     parser.add_argument("--red-entry-save",type=Path)
     args=parser.parse_args()
@@ -229,9 +245,11 @@ def main():
         cmd = [args.godot,"--headless","--fixed-fps","60"]
         cmd += ["--main-pack",str(args.pack.resolve())] if args.pack else ["--path",str(ROOT)]
         routes=JohtoRoutes()
-        if args.resume:
-            (Path(folder)/"save.json").write_bytes(args.resume.read_bytes())
-        player = JohtoPlayer(routes,cmd,env,folder,startup=() if args.resume else ("--","new-johto"))
+        path = args.resume or args.legacy
+        if path:
+            (Path(folder)/"save.json").write_bytes(path.read_bytes())
+        startup = () if args.resume else ("--", "johto-boxed" if args.legacy else "new-johto")
+        player = JohtoPlayer(routes,cmd,env,folder,startup=startup)
         try:
             player.save_dir = Path(folder)
             player.red_entry_save = args.red_entry_save
@@ -244,7 +262,7 @@ def main():
                 postgame(player)
                 player.do("save")
             else:
-                play(player)
+                play(player, json.loads(args.legacy.read_bytes()) if args.legacy else None)
         finally:
             player.finish()
         restored = JohtoPlayer(routes,cmd,env,folder)

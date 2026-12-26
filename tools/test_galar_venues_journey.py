@@ -127,6 +127,7 @@ def main():
         "--part", choices=["tower", "hotel", "lair", "fashion"], required=True
     )
     parser.add_argument("--pack", type=Path)
+    parser.add_argument("--forks", default="LRL", choices=[a+b+c for a in "LR" for b in "LR" for c in "LR"])
     options = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="galar-venues-") as temp:
         folder = Path(temp)
@@ -152,6 +153,14 @@ def main():
                     for e in read(ROOT / "content/galar_expansion.json")
                     if e["id"] == "dlc_lair"
                 )
+                p.options = options
+                if not p.pos[0].startswith("crown_"):
+                    p.station("crown")
+                p.enter(event["map"])
+                def roster(save):
+                    return [(m["species_id"],m.get("form",""),m["hp"],m["moves"],m["pp"])
+                            for m in save["party"] if m]
+                carried = roster(p.saved())
                 p.event(event, "water")
                 stats = p.saved()
                 assert (
@@ -159,6 +168,11 @@ def main():
                     and p.pos[0] == "crown_max_lair"
                 )
                 assert len(p.state["galar_raids"]) == 4, p.state["galar_raids"]
+                expected=[pair[int(k=="R")] for k,pair in zip(options.forks,[(324,437),(350,460),(621,663)])]
+                assert [row[1] for row in p.state["galar_raids"]]==expected+[245], p.state["galar_raids"]
+                received=roster(stats)
+                assert received[:len(carried)]==carried,(carried,received)
+                assert stats["map"]==p.pos[0] and tuple(stats["pos"])==p.pos[1:]
                 print(
                     "LAIR PASS",
                     p.pos,

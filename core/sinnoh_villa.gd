@@ -71,27 +71,28 @@ static func repaint(g) -> void:
 	layer=FurnitureLayer.new();layer.name="VillaFurniture";g.world.add_child(layer)
 	var floor: Array=g.world.map_data.physics.collision.duplicate(true)
 	g.world.emerald_collision=floor
-	var atlas: Texture2D=load("res://assets/platinum/villa.png")
-	for key in stock(g):
-		var row: Dictionary=data()[key]
-		var cut: Array=row.texture
-		for placement in row.placements:
-			var pos: Array=placement.anchor
-			var b: Array=placement.bounds
-			var sprite:=Sprite2D.new();sprite.centered=false;sprite.texture=atlas
-			sprite.region_enabled=true;sprite.region_rect=Rect2(cut[0],cut[1],cut[2],cut[3])
+	var plan:Dictionary=g.world.map_data.villa_plan
+	var owned:=stock(g).keys()
+	if "table" in owned:owned.append("book")
+	for key in owned:
+		for placement in plan.get(key,[]):
+			var sprite:=Sprite2D.new()
+			sprite.centered=false
+			sprite.texture=load(placement.res)
 			sprite.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-			sprite.position=Vector2(pos[0]+row.offset[0],pos[1]+row.offset[1])
-			sprite.z_index=g.world.Z_ACTOR+int(pos[1]/16)*2-1
+			sprite.position=Vector2(placement.at[0],placement.at[1])
+			sprite.z_index=g.world.Z_ACTOR+int(placement.depth)*2-1
+			sprite.set_meta("delivery",key)
 			layer.add_child(sprite)
+			var b:Array=placement.bounds
 			if b.size()==4:
 				for y in range(int(b[1]),int(b[3])+1):
 					for x in range(int(b[0]),int(b[2])+1):floor[y][x]=1
-	if stock(g).has("table"):
-		var book:=Sprite2D.new();book.centered=false;book.texture=atlas;book.region_enabled=true
-		book.region_rect=Rect2(425,92,13,11);book.position=Vector2(194,104)
-		book.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST;book.z_index=g.world.Z_ACTOR+16
-		layer.add_child(book)
+	# An old chair could leave a save inside the moved sofa. Use the
+	# order aisle only for a genuinely occupied cell, never on a normal visit.
+	var p:Vector2i=g.world.player_pos
+	if p.y>=0 and p.y<floor.size() and p.x>=0 and p.x<floor[p.y].size() and floor[p.y][p.x]:
+		g.world.warp_to(Vector2i(10,7))
 	layer.set_meta("count",stock(g).size())
 
 static func action(tag: String,value: String="") -> Dictionary:
@@ -116,7 +117,7 @@ static func event(g,kind: String,ctx: Dictionary) -> Dictionary:
 		var at: Vector2i=ctx.at
 		if at in [Vector2i(11,7),Vector2i(13,7),Vector2i(12,8)]:return action("orders")
 		for key in stock(g):
-			for p in data()[key].placements:
+			for p in map.villa_plan.get(key,[]):
 				var b: Array=p.bounds
 				if b.size()==4 and at.x>=b[0] and at.y>=b[1] and at.x<=b[2] and at.y<=b[3]:return action("inspect",key)
 	return {}
@@ -132,6 +133,14 @@ static func handle(g,op: String,value: String) -> void:
 			g._story_step(),g._story_step)
 		return
 	if op=="inspect":
+		if value=="pc_desk":
+			g._story_step()
+			g._open_pc()
+			return
+		if value=="bed":
+			g._story_step()
+			load("res://core/sinnoh_services.gd").shelter(g,"别墅卧室")
+			return
 		g._dialog(["这件%s是你从别墅订单里选购的。"%data()[value].name],"别墅").closed.connect(g._story_step,CONNECT_ONE_SHOT)
 		return
 	var owned:=stock(g)

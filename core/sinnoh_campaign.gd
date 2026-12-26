@@ -52,6 +52,7 @@ static func event(g, kind: String, ctx: Dictionary) -> Dictionary:
 		Amity.stop(g)
 	for entry in _events.get(map.get("source_id",""),[]):
 		if flags.get(entry.id,false) or not eligible(entry.require,flags): continue
+		if entry.get("until",[]).any(func(k):return flags.get(k,false)):continue
 		var trigger: Dictionary=entry.trigger
 		match trigger.kind:
 			"talk":
@@ -86,16 +87,24 @@ static func roster(map: Dictionary, flags: Dictionary, rows: Array) -> Array:
 	var hidden: Dictionary=data().initial_visibility.duplicate()
 	for stage in data().changes:
 		if flags.get(stage,false): hidden.merge(data().changes[stage],true)
-	if flags.get("s_national_dex",false): hidden["FLAG_HIDE_VICTORY_ROAD_1F_COLLECTOR"]=true
-	for leader in ["aaron","bertha","flint","lucian"]:
-		if header=="MAP_HEADER_POKEMON_LEAGUE_"+leader.to_upper()+"_ROOM":
-			var prefix: String="s_again_" if flags.get("s_champion",false) else "s_"
-			hidden["FLAG_HIDE_POKEMON_LEAGUE_"+leader.to_upper()+"_ROOM_EXIT_DOOR"]=bool(flags.get(prefix+leader,false))
+	if flags.get("s_national_dex",false):
+		hidden["FLAG_HIDE_VICTORY_ROAD_1F_COLLECTOR"]=true
+		hidden["FLAG_HIDE_ROUTE_221_WORKER_WEST"]=true
+		hidden["FLAG_HIDE_ROUTE_221_WORKER_EAST"]=true
 	if flags.get("s_national_dex",false) and flags.get("s_fight_area_tag",false): hidden["FLAG_HIDE_FIGHT_AREA_BLOCKADE"]=true
 	var departed: Dictionary={}
 	var timings: Dictionary=data().get("departures",{}).get(header,{})
 	for stage in timings:
 		if flags.get(stage,false):departed.merge(timings[stage],true)
+	# The first clear remains in the trainer card. It must not retire the
+	# exit-door actor in all subsequent attempts. Both the actor and gate
+	# now use the victories from the current League challenge.
+	for leader in ["aaron","bertha","flint","lucian"]:
+		if header=="MAP_HEADER_POKEMON_LEAGUE_"+leader.to_upper()+"_ROOM":
+			var prefix: String="s_again_" if flags.get("s_champion",false) else "s_"
+			departed.erase("LOCALID_EXIT_DOOR")
+			hidden["FLAG_HIDE_POKEMON_LEAGUE_"+leader.to_upper()+"_ROOM_EXIT_DOOR"]=bool(flags.get(prefix+leader,false))
+			break
 	var originals := rows.duplicate()
 	for local in arcs:
 		if str(local).begins_with("DIST_WORLD_MAP_OBJECT_"):
@@ -104,6 +113,8 @@ static func roster(map: Dictionary, flags: Dictionary, rows: Array) -> Array:
 	for original in originals:
 		var local := str(original.get("local_id",original.get("source_id","")))
 		if header==Amity.PARK and local=="LOCALID_FOLLOWER_MON":continue
+		if header=="MAP_HEADER_ROUTE_217" and local=="LOCALID_MAYLENE":continue
+		if header=="MAP_HEADER_VEILSTONE_CITY_GYM" and local=="LOCALID_MAYLENE" and flags.get("s_snow_run",false) and not flags.get("s_badge_7",false):continue
 		var visitor:=Villa.visibility(header,local,flags)
 		if visitor==0:continue
 		var row: Dictionary=original.duplicate()
@@ -123,9 +134,16 @@ static func roster(map: Dictionary, flags: Dictionary, rows: Array) -> Array:
 			row.erase("source_trainer")
 			row.erase("platinum_trainer")
 			if local=="LOCALID_COUNTERPART": row.platinum_gfx="OBJ_EVENT_GFX_DAWN"
+			if local=="LOCALID_SNOWPOINT_MAYLENE":row.lines=["总算暖和过来了。小菘在道馆等你呢，踩上冰面前先看好停脚的地方。"]
 		elif visitor!=1 and (departed.get(local,false) or hidden.get(row.get("source_flag",""),false)) and Side.visibility(row,flags)!=1:
 			continue
 		result.append(row)
+	if header=="MAP_HEADER_SPEAR_PILLAR_DISTORTED" and flags.get("s_distortion",false) and not flags.get("s_giratina",false):
+		# Cynthia has gone ahead. A trainer who walked all the way back
+		# still needs a usable entrance after the first conversation.
+		var door:=_overlay_row("DIST_WORLD_MAP_OBJECT_PILLAR_PORTAL",{"name":"时空裂缝","at":[31,30]})
+		door.source_script="SpearPillarDistorted_Return"
+		result.append(door)
 	return result
 
 static func team(cfg: Dictionary, flags: Dictionary) -> Dictionary:
@@ -168,7 +186,22 @@ static func destination(target: Dictionary, flags: Dictionary, current: Dictiona
 static func gate(target: Dictionary, flags: Dictionary, current: Dictionary={}) -> String:
 	if target.get("region","")!="sinnoh" or not flags.get("s_started",false): return ""
 	var mid: String=target.get("map","")
+	if mid in ["sinnoh_jubilife_city_pokecenter_b1f","sinnoh_sandgem_town_pokecenter_b1f"] and not flags.get("s_badge_1",false):
+		return "地下层还没开放。拿到黑金道馆的煤炭徽章后再来吧。"
+	if not flags.get("s_verity_mars",false):
+		# A transferred party, or just the badge in an edited save, cannot
+		# substitute for the lake event. An old save inside can still exit.
+		var origin:=str(current.get("id",""))
+		if mid=="sinnoh_acuity_lakefront" and origin in ["sinnoh_acuity","sinnoh_lake_acuity_low_water"]:return ""
+		if mid in ["sinnoh_acuity","sinnoh_lake_acuity_low_water"] or (origin=="sinnoh_acuity_lakefront" and mid in ["sinnoh_217","sinnoh_snowpoint"]):
+			return "心齐湖的博士和小光还需要帮助。可用背包里的地区转移器返回双叶镇。"
 	if mid=="sinnoh_villa" and not flags.get("s_villa_deed",false):return "先在名胜区的别墅门前和原屋主见面。"
+	# The hall's stage lift and east staircase are return shortcuts.
+	# Test the origin too so a player who saved beyond a lock can walk out.
+	if mid=="sinnoh_galactic_hq_4f" and current.get("id","")=="sinnoh_galactic_hq_hall" and not flags.get("s_hq_office",false):
+		return "台上的传送装置要从办公室开启。走礼堂西边的传送台，穿过休息室再上楼。"
+	if mid=="sinnoh_galactic_hq_laboratory" and current.get("id","")=="sinnoh_galactic_hq_4f" and not flags.get("s_hq_cyrus",false):
+		return "实验室的传送装置还没有启动。先找赤日。"
 	var rule: Dictionary=data().gates.get(mid,{})
 	if not rule.is_empty() and not eligible(rule.require,flags): return rule.message
 	if flags.get("s_champion",false):
@@ -237,6 +270,12 @@ static func prompt(g, act: Dictionary) -> bool:
 			var dlg=g._dialog([str(g.get_node("/root/Data").species_of(id).name)+"回应了你。"+message])
 			dlg.closed.connect(g._story_step,CONNECT_ONE_SHOT),func():Hoenn.abort_event(g))
 		return true
+	if act.has("sinnoh_track"):
+		_snow_track(g,act.sinnoh_track=="arrive")
+		return true
+	if act.has("sinnoh_pair"):
+		_street_meeting(g,act.sinnoh_pair=="arrive")
+		return true
 	if act.has("sinnoh_walk"):
 		_walk(g,act.sinnoh_walk)
 		return true
@@ -275,13 +314,82 @@ static func prompt(g, act: Dictionary) -> bool:
 		return true
 	return false
 
+# Keep both performers two columns apart. Follow the chosen crossing
+# row, then turn into the eastbound lane beyond the fountain fence.
+static func _street_meeting(g,arrive:bool) -> void:
+	var y:int=g.world.player_pos.y
+	var path:="L".repeat(7)+"D".repeat(clampi(y-53,0,4))+"L"
+	if arrive:
+		g.world.facing="right"
+	else:
+		var turn:="U" if y>54 else "D"
+		path=turn.repeat(absi(54-y))+"R".repeat(12)
+	g._escort_active=true
+	g.panel_open+=1
+	g.held_dir=""
+	g.run_held=false
+	g._set_hud_visible(false)
+	# Both start in this frame and use the same tween duration. Wait on
+	# the trailing call before dialogue or removing them from the roster.
+	g.world.play_actor_paths("LOCALID_KEIRA",path,"")
+	await g.world.play_actor_paths("LOCALID_BUNEARY",path,"")
+	g.panel_open-=1
+	g._escort_active=false
+	g._set_hud_visible(true)
+	g._story_step()
+
+# Run up the opposite track. The source position belongs to the exit
+# so the actor must not exist until both of the player's feet are clear.
+static func _snow_track(g,arrive:bool) -> void:
+	var w=g.world
+	var id:="LOCALID_MAYLENE"
+	var other:int=15 if w.player_pos.x==14 else 14
+	var path:="UU"+"R".repeat(17-other)+"U".repeat(8)
+	if arrive:
+		for person in w.map_data.npcs:
+			if person.get("local_id","")==id:
+				w.npcs.append(person.merged({"name":"阿李","role":id},true))
+				break
+		w._draw_npcs()
+		path="UUUU"+"L".repeat(17-other)+"UUU"
+	g._escort_active=true
+	g.panel_open+=1
+	g.held_dir=""
+	g.run_held=false
+	g._set_hud_visible(false)
+	await w.play_actor_paths(id,path,"")
+	if arrive:
+		w.facing="right" if other==15 else "left"
+		w._sync_player()
+		for actor in w.npcs:
+			if actor.get("role","")==id:actor.facing="left" if other==15 else "right"
+		w._draw_npcs()
+	g.panel_open-=1
+	g._escort_active=false
+	g._set_hud_visible(true)
+	g._story_step()
+
 static func _walk(g, move: Dictionary) -> void:
 	g._escort_active=true
 	g.panel_open+=1
 	g.held_dir=""
 	g.run_held=false
 	g._set_hud_visible(false)
+	if move.has("demonstrate"):
+		# Roark breaks the stone himself. No HM use or badge credit for
+		# the player. Persist exactly the obstacle that left the field.
+		var at:Array=move.demonstrate
+		var rock:Dictionary=g.world.object_at(Vector2i(int(at[0]),int(at[1])))
+		if rock.get("kind","")=="rock":
+			g.snd.play_sfx("hit")
+			g.world.mark_taken(rock)
+			await g.get_tree().create_timer(0.22).timeout
 	var player_path := ""
+	if move.has("make_room"):
+		var lane:Array=move.make_room
+		if g.world.player_pos==Vector2i(int(lane[0]),int(lane[1])):
+			var direction:Vector2i={"U":Vector2i.UP,"D":Vector2i.DOWN}[str(lane[2])]
+			if g.world.can_step(direction):player_path=str(lane[2])
 	if move.has("player_lane"):
 		var lane: Array=move.player_lane
 		var y: int=g.world.player_pos.y

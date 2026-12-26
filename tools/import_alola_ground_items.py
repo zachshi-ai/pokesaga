@@ -61,6 +61,11 @@ def build(atlas,pages):
             symbol=entry['en'].replace('é','e').replace(' ','_').replace("'",'').upper()
             item={'key':symbol,'name':entry['zh'],'qty':1,'medicine':int(17<=item_id<=54),'note':''}
             out[m['id']]['add'].append({'kind':kind,'name':item['name'],'at':xy,'alola_pickup':item,'flag':'a_ultra_pick_%d_%d_%d'%(item_id,*xy)})
+    # The south bank replaced the Ultra pickup's old plank. Keep both
+    # persistent keys so a player who opened it before 4.69 gets no duplicate.
+    for o in out.get("alola_17",{}).get("add",[]):
+        if o["flag"]=="a_ultra_pick_8_29_49":
+            o.update(legacy_at=o["at"],at=[26,52])
     (ROOT/'content/alola_ground.json').write_text(json.dumps(out,ensure_ascii=False,separators=(',',':'))+'\n')
     print(sum(len(v['omit']) for v in out.values()),sum(len(v['add']) for v in out.values()))
 if __name__=='__main__':

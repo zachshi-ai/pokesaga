@@ -59,9 +59,28 @@ static func graph(rooms: Array) -> Dictionary:
 		if room.m.has("emerald_original"):
 			for row in preload("res://core/hoenn_field.gd").travel().passages.get(room.mid,[]):
 				targets.append(row.target)
+		# Count actual alternative doors, including the six interchangeable reserve
+		# habitats. The travel graph covers all layouts. World still uses the
+		# player's saved layout and story gates for any particular crossing.
+		if room.rid=="johto":
+			const Safari = preload("res://core/johto_safari.gd")
+			var area_id := Safari.area(room.mid)
+			if room.mid==Safari.YARD or area_id>0:
+				for candidate in range(1, Safari.NAMES.size()):
+					if candidate in Safari.FIRST or (area_id>0 and area_id!=candidate):continue
+					var layout:=Safari.FIRST.duplicate()
+					layout[4]=candidate
+					var layout_map:=Safari.field(room.m,{"j_safari_layout":layout})
+					for entrance in active(layout_map):
+						if entrance.get("edge",false) and (room.mid==Safari.YARD or entrance.to.map==Safari.YARD):
+							targets.append(entrance.to)
 		for warp in active(room.m):
 			var t: Dictionary=unova_terminus(room.m,warp.to,"b2" if native_maps.has("unova_aspertia") else "bw") if warp.get("atlas","")=="world" else warp.to
 			if warp.get("atlas","")=="world" and t.region in ["sinnoh","unova"] and native_maps.has(t.map):t=atlas_return(room.m,t,native_maps[t.map])
+			if t.has("unova_phase_exit"):targets.append(t.merged(t.unova_phase_exit.target,true))
+			if room.mid=="galar_wyndon":
+				var tower: Dictionary=load("res://core/galar_tower.gd").switch_map(room.mid,t,{"g_champion":true})
+				if tower!=t:targets.append(tower)
 			if t.has("remember_passage"):
 				var slot: String=t.remember_passage.key
 				if not recorded.has(slot): recorded[slot]=[]

@@ -95,7 +95,8 @@ func show_photo(saved: Dictionary, cat: int) -> void:
 	mode="photo"
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	add_child(board);board.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	label("%s组　%s级优胜纪念照"%[Rules.CATS[cat],Rules.RANKS[int(saved.rank)]],8,5,464,30,18)
+	var title:="祝庆电视台　%s　Lv.%d"%[saved.get("date",""),int(saved.get("level",1))] if cat<0 else "%s组　%s级优胜纪念照"%[Rules.CATS[cat],Rules.RANKS[int(saved.rank)]]
+	label(title,8,5,464,30,18)
 	var audience:=image_at(load("res://assets/contest_audience.png"),Rect2(12,40,456,149),board)
 	audience.stretch_mode=TextureRect.STRETCH_SCALE
 	var photo_board:=Control.new()
@@ -105,7 +106,7 @@ func show_photo(saved: Dictionary, cat: int) -> void:
 		var at:=Vector2(float(a.xy[0]),float(a.xy[1]))
 		image_at(accessory(int(a.id)),Rect2(at-Vector2(15,15),Vector2(30,30)),photo_board)
 	label(saved.name,8,204,464,33,21)
-	button("回到会场",Rect2(122,253,236,52),func():finish(false))
+	button("收起照片" if cat<0 else "回到会场",Rect2(122,253,236,52),func():finish(false))
 	set_meta("choice_back",func():finish(false))
 
 func render() -> void:

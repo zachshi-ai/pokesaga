@@ -60,15 +60,71 @@ static func roster(m: Dictionary,flags: Dictionary,rows: Array=[]) -> Array:
 		for i in cast.size():
 			var who: String=cast[i]
 			if who in seen:continue
-			var at:=_anchor(m,e.anchor if i==0 else "guest"+str(i),occupied)
+			var marks:Array=m.get("alola_staging",{}).get(e.id,[])
+			var slot:String=e.anchor if i==0 else "guest"+str(i)
+			var face:="down"
+			if i<marks.size():
+				slot=marks[i][0]
+				face=marks[i][1]
+			var at:=_anchor(m,slot,occupied)
 			if at.is_empty():continue
 			var id: String=e.id if i==0 else "%s_guest%d"%[e.id,i]
 			var appearance: String="莉莉艾（决心）" if who=="莉莉艾" and flags.get("a_lusamine",false) else who
 			result.append({"at":at,"name":who,"gfx":"scientist" if who=="以太研究员" else "expert_m","alola_actor":appearance,
-				"role":id,"local_id":id,"facing":"down","lines":[e.steps[0].say[0] if i==0 else "我们一起看看"+str(e.who)+"那边的情况。"]})
+				"role":id,"local_id":id,"facing":face,"lines":[e.steps[0].say[0] if i==0 else "我们一起看看"+str(e.who)+"那边的情况。"]})
+			if m.get("alola_swims",{}).has(slot):result[-1].lake_ripple=true
 			occupied.append(at)
 			seen.append(who)
 	return result
+
+# Walking back from an expedition can be a first visit to the *bridge*
+# even though its home shore is already known. A transfer item still
+# uses the hub. Walking must satisfy both the bridge and the shore gate.
+static func known_return(current:Dictionary,target:Dictionary,flags:Dictionary)->bool:
+	var mid:String=target.get("map","")
+	if flags.get("a_visited_"+mid,false):return true
+	var shore:String
+	match mid:
+		"alola_pass_aether_dock":
+			if current.get("id","")!="aether_dock":return false
+			shore="alola_hano"
+		"alola_pass_ultra_megalopolis":
+			if current.get("id","")!="ultra_megalopolis":return false
+			shore="alola_altar" if version(flags).ends_with("sun") else "alola_moone"
+		"alola_pass_hoenn_pacifidlog":
+			if current.get("id","")!="hoenn_pacifidlog":return false
+			shore="alola_seafolk"
+		_:return false
+	return flags.get("a_visited_"+shore,false) and gate({"map":shore},flags).is_empty()
+
+# Two adjacent westbound steps share the same gate. Resolve the active
+# world's landing, including its actual return coordinates and facing.
+static func light_bridge(current: Dictionary, target: Dictionary, flags: Dictionary) -> Dictionary:
+	if current.get("id","")!="alola_pass_ultra_megalopolis" or target.get("map","") not in ["alola_altar","alola_moone"]:
+		return target
+	var destination := "alola_altar" if version(flags).ends_with("sun") else "alola_moone"
+	for w in current.warps:
+		if w.to.map==destination:
+			return w.to.duplicate()
+	return target
+
+# A pre-redraw save (or its Pelago return ticket) could already be beyond a
+# newly marked crossing. Move only those saves to the last open approach.
+static func old_road_landing(mid: String, flags: Dictionary) -> String:
+	var lock: String = data()[version(flags)].gates.get(mid,{}).get("require","")
+	if mid in ["alola_lanakila_117","alola_lanakila_118","alola_lanakila_119","alola_center_lanakila"] and not flags.get(lock,false):
+		if gate({"map":"alola_lanakila"},flags).is_empty():return "alola_lanakila"
+	if mid in ["alola_canyon_171","alola_canyon_172","alola_canyon_173","alola_canyon_174"] and not flags.get(lock,false):
+		# Old visitors could reach the bridge before either sentry was posted.
+		for stop in ["alola_canyon_172","alola_canyon","alola_ancient_path","alola_seafolk"]:
+			if gate({"map":stop},flags).is_empty():return stop
+		return mid
+	if lock not in ["a_guzma_garden","a_mudsdale","a_sharpedo"] or flags.get(lock,false):
+		return mid
+	for stop in ["alola_15","alola_12","alola_11","alola_malie"]:
+		if gate({"map":stop},flags).is_empty():
+			return stop
+	return mid
 
 static func gate(target: Dictionary,flags: Dictionary,_current: Dictionary={}) -> String:
 	if target.get("region","alola")!="alola":return ""
@@ -159,7 +215,7 @@ static func _quiz(g,q: Dictionary) -> void:
 	g._pick(q.question,q.choices,func(i):
 		if i==int(q.correct):g._story_step()
 		else:
-			g._dialog(["再仔细观察一下。"]).closed.connect(func():_quiz(g,q),CONNECT_ONE_SHOT),func():Hoenn.abort_event(g))
+			g._dialog(["再仔细观察一下。"]).closed.connect(func():_quiz(g,q),CONNECT_ONE_SHOT),func():Hoenn.abort_event(g),[],null,int(q.get("dance",-1)))
 
 static func prompt(g,act: Dictionary) -> bool:
 	if act.has("alola_starter"):

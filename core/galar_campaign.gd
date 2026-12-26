@@ -239,7 +239,7 @@ static func action(g,act: Dictionary) -> void:
 		g._give_item(act.galar_key,1,"tm" if act.galar_key==preload("res://core/galar_items.gd").SWIFT else "key")
 	if act.has("galar_train"):
 		var m: Dictionary=g.get_node("/root/Data").load_map("galar",act.galar_train)
-		g._do_warp({"region":"galar","map":m.id,"at":m.spawn,"facing":"down"})
+		g._do_warp({"region":"galar","map":m.id,"at":m.get("platform",m.spawn),"facing":"down"})
 
 static func use(g,item_name: String) -> bool:
 	return preload("res://core/galar_items.gd").use(g,item_name)

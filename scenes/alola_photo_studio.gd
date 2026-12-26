@@ -7,6 +7,7 @@ const GUIDE=preload("res://assets/alola/guide_player_emerald.png")
 const FRAMES=["无边框","海蓝边框","夕阳边框"]
 const BGS={"海滩":"海边","花园":"树荫","夜空":"星光","究极空间":"异界"}
 const CATALOG:={"海滩":["#93dadd","#e4efe0","#418eb0","#eed398"],"花园":["#b3ded2","#e9e8ce","#719867","#a3c58c"],"夜空":["#394667","#776693","#4d6076","#788193"],"究极空间":["#342b60","#86629b","#436479","#6f67a2"]}
+const STREETS={"可霓可灯塔":"cape","彩灯门":"lantern","慷待市集":"arcade"}
 const DECALS={"花朵":"flowers","精灵球":"pickup","星星":"alola_crystal","霸主贴纸":"alola_sticker"}
 const FILES:="user://alola-album/"
 const SIZE:=Vector2i(320,184)
@@ -28,7 +29,11 @@ static func bitmap(tex:Texture2D) -> Image:
 	img.convert(Image.FORMAT_RGBA8);return img
 
 func start(g,who:Dictionary) -> void:
-	game=g;mon=who;set_anchors_and_offsets_preset(PRESET_FULL_RECT);render()
+	game=g
+	mon=who
+	if game.world.map_data.id in ["alola_konikoni","alola_photo_konikoni"]:bg="可霓可灯塔"
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	render()
 func gallery(g,i:int) -> void:
 	game=g;index=i;set_anchors_and_offsets_preset(PRESET_FULL_RECT);render()
 func sprite(img:Image,art:Texture2D,pt:Vector2i,height:int,flip:=false) -> void:
@@ -39,7 +44,9 @@ func sprite(img:Image,art:Texture2D,pt:Vector2i,height:int,flip:=false) -> void:
 	icon.resize(maxi(1,roundi(float(icon.get_width())*height/icon.get_height())),height,Image.INTERPOLATE_NEAREST)
 	if flip:icon.flip_x()
 	img.blend_rect(icon,Rect2i(Vector2i.ZERO,icon.get_size()),Vector2i(pt.x-icon.get_width()/2,pt.y-height))
-func compose() -> Image:
+func background() -> Image:
+	if STREETS.has(bg):
+		return bitmap(load("res://assets/street_layers/album/"+STREETS[bg]+".png"))
 	var img:=Image.create_empty(SIZE.x,SIZE.y,false,Image.FORMAT_RGBA8)
 	var palette:Array=CATALOG[bg]
 	for y in SIZE.y:
@@ -59,13 +66,24 @@ func compose() -> Image:
 		img.fill_rect(Rect2i(0,131,320,3),Color("#f7edca"))
 	elif bg=="究极空间":
 		for i in 9:sprite(img,load("res://assets/emerald/field/alola_crystal.png"),Vector2i(8+i*40,135),22+(i*7)%34)
+	return img
+func compose() -> Image:
+	var img:=background()
+	var street:=STREETS.has(bg)
+	if street:
+		for x in [105,207]:
+			for y in range(-5,6):
+				var radius:=roundi(20.*sqrt(1.-y*y/25.))
+				for u in range(x-radius,x+radius):
+					img.set_pixel(u,162+y,img.get_pixel(u,162+y).lerp(Color("#213049"),.35))
 	var sheet:=bitmap(GUIDE if game._flags().get("a_guide_worn",false) else WALK)
 	var actor:=sheet.get_region(Rect2i(16*[0,2,4][pose%3],0,16,32))
-	var pose_height:int=[73,69,76][pose%3]
+	var pose_height:int=[56,54,58][pose%3] if street else [73,69,76][pose%3]
 	sprite(img,ImageTexture.create_from_image(actor),Vector2i(105,163),pose_height,pose==1)
 	var poke:=Art.battle_texture(int(mon.species_id),str(mon.get("form","")),preload("res://core/party.gd").shiny_kind(mon)!="none",false)
 	if poke==null:poke=load(game.get_node("/root/Data").sprite_path(int(mon.species_id),str(mon.get("form",""))))
-	sprite(img,poke,Vector2i(207,164 if pose!=2 else 145),[79,67,85][pose%3],pose==1)
+	var size_px:int=[61,53,66][pose%3] if street else [79,67,85][pose%3]
+	sprite(img,poke,Vector2i(207,164 if pose!=2 else 145),size_px,pose==1)
 	for mark in stamps:
 		sprite(img,load("res://assets/emerald/field/"+str(DECALS[mark[0]])+".png"),Vector2i(mark[1],mark[2]),19)
 	if frame>0:
@@ -113,6 +131,7 @@ func render() -> void:
 		var opts:=["海滩","花园"]
 		if game._flags().get("a_electric",false):opts.append("夜空")
 		if game._flags().get("a_ultra_necrozma",false):opts.append("究极空间")
+		if game.world.map_data.id in ["alola_konikoni","alola_photo_konikoni"]:opts.append_array(STREETS.keys())
 		choose(opts,func(i):bg=opts[i]),
 	"姿势":func():choose(["并肩","侧身","跃起"],func(i):pose=i),
 	"贴纸":func():

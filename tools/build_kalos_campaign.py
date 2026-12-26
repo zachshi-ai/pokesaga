@@ -134,7 +134,7 @@ def build():
     scene('plant','power_plant','闪焰队干部','密阿雷北部的电已经送到别处了。谁让你进来的？',fight('闪焰队干部',174),fight('阿可碧',175),
           say('工程师','供电恢复了！北边的街区和棱镜塔都能重新点亮。'),guests=['阿可碧','工程师'])
     scene('giant','13','ＡＺ','花的宝可梦……永恒之花的宝可梦……',anchor='guest1')
-    scene('prism','lumiose_north','莎娜','快看！希特隆和柚丽嘉就站在塔下！',say('希特隆','供电稳定。准备好了，棱镜塔，亮起来吧！'),guests=['希特隆','柚丽嘉'])
+    scene('prism','lumiose_central','莎娜','快看！希特隆和柚丽嘉就站在塔下！',say('希特隆','供电稳定。准备好了，棱镜塔，亮起来吧！'),{'kalos_scene':'prism'},guests=['希特隆','柚丽嘉'])
     gym(5,'lumiose','希特隆','电压徽章',24,23,'我造了这些问答装置，想让大家用不同方式认识宝可梦。最后这一题，是我们来对战！','答案正确。请收下电压徽章和十万伏特。')
     scene('kings_rock','lysandre_cafe','弗拉达利','有位国王为了自己珍惜的一切，给这片土地留下了伤痕。愿你善用这块王者之证。',{'kalos_held':'KINGS_ROCK'},guests=['布拉塔诺'])
     scene('marsh_rival','14','莎莉娜','多罗巴想比图鉴。我倒更想和你比一场对战。',fight('莎莉娜',variants(584)),guests=['多罗巴'])
@@ -184,8 +184,8 @@ def build():
     scene('diantha','champion_room','卡露妮','密阿雷的咖啡馆、比翼市的车站……原来在那些地方遇见的孩子，就是今天的挑战者。和我一同完成这场对战吧！',
           fight('卡露妮',276),say('卡露妮','这个瞬间，我会永远记住。来，一起去名人堂。'),{'kalos_warp':'kalos_hall_of_fame'},
           require=' '.join('elite_'+i[0] for i in elite))
-    scene('champion','hall_of_fame','卡露妮','在这块石碑前，留下冠军和每一位同行伙伴的名字吧。',{'kalos_hall':True},{'heal':True},{'kalos_warp':'kalos_lumiose_north'})
-    scene('parade','lumiose_north','布拉塔诺','今天的庆典献给这五位守护卡洛斯的朋友。这是卡洛斯勋章！',key('卡洛斯勋章'),
+    scene('champion','hall_of_fame','卡露妮','在这块石碑前，留下冠军和每一位同行伙伴的名字吧。',{'kalos_hall':True},{'heal':True},{'kalos_warp':'kalos_lumiose_central'})
+    scene('parade','lumiose_central','布拉塔诺','今天的庆典献给这五位守护卡洛斯的朋友。这是卡洛斯勋章！',key('卡洛斯勋章'),
           say('ＡＺ','小悠，和我对战吧。我想重新知道，训练家和宝可梦一起前行是怎样的感觉。'),
           fight('ＡＺ',602,finish_on_loss=True),{'kalos_scene':'floette'},say('ＡＺ','你终于回来了……我的花叶蒂。'),
           say('莎娜','人群中，有一朵从天空缓缓飘下来的花。等待了三千年的两位伙伴，终于重逢了。'),
@@ -285,8 +285,8 @@ def roads():
     gate('coumarine_rival','gym_coumarine','莎莉娜在比翼道馆前等你。')
     gate('badge_4','13','先到比翼道馆挑战福爷。')
     gate('power_pass','power_plant','需要十三号道路岩石旁的发电厂通行证。')
-    gate('plant','lumiose_north','密阿雷北部还在停电。要从十三号道路去发电厂恢复供电。')
-    gate('prism','gym_lumiose','去北部棱镜塔下寻找莎娜和希特隆。')
+    gate('plant','lumiose_north lumiose_north_east lumiose_plazas_north lumiose_central','前方街区还在停电。先从１３号道路去发电厂恢复供电。')
+    gate('prism','gym_lumiose','去中央广场的棱镜塔下寻找莎娜和希特隆。')
     gate('badge_5','lysandre_cafe','弗拉达利邀请你在取得电压徽章后去咖啡馆。')
     gate('kings_rock','14 scary_house','先在弗拉达利咖啡馆与博士见面。')
     gate('scary_house','laverre','十四号道路边的屋子里，有人在等你们一起听故事。')

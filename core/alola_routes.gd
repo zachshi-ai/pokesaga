@@ -1,5 +1,14 @@
 extends RefCounted
 const Field=preload("res://core/alola_field.gd")
+const JOBS := {
+	"泳裤小伙子":"swimmer_m", "比基尼姐姐":"swimmer_f", "垂钓者":"fisherman", "迷你裙":"lass",
+	"宝可梦培育家":"breeder", "精英训练家":"cooltrainer_m", "新星训练家":"schoolkid",
+	"资深训练家":"expert_m", "幼儿园小朋友":"tuber", "游客":"picnicker", "背包客":"camper",
+	"宝可梦收藏家":"pokemaniac", "坏女孩":"battle_girl", "坏男孩":"rocker", "女士":"woman",
+	"舞者":"aroma_lady", "运动少年":"running", "运动少女":"runner_f", "商务人士":"gentleman",
+	"工人":"kindler", "西餐厨师":"cook","空手道王":"blackbelt","登山男":"hiker","研究员":"scientist","绅士":"gentleman","大姐姐":"beauty", "清洁员":"old_man", "行李员":"clerk",
+	"高尔夫球手":"cooltrainer_m", "消防员":"ranger", "警察先生":"fr_policeman","ＯＬ":"woman"
+}
 static var catalog:Dictionary
 static var teams:Dictionary
 static var ground:Dictionary
@@ -8,6 +17,16 @@ static var berries:Dictionary
 static func data() -> Dictionary:
 	if catalog.is_empty():catalog=JSON.parse_string(FileAccess.get_file_as_string("res://content/alola_routes.json"))
 	return catalog
+
+# The rescue party shouldn't be waiting on the public tour of the docks.
+static func on_duty(mid: String, occupation: String, flags: Dictionary) -> bool:
+	if mid=="alola_aether_docks" and occupation=="骷髅队":
+		return flags.get("a_nanu",false) and not flags.get("a_faba",false)
+	if mid=="alola_aether_lab_b" and occupation=="以太基金会":
+		return flags.get("a_faba",false) and not flags.get("a_lusamine",false)
+	if occupation=="骷髅队" and (mid in ["alola_17","alola_po"] or mid.begins_with("alola_shady_house")):
+		return flags.get("a_kidnapped",false) and not flags.get("a_lillie_taken",false)
+	return true
 
 static func roster(map:Dictionary,flags:Dictionary,residents:Array) -> Array:
 	var rows:=residents.duplicate()
@@ -21,16 +40,29 @@ static func roster(map:Dictionary,flags:Dictionary,residents:Array) -> Array:
 		var npc:Dictionary=data().trainers.get(str(int(spot.id)),{})
 		var id:=str(int(npc.get("versions",{}).get(v,0)))
 		if id=="0" or rows.any(func(n):return n.at==spot.at):continue
+		var job:=str(npc["class"])
+		if not on_duty(str(map.id),job,flags): continue
 		var party:Array=teams[v].get(id,teams["ultra_sun" if v.begins_with("ultra") else "sun"].get(id,[]))
 		if party.is_empty():continue
 		var label:=str(npc["class"])+" "+str(npc.name)
 		var flag:="a_trainer_"+id
-		rows.append({"at":spot.at,"name":label,"alola_trainer":flag,"gfx":"lass" if npc["class"] in ["迷你裙","比基尼姐姐","香氛姐姐"] else "youngster","facing":"down","defeated":flags.get(flag,false),"battle":{"name":label,"team":party},"post":["今天的对战很精彩。"],"lines":["来一场对战吧！"]})
+		var row:={"at":spot.at,"name":label,"alola_trainer":flag,"gfx":JOBS.get(job,"youngster"),
+			"facing":spot.get("facing","down"),"defeated":flags.get(flag,false),
+			"battle":{"name":label,"team":party},"post":["今天的对战很精彩。"],"lines":["来一场对战吧！"]}
+		if job=="骷髅队":
+			row.alola_actor="骷髅队员"
+			row.lines=["还想从这里过去？先问问我们骷髅队！"]
+			row.post=["你就当没看见我吧。"]
+		elif job=="以太基金会":
+			row.alola_actor="以太职员"
+			row.lines=["这里是隔离区。请出示许可！"]
+			row.post=["……记录室在北边。"]
+		rows.append(row)
 	return rows
 
 static func objects(map:Dictionary) -> Array:
 	var result:Array=[]
-	if map.get("alola_center",false):result.append({"kind":"pc","name":"电脑","at":map.alola_anchors.pc})
+	if map.get("alola_center",false):result.append({"kind":"pc","name":"电脑","at":map.alola_anchors.pc,"native_fixture":map.has("street_plan")})
 	for spot in map.get("alola_item_tiles",[]):
 		var item:Dictionary=data().items.get(str(int(spot.zone)),{}).get(str(int(spot.item)),{})
 		if item.is_empty() or str(item.key).begins_with("TM"):continue

@@ -54,7 +54,11 @@ static func give_machine(g, number: int) -> void:
 	if not has(g,name): g._give_item(name,1,"tm")
 	g._flags()["s_hm_%d"%number]=true
 
+static func crossing_on_foot(g) -> bool:
+	return source(g)=="VICTORY_ROAD_1F_ROOM_2" and active_partner(source(g),g._flags())=="marley"
+
 static func field_unlocked(g, key: String) -> bool:
+	if key=="SURF" and crossing_on_foot(g):return false
 	var idx := HM_KEYS.find(key.to_upper())
 	if idx<0: return false
 	if not g._flags().get("s_hm_%d"%(idx+1),false) or not g._flags().get("s_badge_%d"%HM_BADGES[idx],false): return false
@@ -155,6 +159,23 @@ static func trade(g,who: String,row: Dictionary,flag: String) -> void:
 static func talk(g,npc: Dictionary) -> bool:
 	if g.world.map_data.get("region","")!="sinnoh": return false
 	var script := script_of(npc)
+	var local:=str(npc.get("local_id",""))
+	if g.world.map_data.id=="sinnoh_solaceon":
+		var pen:={
+			"LOCALID_BUNEARY_1":["卷卷耳","你把手搁在栏杆上。卷卷耳踮起脚，用耳朵轻轻碰了碰你的手心。"],
+			"LOCALID_BUNEARY_2":["卷卷耳","卷卷耳把耳朵卷起来，学着围栏那头的小朋友，蹦了两下。"],
+			"LOCALID_PACHIRISU":["帕奇利兹","帕奇利兹抱着一颗树果，把尾巴搭在栏杆上。尾尖噼啪地闪了两下！"]}
+		if pen.has(local):
+			FR.say(g,pen[local][1],pen[local][0])
+			return true
+	if local.begins_with("DIST_WORLD_MAP_OBJECT_B") and not "BOULDER" in local:
+		var spirit:=local.get_slice("_",5)
+		var upper:bool="_B5F_" in local
+		var lights:={"UXIE":["金","向下","先向下，再向左"],"MESPRIT":["粉","向右","先向左，再向上"],"AZELF":["蓝","向左","先向左，再向下"]}
+		if lights.has(spirit):
+			var clue:Array=lights[spirit]
+			FR.say(g,"%s色的光沿着岩缝闪动。\n%s。"%[clue[0],clue[1]+"推，让岩石落到下一层" if upper else clue[2]+"，把岩石推到发光的洞里"],str(npc.name))
+			return true
 	if DayCare.talk(g,load("res://core/sinnoh_side.gd"),script) or Restaurant.talk(g,load("res://core/sinnoh_side.gd"),npc):return true
 	if pickup(g,script): return true
 	if special(g,script,npc):return true
@@ -181,6 +202,9 @@ static func talk(g,npc: Dictionary) -> bool:
 
 static func object_action(g,obj: Dictionary) -> bool:
 	if g.world.map_data.get("region","")!="sinnoh":return false
+	if obj.get("kind","")=="league_relief":
+		Services.gallery(g,int(obj.mark))
+		return true
 	return pickup(g,script_of(obj)) or special(g,script_of(obj),obj)
 
 static func use(g,name: String) -> bool:
@@ -206,8 +230,8 @@ const STATIONARY := {
 const FOSSILS := {"SKULL_FOSSIL":408,"ARMOR_FOSSIL":410,"HELIX_FOSSIL":138,"DOME_FOSSIL":140,"OLD_AMBER":142,"ROOT_FOSSIL":345,"CLAW_FOSSIL":347}
 const APPLIANCES := {"Microwave":["ROTOM_HEAT",315],"Fan":["ROTOM_FAN",403],"Refrigerator":["ROTOM_FROST",59],"WashingMachine":["ROTOM_WASH",56],"LawnMower":["ROTOM_MOW",437]}
 const SAIL_PORTS := {
-	"CANALAVE_CITY":[45,751],"IRON_ISLAND":[100,502],"FULLMOON_ISLAND":[41,277],
-	"NEWMOON_ISLAND":[152,277],"FIGHT_AREA":[620,435],"SNOWPOINT_CITY":[357,247]}
+	"CANALAVE_CITY":[45,751],"IRON_ISLAND":[100,502],"FULLMOON_ISLAND":[39,277],
+	"NEWMOON_ISLAND":[152,277],"FIGHT_AREA":[620,435],"SNOWPOINT_CITY":[356,246]}
 
 static func source(g) -> String:
 	return str(g.world.map_data.get("source_id","")).trim_prefix("MAP_HEADER_")
@@ -220,7 +244,7 @@ static func go(g,header: String,raw: Array=[]) -> void:
 	if raw.size()==2:
 		var origin: Array=map.get("platinum_origin",[0,0])
 		at=[int(raw[0])-int(origin[0]),int(raw[1])-int(origin[1])]
-	g._do_warp({"region":"sinnoh","map":mid,"at":at})
+	g._do_warp({"region":"sinnoh","map":mid,"at":at,"platinum_native":true})
 
 static func sail(g) -> void:
 	var labels := []
@@ -306,12 +330,34 @@ static func legend_visibility(row: Dictionary,flags: Dictionary) -> int:
 	match str(row.get("source_flag","")):
 		"FLAG_HIDE_MART_MYSTERY_GIFT_DELIVERYMAN":
 			return int(flags.get("s_dex",false) and not (flags.get("s_secret_key",false) and flags.get("s_member_card",false) and flags.get("s_letter",false) and (not flags.get("s_champion",false) or flags.get("s_event_regigigas",false)) and (not flags.get("s_national_dex",false) or flags.get("s_azure",false))))
+		"FLAG_HIDE_ROUTE_227_RIVAL","FLAG_HIDE_ROUTE_227_CRASHER_WAKE":
+			return int(not (flags.get("s_227_camp",false) or flags.get("s_stark_jupiter",false)))
+		"FLAG_HIDE_ROUTE_227_BUCK":
+			return int(not (flags.get("s_227_buck",false) or flags.get("s_stark_jupiter",false)))
+		"FLAG_HIDE_STARK_MOUNTAIN_OUTSIDE_GRUNTS":
+			return int(not (flags.get("s_stark_approach",false) or flags.get("s_stark_jupiter",false)))
 		"FLAG_HIDE_PAL_PARK_LOBBY_PROF_OAK":return int(flags.get("s_national_dex",false) and not flags.get("s_oak_park",false))
 		# Route224 plays Shaymin's bow and run as a cutscene, then removes it.
 		# Its permanent encounter is Flower Paradise, beyond Seabreak Path.
 		"FLAG_HIDE_ROUTE_224_SHAYMIN":return 0
+		"FLAG_HIDE_MT_CORONET_2F_LOOKER":return int(flags.get("s_wall_visit",false))
+		"FLAG_HIDE_MT_CORONET_1F_NORTH_ROOM_1_GRUNTS_M":return int(not flags.get("s_verity_mars",false))
+		"FLAG_HIDE_MT_CORONET_GALACTIC_GRUNTS":
+			if script=="MtCoronet1FTunnelRoom_GruntM":return int(not (flags.get("s_dist_boss",false) or flags.get("s_spring",false)))
 		"FLAG_HIDE_VALOR_LAKEFRONT_BEAUTY":return int(not flags.get("s_suite_returned",false))
 		"FLAG_HIDE_GRAND_LAKE_VALOR_LAKEFRONT_EAST_HOUSE_BEAUTY":return int(flags.get("s_suite_returned",false))
+		"FLAG_HIDE_STARK_MOUNTAIN_OUTSIDE_LOOKER","FLAG_HIDE_STARK_MOUNTAIN_OUTSIDE_BUCK":
+			return int(flags.get("s_stark_farewell",false))
+		"FLAG_HIDE_STARK_MOUNTAIN_ROOM_3_TEAM_GALACTIC","FLAG_HIDE_STARK_MOUNTAIN_ROOM_3_BUCK",\
+		"FLAG_HIDE_STARK_MOUNTAIN_ROOM_3_MAGMA_STONE","FLAG_HIDE_STARK_MOUNTAIN_ROOM_3_ROCK_SMASH_LOOKER",\
+		"FLAG_HIDE_STARK_MOUNTAIN_ROOM_3_LOOKER","FLAG_HIDE_STARK_MOUNTAIN_ROOM_3_CROAGUNK","FLAG_HIDE_STARK_MOUNTAIN_ROOM_3_POLICEMEN":
+			var show:bool=flags.get("s_buck_joined",false) and not flags.get("s_charon_arrested",false)
+			var police:bool=flags.get("s_stark_police",false)
+			match row.local_id:
+				"LOCALID_LOOKER","LOCALID_CROAGUNK","LOCALID_POLICEMAN_1","LOCALID_POLICEMAN_2":return int(show and police)
+				"LOCALID_CHARON","LOCALID_BUCK":return int(show)
+				"LOCALID_MAGMA_STONE":return int((show and not police) or flags.get("s_charon_arrested",false))
+				_:return int(show and not police)
 		"FLAG_HIDE_STARK_MOUNTAIN_ROOM_1_TEAM_GALACTIC":return int(flags.get("s_national_dex",false) and not flags.get("s_stark_jupiter",false))
 		"FLAG_HIDE_STARK_MOUNTAIN_ROOM_2_BUCK":return int(flags.get("s_stark_jupiter",false) and not flags.get("s_charon_arrested",false))
 		"FLAG_HIDE_NEWMOON_ISLAND_SAILOR":return int(flags.get("s_caught_491",false) or flags.get("s_darkrai_left",false))
@@ -319,11 +365,14 @@ static func legend_visibility(row: Dictionary,flags: Dictionary) -> int:
 		var slot:=int(script.trim_prefix("Battleground_Trainer"))-1
 		return int(slot>=0 and slot<4 and int(lineup(flags)[slot])>=0 and flags.get("s_stark_finished",false))
 	if row.get("source_flag","")=="FLAG_HIDE_HALL_OF_ORIGIN_ARCEUS":return int(flags.get("s_flute_played",false) and not flags.get("s_caught_493",false))
+	if script=="TurnbackCaveGiratinaRoom_Item":return int(flags.get("pl_turnback",{}).get("offer","")!="")
 	if script=="TurnbackCaveGiratinaRoom_Giratina":return int(flags.get("s_champion",false) and not flags.get("s_caught_487",false))
 	if script=="TurnbackCaveGiratinaRoom_Portal":return int(flags.get("s_champion",false) and flags.get("s_caught_487",false))
 	if script=="PoketchCo1F_PoketchCoPresident":return int(flags.get("s_poketch",false))
 	if script=="WaywardCave1F_Mira":return int(not flags.get("s_mira_done",false))
-	if script=="FollowerPartners_Marley":return int(flags.get("s_national_dex",false) and not flags.get("s_marley_done",false))
+	if script=="VictoryRoad_Collector":return int(not (flags.get("s_champion",false) and flags.get("s_national_dex",false)))
+	if script=="Route224_Marley":return int(flags.get("s_letter",false) and flags.get("s_marley_done",false) and not flags.get("s_flower_path",false))
+	if script=="FollowerPartners_Marley":return int(flags.get("s_champion",false) and flags.get("s_national_dex",false) and not flags.get("s_marley_done",false))
 	if STATIONARY.has(script):
 		var row_data: Array=STATIONARY[script]
 		return int(flags.get(row_data[2],false) and not flags.get("s_caught_%d"%int(row_data[0]),false))
@@ -404,6 +453,46 @@ static func fossil(g) -> void:
 		change(g,"s_fossil_pending",FOSSILS[keys[i]])
 		FR.say(g,"化石收到了。稍后再来取吧。","化石研究员"))
 
+# The lower crater contains two adjacent stones. Use the contacted
+# background event, never the nearest crater or the lead party slot.
+const METEORS := {
+	"VeilstoneCity_DeoxysMeteoriteSpeed":["DEOXYS_SPEED","速度"],
+	"VeilstoneCity_DeoxysMeteoriteAttack":["DEOXYS_ATTACK","攻击"],
+	"VeilstoneCity_DeoxysMeteoriteDefense":["DEOXYS_DEFENSE","防御"],
+	"VeilstoneCity_DeoxysMeteoriteNormal":["","普通"]}
+static func meteorite(g,source_key:String)->void:
+	var entry:Array=METEORS[source_key]
+	var target:String=entry[0]
+	var label:String=entry[1]+"形态"
+	var slots:=PackedInt32Array()
+	var names:=[]
+	var present:=false
+	for i in g.save_data.party.size():
+		var mon=g.save_data.party[i]
+		if not mon is Dictionary or int(mon.get("species_id",0))!=386:continue
+		present=true
+		var existing:String=mon.get("form","")
+		if existing=="DEOXYS_NORMAL":existing=""
+		if existing==target:continue
+		var current:=""
+		for variant in METEORS.values():
+			if variant[0]==existing:current=variant[1]
+		slots.append(i)
+		names.append("%02d　%s　Lv.%d　%s → %s"%[i+1,mon.name,mon.level,current,entry[1]])
+	if slots.is_empty():
+		var message:="队伍里的代欧奇希斯已经是%s了。"%label if present else "石头隐约发着光。带代欧奇希斯来这里，能让它变成%s。"%label
+		FR.say(g,message,"帷幕市的陨石")
+		return
+	g._pick("让哪只代欧奇希斯变成%s？"%label,names,func(choice):
+		var member:Dictionary=g.save_data.party[slots[choice]]
+		var before:String=Data.stats_of(386,member.get("form","")).get("name","")
+		var original:String=member.name
+		Party.set_form(member,target)
+		if original!=before:member.name=original
+		Dex.record(g.save_data,member,true)
+		g._persist()
+		FR.say(g,"陨石闪了一下，%s变成了%s！"%[member.name,label],"帷幕市的陨石"))
+
 static func form(g,suffix: String) -> void:
 	if not APPLIANCES.has(suffix):return
 	var appliance: Array=APPLIANCES[suffix]
@@ -482,6 +571,20 @@ static func local_delivery(g) -> void:
 static func special(g,script: String,row: Dictionary) -> bool:
 	var f: Dictionary=g._flags()
 	var place := source(g)
+	if place=="VEILSTONE_CITY" and METEORS.has(script):
+		meteorite(g,script)
+		return true
+	if script.begins_with("SafariGame_QuickTramStationArea") and place.begins_with("GREAT_MARSH_"):
+		preload("res://scenes/wetland_line.gd").open(g)
+		return true
+	if script.begins_with("GreatMarsh") and "_SignboardArea" in script and place.begins_with("GREAT_MARSH_"):
+		var stop:Dictionary=g.world.map_data.hoenn_art.wetland_stop
+		var shore:="西" if int(stop.platform)%2 else "东"
+		FR.say(g,"%s岸站台在北边，调查站牌就能乘车。深色泥地可以步行，芦苇间会遇到宝可梦。"%shore,"第%d区　%s"%[stop.platform,stop.name])
+		return true
+	if script=="FuegoIronworksBuilding_MrFuego":
+		shard_trade(g)
+		return true
 	if Dailies.talk(g,load("res://core/sinnoh_side.gd"),script):return true
 	if Arcade.interact(g,load("res://core/sinnoh_side.gd"),script) or PalPark.talk(g,load("res://core/sinnoh_side.gd"),script):return true
 	if Services.talk(g,load("res://core/sinnoh_side.gd"),script):return true
@@ -509,6 +612,11 @@ static func special(g,script: String,row: Dictionary) -> bool:
 		local_delivery(g)
 		return true
 	match script:
+		"Route227_Buck":
+			change(g,"s_227_buck")
+			FR.say(g,"山脚有银河队的人。前面穿过火山灰里的草丛，在东边沿着两道矮坡往下跳，就能绕上山。","麦可")
+		"Route221_WorkerWest","Route221_WorkerEast":
+			FR.say(g,"伙伴公园还在准备。拿到全国图鉴后，从这里往北就能进大厅了。","施工员")
 		"SandgemTownLab_ProfRowan":
 			# Rowan reviews a complete local Dex after the first arrival in Eterna.
 			# Existing regional champions can also return with older save formats.
@@ -529,10 +637,13 @@ static func special(g,script: String,row: Dictionary) -> bool:
 				g._start_wild_battle(425,15,"",func(result):
 					if result in ["a","caught"]:change(g,"s_drifloon_day",Time.get_date_string_from_system())
 					elif result=="b" and g._party_fainted():g._blackout())
+		"OldChateau_Statue":
+			FR.say(g,"石雕的视线越过肩头，落在餐厅紧闭的门上。","石像")
+		"OldChateauSideRooms_Notebook":
+			FR.say(g,"“夜深以后，楼上第二间房里总传来沙沙声。我明明拔掉了电源……”","泛黄的笔记")
 		"OldChateauBackMiddleWestRoom_TV":
-			var hour:=int(Time.get_time_dict_from_system().hour)
 			var today:=Time.get_date_string_from_system()
-			if f.get("s_caught_479",false) or f.get("s_rotom_day","")==today or (hour>=4 and hour<20):
+			if f.get("s_caught_479",false) or f.get("s_rotom_day","")==today or not preload("res://core/platinum_chateau.gd").night():
 				FR.say(g,"电视屏幕闪着雪花。","旧电视")
 			else:g._pick("电视机里似乎有什么东西。拍一下吗？",["拍一下","离开"],func(i):
 				if i==0:
@@ -560,10 +671,32 @@ static func special(g,script: String,row: Dictionary) -> bool:
 			if not f.get("s_champion",false):return false
 			change(g,"s_spear_history")
 			FR.say(g,"传说携带金刚宝珠或白玉宝珠登上枪之柱，便能在那里感受到时间与空间的裂隙。","神和镇长老")
+		"MtCoronet2F_CavePainting":
+			FR.say(g,"三道纹路从湖面延伸到山顶。壁画后面像是空的。","古老的壁画")
+		"MtCoronet2F_CavePaintingShards":
+			FR.say(g,"石片上还沾着新鲜的岩粉。银河队从这里进了山。","壁画碎片")
+		"MtCoronet1FNorthRoom1_GruntM":
+			FR.say(g,"去雪原的路暂时封了。你要找的干部，已经去了心齐湖。","银河队手下")
+		"MtCoronet1FTunnelRoom_GruntM","MtCoronet1FNorthRoom1_GruntF":
+			FR.say(g,"老大回来前，不准从这条隧道穿过去。","银河队手下")
+		"CommonScript_BlockPokecenterBasement":
+			FR.say(g,"地下层还没开放。拿到黑金道馆的煤炭徽章后，我就让开这座扶梯。","接待员")
+		"VictoryRoad_Collector":
+			FR.say(g,"这里通往 224 号道路。先进入名人堂，拿到全国图鉴后再来吧。","收藏家")
+		"Route224_Marley":
+			FR.say(g,"……就是这里。想说的话太多时，我会先说一句谢谢。","米依")
 		"Route224_ProfOak":
 			if not f.get("s_letter",false) or not f.get("s_national_dex",false):return true
 			change(g,"s_flower_path")
 			FR.say(g,"你在白色岩石前表达了谢意。花朵绽放，一条海上花道延伸向远方。","大木博士")
+		"ValleyWindworksBuilding_ScientistPapa":
+			FR.say(g,"风从山谷口进来，推动外面的叶片。现在，镇上的灯又能亮起来了。" if f.get("s_mars_wind",false) else "他们切走了给镇上供电的线路……","发电厂研究员")
+		"ValleyWindworksBuilding_Twin":
+			FR.say(g,"星期五去门口看看吧！有只像气球一样的宝可梦，会跟着风飘过来。","小女孩")
+		"ValleyWindworksBuilding_PCWest","ValleyWindworksBuilding_PCEast":
+			var turbine:=script.ends_with("West")
+			var label:="西侧风机" if turbine else "东侧风机"
+			FR.say(g,label+("正在向花苑镇送电。" if f.get("s_mars_wind",false) else "的输电目标被改了。"),"监控屏")
 		"MiningMuseum_FossilResearcher":fossil(g)
 		"PastoriaCityObservatoryGate1F_CashierM":admit_marsh(g)
 		"PastoriaCityEastHouse_MoveManiac":move_tutor(g,"REMINDER")
@@ -607,12 +740,14 @@ static func special(g,script: String,row: Dictionary) -> bool:
 			if f.get("s_iron_won",false):give_egg(g,447,"s_riolu")
 			else:
 				change(g,"s_riley_joined")
+				update_partner(g)
 				FR.say(g,"这里的宝可梦很不安。一起去深处看看，我会照顾你的伙伴。","亚玄")
 		"IronIslandB2FLeftRoom_CoordEvent_Grunts":
 			if f.get("s_iron_won",false):return true
 			if not f.get("s_riley_joined",false):FR.say(g,"先到入口找亚玄吧。","银河队")
 			else:battle(g,["galactic_grunt_iron_island_1","galactic_grunt_iron_island_2"],"riley_iron_island","银河队手下",func():
 				change(g,"s_iron_won")
+				update_partner(g)
 				give_egg(g,447,"s_riolu"))
 		"EternaCityUndergroundManHouse_UndergroundMan":receive(g,"s_explorer","EXPLORER_KIT",1,"地下大叔")
 		"Route209_HallowedTower":
@@ -636,7 +771,9 @@ static func special(g,script: String,row: Dictionary) -> bool:
 				FR.say(g,"火山镇石已经放回原处，席多蓝恩应该也回到了山里。","麦可")
 			else:return false
 		"FollowerPartners_Buck":
+			if f.get("s_charon_arrested",false):return false
 			change(g,"s_buck_joined")
+			update_partner(g)
 			FR.say(g,"我们一起进火山。不能让银河队带走火山镇石。","麦可")
 		_:
 			var lid:=str(row.get("local_id",""))
@@ -655,8 +792,17 @@ static func stark_battle(g) -> void:
 
 static func arrest(g) -> void:
 	if not g._flags().get("s_stark_jupiter",false) or not g._flags().get("s_buck_joined",false) or g._flags().get("s_charon_arrested",false):return
-	change(g,"s_charon_arrested")
-	FR.say(g,"不良蛙截下火山镇石，帅哥带走了冥王。麦可请你到生存区找他。","帅哥")
+	# These short-lived actor changes never enter the save. The last line
+	# commits the result and returns both travellers to the mountain mouth.
+	g._dialog(["有了火山镇石，整座山的力量就归我了！"],"冥王").closed.connect(func():
+		g.world.refresh_story_actors(g._flags().merged({"s_stark_police":true},true))
+		g._dialog(["接得好！不良蛙，把火山镇石交给麦可。","冥王，跟我们走一趟吧。"],"帅哥").closed.connect(func():
+			change(g,"s_charon_arrested")
+			go(g,"STARK_MOUNTAIN_OUTSIDE",[750,232])
+			g.world.refresh_story_actors(g._flags().merged({"s_stark_farewell":true},true))
+			g._dialog(["我把火山镇石送回去。你先回生存区，咱们在门口碰头！"],"麦可").closed.connect(func():
+				g.world.refresh_story_actors(g._flags())
+				g._apply_defeated())))
 
 static func gate(g,target: Dictionary) -> String:
 	maps()
@@ -670,6 +816,8 @@ static func gate(g,target: Dictionary) -> String:
 	if dest.begins_with("RESORT_AREA_RIBBON_SYNDICATE") and not f.get("s_ribbon_club",false):
 		if Services.types_of_ribbons(g)<10:return "奖章联合组织只接待队伍合计拥有十种不同奖章的训练家。"
 		g._flags().s_ribbon_club=true
+	if dest.begins_with("SNOWPOINT_TEMPLE_") and not source(g).begins_with("SNOWPOINT_TEMPLE_") and not (f.get("s_champion",false) and f.get("s_national_dex",false)):
+		return "守卫拦住了去路。进入名人堂并拿到全国图鉴后，才能登上雪峰神殿。"
 	if dest=="SOLACEON_RUINS_MANIAC_TUNNEL_ROOM" and Services.unown_seen(g.save_data).size()<26:return "遗迹迷还在挖掘。"
 	if dest=="BATTLEGROUND" and not f.get("s_stark_finished",false):return "先帮麦可平息严酷山上的风波，之后再来。"
 	if dest=="HALL_OF_ORIGIN" and not f.get("s_flute_played",false):return "眼前还没有通往神殿的阶梯。"
@@ -683,6 +831,13 @@ static func gate(g,target: Dictionary) -> String:
 	if dest.begins_with("SNOWPOINT_TEMPLE") and not f.get("s_national_dex",false):return "守卫只让持有全国图鉴的训练家进入。"
 	if dest in ["FIGHT_AREA","BATTLE_FRONTIER"] and not f.get("s_champion",false):return "登上神奥名人堂后，雪峰市的船才会开往对战区。"
 	if (dest.begins_with("ROUTE_22") and dest.substr(6,3).to_int()>=225 or dest.begins_with("STARK_MOUNTAIN") or dest in ["SURVIVAL_AREA","RESORT_AREA","ROUTE_230"]) and not f.get("s_national_dex",false):return "先把完成的神奥图鉴交给山梨博士评定。"
+	var here:=source(g)
+	if here=="MT_CORONET_2F" and dest=="MT_CORONET_2F" and target.get("at",[])==[7,12] and not f.get("s_lakes_freed",false):
+		return "壁画挡住了通往山顶的路。"
+	if (here=="MT_CORONET_1F_NORTH_ROOM_1" and dest=="MT_CORONET_1F_TUNNEL_ROOM") or (here=="MT_CORONET_1F_TUNNEL_ROOM" and dest=="MT_CORONET_1F_NORTH_ROOM_1"):
+		if not (f.get("s_dist_boss",false) or f.get("s_spring",false)):return "隧道那端有银河队的人把守。"
+	if here=="VICTORY_ROAD_1F" and dest=="VICTORY_ROAD_1F_ROOM_1" and not (f.get("s_champion",false) and f.get("s_national_dex",false)):
+		return "先进入名人堂，拿到全国图鉴后再来吧。"
 	if dest=="STARK_MOUNTAIN_ROOM_2" and not f.get("s_stark_jupiter",false):return "银河队的干部挡住了山道。"
 	if dest=="STARK_MOUNTAIN_ROOM_3" and not f.get("s_buck_joined",false):return "先在洞里与麦可会合。"
 	return ""
@@ -692,6 +847,21 @@ static func step(g) -> bool:
 	var f: Dictionary=g._flags()
 	update_partner(g)
 	g.save_data.s_pedometer=int(g.save_data.get("s_pedometer",0))+1
+	if g.world.on_lift() or g.world.spin_vector!=Vector2i.ZERO:return true
+	if place=="MT_CORONET_2F" and f.get("s_lakes_freed",false) and not f.get("s_coronet_flute",false) and not f.get("s_spring",false):
+		if Rect2i(11,24,1,3).has_point(g.world.player_pos):
+			give(g,"BLACK_FLUTE")
+			change(g,"s_coronet_flute")
+			g.world.refresh_story_actors(f.merged({"s_wall_visit":true},true))
+			g._dialog(["壁画被凿开了。看这些脚印，他们往山顶去了。","带上黑色玻璃哨，吹响它能少遇些野生宝可梦。我去山下调查。"],"帅哥").closed.connect(func():
+				if source(g)=="MT_CORONET_2F":
+					g.world.refresh_story_actors(g._flags())
+					g._apply_defeated())
+			return true
+	if place=="VALLEY_WINDWORKS_BUILDING" and f.get("s_works_key",false) and not f.get("s_wind_alarm",false) and not f.get("s_mars_wind",false):
+		change(g,"s_wind_alarm")
+		FR.say(g,"怎么还有一把钥匙？我得去通知伙星大人！","银河队手下")
+		return true
 	if place=="RESTAURANT" and Restaurant.closing(g,load("res://core/sinnoh_side.gd")):return true
 	if place=="PAL_PARK":return PalPark.step(g,load("res://core/sinnoh_side.gd"))
 	if extra_step(g,place,f):return true
@@ -714,13 +884,41 @@ static func step(g) -> bool:
 	if place=="IRON_ISLAND_B2F_LEFT_ROOM":
 		var origin: Array=g.world.map_data.get("platinum_origin",[0,0])
 		var at: Vector2i=g.world.player_pos+Vector2i(int(origin[0]),int(origin[1]))
-		if at.x==35 and at.y in [2,3] and f.get("s_hm_4",false) and not f.get("s_riley_joined",false):
+		if at.x==36 and at.y in [2,3] and active_partner(place,f)=="riley":
+			change(g,"s_riley_joined",false)
+			update_partner(g)
+			return true
+		if at.x==35 and at.y in [2,3] and f.get("s_hm_4",false) and not f.get("s_riley_joined",false) and not f.get("s_iron_won",false):
 			return special(g,"IronIslandB2FLeftRoom_Riley",{})
 		if at.x==21 and at.y in [40,41] and not f.get("s_iron_won",false):return special(g,"IronIslandB2FLeftRoom_CoordEvent_Grunts",{})
+	if f.get("s_national_dex",false) and not f.get("s_stark_jupiter",false):
+		var cell:Vector2i=g.world.player_pos
+		if place=="ROUTE_227" and cell.x in [2,3] and cell.y==50 and not f.get("s_227_camp",false):
+			change(g,"s_227_camp")
+			g._dialog(["阿驯跑去前面的休息屋了。","从屋前往东走，上台阶后沿右边的窄桥走。别从左边绕回山脚了。"],"吉宪")
+			return true
+		if place=="ROUTE_227" and cell==Vector2i(22,20) and not f.get("s_227_buck",false):
+			return special(g,"Route227_Buck",{})
+		if place=="STARK_MOUNTAIN_OUTSIDE" and cell==Vector2i(16,11) and not f.get("s_stark_approach",false):
+			change(g,"s_stark_approach")
+			FR.say(g,"两名银河队队员刚拐进北面的洞口。沿西边的山脊绕过去，别跳下南坡。","")
+			return true
 	if place=="STARK_MOUNTAIN_ROOM_1" and not f.get("s_stark_jupiter",false) and f.get("s_national_dex",false):
 		stark_battle(g)
 		return true
-	if place=="STARK_MOUNTAIN_ROOM_3" and f.get("s_buck_joined",false) and not f.get("s_charon_arrested",false):
+	if place=="STARK_MOUNTAIN_ROOM_2" and f.get("s_stark_jupiter",false) and not f.get("s_charon_arrested",false):
+		var tile:Vector2i=g.world.player_pos
+		if tile==Vector2i(42,69) and not f.get("s_buck_joined",false):
+			return special(g,"FollowerPartners_Buck",{})
+		if tile==Vector2i(42,70) and f.get("s_buck_joined",false):
+			change(g,"s_buck_joined",false)
+			update_partner(g)
+		if f.get("s_buck_joined",false):
+			var overlook:=tile.x==47 and tile.y<=3
+			if overlook!=f.get("s_buck_summit",false):
+				change(g,"s_buck_summit",overlook)
+				update_partner(g)
+	if place=="STARK_MOUNTAIN_ROOM_3" and g.world.player_pos.y<=14 and f.get("s_buck_joined",false) and not f.get("s_charon_arrested",false):
 		arrest(g)
 		return true
 	if int(f.get("s_radar_charge",50))<50:f.s_radar_charge=int(f.s_radar_charge)+1
@@ -740,6 +938,11 @@ static func field_item(g,name: String) -> bool:
 	if g.world.map_data.get("region","")!="sinnoh":return false
 	if Services.settings(g,load("res://core/sinnoh_side.gd"),name):return true
 	match name:
+		"黑色玻璃哨":
+			var quiet:bool=not g._flags().get("s_black_flute",false)
+			g._flags().s_black_flute=quiet
+			g._persist()
+			g._show_toast("野生宝可梦出现得少了。再吹一次可恢复。" if quiet else "野生宝可梦出现的频率恢复了。")
 		"代币盒":FR.say(g,"帷幕代币余额 %d / 50000。"%int(g.save_data.get("s_coins",0)),"代币盒")
 		"城镇地图":g._open_world_atlas(false)
 		"探宝器":dowsing(g)
@@ -807,7 +1010,7 @@ static func dowsing(g) -> void:
 	FR.say(g,message,"探宝器")
 
 static func berry_plot(g,npc: Dictionary,water: bool) -> void:
-	var key:=source(g)+"/"+str(npc.get("local_id",""))
+	var key:=preload("res://core/sinnoh_field.gd").orchard_key(g.world.map_data,npc)
 	var start: Array=data().plots.get(key,[])
 	if start.is_empty():return
 	var beds: Dictionary=g.save_data.get_or_add("sinnoh_berries",{})
@@ -843,6 +1046,7 @@ static func berry_plot(g,npc: Dictionary,water: bool) -> void:
 				g._consume_item(item_name(keys[i]))
 				g.save_data.s_berries_planted=int(g.save_data.get("s_berries_planted",0))+1
 				beds[key]={"item":keys[i],"yield":2,"planted":now,"ready":now+int(data().get("berry_hours",{}).get(keys[i],3))*4*3600}
+				g.world.refresh_orchards()
 				g._persist()
 				FR.say(g,"种下了%s。"%item_name(keys[i]),"树果田"))
 	elif now>=int(bed.ready):
@@ -850,6 +1054,7 @@ static func berry_plot(g,npc: Dictionary,water: bool) -> void:
 			if i==0:
 				give(g,bed.item,int(bed["yield"]))
 				beds[key]={}
+				g.world.refresh_orchards()
 				g._persist()
 				FR.say(g,"树果收进了背包。","树果田"))
 	else:FR.say(g,"树果苗正在生长。距离成熟还有约 %d 小时。"%ceili(float(int(bed.ready)-now)/3600.0),"树果田")
@@ -1073,6 +1278,15 @@ static func move_tutor(g,location: String) -> void:
 
 const REGI_ROOMS:={"ROCK_PEAK_RUINS":["ROUTE_228_ROCK_PEAK_RUINS",377],"ICEBERG_RUINS":["MT_CORONET_ICEBERG_RUINS",378],"IRON_RUINS":["IRON_ISLAND_IRON_RUINS",379]}
 
+static func floor_lights(g)->void:
+	var memory:Dictionary=g.save_data.get("s_regi_floor",{})
+	if memory.is_empty():return
+	if source(g)!=memory.get("room",""):
+		g.save_data.erase("s_regi_floor")
+		return
+	if is_instance_valid(g.world.sanctum_lights):
+		g.world.sanctum_lights.illuminate(g.world.map_data,memory.dots)
+
 static func fateful_giant(g) -> bool:
 	for mon in g.save_data.get("party",[]):
 		if mon is Dictionary and int(mon.get("species_id",0))==486 and mon.get("fateful_encounter",false):return true
@@ -1084,9 +1298,12 @@ static func destination(g,target: Dictionary) -> Dictionary:
 	var dest:=str(source_by_map.get(target.get("map",""),"")).trim_prefix("MAP_HEADER_")
 	if dest in ["RUIN_MANIAC_CAVE_SHORT","RUIN_MANIAC_CAVE_LONG","MANIAC_TUNNEL"] and source(g)=="ROUTE_214":
 		var n:=Services.unown_seen(g.save_data).size()
-		var updated:=target.duplicate()
-		updated.map=maps()["MAP_HEADER_"+("MANIAC_TUNNEL" if n>=26 else "RUIN_MANIAC_CAVE_LONG" if n>=10 else "RUIN_MANIAC_CAVE_SHORT")]
-		return updated
+		var entrance:String=maps()["MAP_HEADER_"+("MANIAC_TUNNEL" if n>=26 else "RUIN_MANIAC_CAVE_LONG" if n>=10 else "RUIN_MANIAC_CAVE_SHORT")]
+		# All three excavations share one surface square. A different
+		# length changes the entrance coordinate as well as the map ID.
+		for edge in g.world.map_data.warps:
+			if edge.to.map==entrance:return target.merged(edge.to,true)
+		return target.merged({"map":entrance},true)
 	for room in REGI_ROOMS:
 		var plain: String=REGI_ROOMS[room][0]
 		if dest in [plain,room]:
@@ -1099,6 +1316,16 @@ static func destination(g,target: Dictionary) -> Dictionary:
 static func extra_activity(g,script: String,row: Dictionary) -> bool:
 	var f: Dictionary=g._flags()
 	var place:=source(g)
+	match script:
+		"SolaceonRuinsRoom1_Inscription":
+			FR.say(g,"石板上刻着六对阶梯。\n右上、左下、右上，接着是左上、左上、左下。","遗迹石板")
+			return true
+		"SolaceonRuinsRoom7_Inscription":
+			FR.say(g,"石板的边缘留着六个凹槽。\n长廊里各有一个字母，岔路上的小室藏着其余的字母。","遗迹石板")
+			return true
+		"SolaceonRuinsManiacTunnnelRoom_Inscription","SolaceonRuinsManiacTunnelRoom_Inscription":
+			FR.say(g,"隧道另一端的敲击声停了。\n石板上有两个新记号，一个弯着腰，一个笔直地站着。","遗迹石板")
+			return true
 	if script=="Platinum_AzureFlute":
 		if not f.get("s_national_dex",false) or not has(g,item_name("AZURE_FLUTE")):
 			FR.say(g,"风吹过石上的凹痕，听起来像是笛声。","枪之柱")
@@ -1117,12 +1344,51 @@ static func extra_activity(g,script: String,row: Dictionary) -> bool:
 		else:wild(g,int(REGI_ROOMS[place][1]),30)
 		return true
 	match script:
+		"SnowpointCity_TempleGuard":
+			var allowed:bool=f.get("s_champion",false) and f.get("s_national_dex",false)
+			FR.say(g,"楼梯开在两侧。走上冰面时，要碰到东西才能转弯。" if allowed else "只有进入名人堂、拿到全国图鉴的训练家，才能进入这里。","神殿守卫")
+			return true
+		"SnowpointTemple1F_Statue":
+			FR.say(g,"三尊小石像，分别刻着岩石、冰和钢的花纹。\n底座上有一行小字，写着「把石头推到冰边，就能在那里停下」。","神殿石像")
+			return true
+		"TurnbackCaveEntrance_Inscription":
+			FR.say(g,"三十间内，寻找三根石柱。\n走回刚才进来的门，会退回这里。","入口石碑")
+			return true
+		"TurnbackCavePillarRoom_Pillar":
+			var progress:Dictionary=f.get("pl_turnback",{})
+			var pillars:=int(progress.get("pillars",0))
+			var passed:=int(progress.get("rooms",0))
+			var hint:="从哪扇门走，都能到达深处。" if pillars==3 else "已经走过 %d 间，还剩 %d 间。"%[passed,maxi(0,30-passed)]
+			FR.say(g,"第 %d 根石柱。\n"%pillars+hint,"归途洞窟")
+			return true
+		"TurnbackCaveGiratinaRoom_Inscription":
+			FR.say(g,"石壁背后传来自己的脚步声。地上的裂缝通向另一边。","深处的石碑")
+			return true
+		"TurnbackCaveGiratinaRoom_Item":
+			var progress:Dictionary=f.get("pl_turnback",{})
+			var item:=str(progress.get("offer",""))
+			if item!="":
+				progress.offer=""
+				give(g,item)
+				g.world.refresh_story_actors(f)
+				g._persist()
+				FR.say(g,"穿过 %d 间石室，获得了%s。"%[int(progress.rooms),item_name(item)],"石台")
+			return true
 		"TurnbackCaveGiratinaRoom_Giratina":
 			if f.get("s_champion",false) and not f.get("s_caught_487",false):wild(g,487,47)
 		"TurnbackCaveGiratinaRoom_Portal":
 			if f.get("s_champion",false) and f.get("s_caught_487",false):
 				g._pick("进入通往毁坏的世界的裂缝？",["进入","留在这里"],func(i):
 					if i==0:go(g,"DISTORTION_WORLD_TURNBACK_CAVE_ROOM",[116,75]))
+		"DistortionWorld1F_Portal":
+			if f.get("s_distortion",false) and not f.get("s_giratina",false):
+				g._pick("沿裂缝回到枪之柱？",["返回","留在这里"],func(i):
+					if i==0:go(g,"SPEAR_PILLAR_DISTORTED",[31,31]))
+			else:FR.say(g,"裂缝已经合拢了。","时空裂缝")
+		"SpearPillarDistorted_Return":
+			if f.get("s_distortion",false) and not f.get("s_giratina",false):
+				g._pick("再沿着竹兰的足迹进入裂缝？",["进入","留在这里"],func(i):
+					if i==0:go(g,"DISTORTION_WORLD_1F",[55,40]))
 		"DistortionWorldTurnbackCaveRoom_Portal":
 			g._pick("通过裂缝回到归途洞窟？",["返回","留在这里"],func(i):
 				if i==0:go(g,"TURNBACK_CAVE_GIRATINA_ROOM",[11,15]))
@@ -1157,7 +1423,7 @@ static func extra_activity(g,script: String,row: Dictionary) -> bool:
 					FR.say(g,"这正是我想见的等级！请收下%s。"%item_name(item),"等级大叔")
 		"WaywardCave1F_Mira","FollowerPartners_Marley":
 			var mira:=script.begins_with("Wayward")
-			if not mira and not f.get("s_national_dex",false):return false
+			if not mira and not (f.get("s_champion",false) and f.get("s_national_dex",false)):return false
 			var key:="s_mira" if mira else "s_marley"
 			if f.get(key+"_done",false):return true
 			change(g,key+"_joined")
@@ -1171,6 +1437,7 @@ static func extra_activity(g,script: String,row: Dictionary) -> bool:
 				g.save_data.money-=100
 				var sector: int=g.rng.randi_range(1,6)
 				var id:=daily_marsh(g,sector)
+				g.save_data.s_marsh_daily.get_or_add("seen",{})[str(sector)]=true
 				g._persist()
 				FR.say(g,"透过望远镜，你看见第 %d 区的草丛里有一只%s。"%[sector,Data.species_of(id).name],"望远镜"))
 		_:
@@ -1205,6 +1472,7 @@ static func extra_step(g,place: String,f: Dictionary) -> bool:
 			var key:=str(e.get("source_script",""))
 			if key.contains("_Dot") and Vector2i(int(e.at[0]),int(e.at[1]))==g.world.player_pos and not mat.dots.has(key):
 				mat.dots.append(key)
+				floor_lights(g)
 				g._persist()
 				g._show_toast("圆点亮了    %d／7"%mat.dots.size())
 				break
@@ -1217,8 +1485,13 @@ static func extra_step(g,place: String,f: Dictionary) -> bool:
 			var sc:=str(e.get("source_script",""))
 			var r:=Rect2i(int(e.at[0]),int(e.at[1]),int(e.get("width",1)),int(e.get("length",1)))
 			if not r.has_point(g.world.player_pos):continue
+			if sc.contains("PlayerLeaveMarley") and f.get(key+"_joined",false):
+				change(g,key+"_joined",false)
+				FR.say(g,"要回去吗？那我在洞口等你。","米依")
+				return true
 			if sc.contains("MarleyStartFollowing") and not f.get(key+"_joined",false):return extra_activity(g,"FollowerPartners_Marley",{})
 			if f.get(key+"_joined",false) and (sc=="WaywardCave1F_CoordEvent_Exit" or sc.contains("MiraLeavePlayer") or sc.contains("MarleyLeavePlayer")):
+				f[key+"_joined"]=false
 				change(g,key+"_done")
 				FR.say(g,"多亏你，我顺利找到了出口。下次再见！","迷露" if mira else "米依")
 				return true
@@ -1263,7 +1536,7 @@ static func clear_fog(g) -> void:
 	if not field_unlocked(g,"DEFOG"):
 		FR.say(g,"取得本地的遗迹徽章，并让队伍中的伙伴学会这个招式。","清除浓雾")
 		return
-	if place not in ["ROUTE_210_NORTH","ROUTE_209_LOST_TOWER_3F","ROUTE_209_LOST_TOWER_4F","ROUTE_209_LOST_TOWER_5F","TURNBACK_CAVE_ENTRANCE","VICTORY_ROAD_1F_ROOM_2"] and not place.begins_with("TURNBACK_CAVE_"):
+	if place not in ["ROUTE_210_NORTH","ROUTE_209_LOST_TOWER_3F","ROUTE_209_LOST_TOWER_4F","ROUTE_209_LOST_TOWER_5F","TURNBACK_CAVE_ENTRANCE","VICTORY_ROAD_1F_ROOM_2","MT_CORONET_B1F"] and not place.begins_with("TURNBACK_CAVE_"):
 		FR.say(g,"这里没有需要清除的浓雾。","清除浓雾")
 		return
 	if place=="ROUTE_209_LOST_TOWER_5F":g._flags().s_defog_lost_tower=true
@@ -1278,6 +1551,7 @@ const CLUB_NAMES:=["瓢太","菜种","梅丽莎","阿李","吉宪","东瓜","小
 const CLUB_PARTNER_FLAGS:=["s_forest_exit","s_mira_done","s_iron_won","s_marley_done","s_stark_finished"]
 
 static func active_partner(header: String,flags: Dictionary) -> String:
+	if header=="STARK_MOUNTAIN_ROOM_2" and flags.get("s_buck_summit",false):return ""
 	var link: Array=PARTNER_ROUTE.get(header,[])
 	return str(link[0]) if not link.is_empty() and flags.get(link[1],false) and not flags.get(link[2],false) else ""
 
@@ -1322,6 +1596,15 @@ static func roster(map: Dictionary,flags: Dictionary,rows: Array) -> Array:
 			row=row.duplicate()
 			row.facing="right"
 		if who!="" and actor==who:continue
+		if place=="STARK_MOUNTAIN_ROOM_2" and actor=="buck" and flags.get("s_buck_summit",false):
+			row=row.duplicate()
+			row.at=[46,3]
+			row.facing="right"
+		if place=="VALLEY_WINDWORKS_BUILDING":
+			# This is one guard, first barring the lobby and then retreating
+			# to the control room. The door key cannot make a second copy.
+			if actor=="galactic_grunt_1" and flags.get("s_wind_alarm",false):continue
+			if actor=="grunt_m" and not flags.get("s_wind_alarm",false):continue
 		if place=="IRON_ISLAND_B2F_LEFT_ROOM" and actor=="riley" and flags.get("s_iron_won",false):
 			var off: Array=map.get("platinum_origin",[0,0])
 			row=row.duplicate()
@@ -1354,3 +1637,19 @@ static func clubhouse(g,npc: Dictionary) -> void:
 		battle(g,[team],"",CLUB_NAMES[member],func():
 			change(g,flag,today)
 			FR.say(g,"打得漂亮。下次我会准备新的战术。",CLUB_NAMES[member])))
+
+static func shard_trade(g)->void:
+	const FORGEMASTER:="多多罗"
+	var piece:=item_name("STAR_PIECE")
+	if not g._flags().get("s_fuego_gift",false):
+		receive(g,"s_fuego_gift","STAR_PIECE",1,FORGEMASTER)
+		return
+	if not has(g,piece):
+		FR.say(g,"带一块星星碎片来，我就把红、蓝、黄、绿四种碎片各给你一块。",FORGEMASTER)
+		return
+	g._pick("用一块星星碎片换四种颜色的碎片？",["交换","先留着"],func(i:int):
+		if i!=0 or not has(g,piece):return
+		g._consume_item(piece)
+		for key in ["RED_SHARD","BLUE_SHARD","YELLOW_SHARD","GREEN_SHARD"]:give(g,key)
+		g._persist()
+		FR.say(g,"收好了。四种颜色，一样一块。",FORGEMASTER))

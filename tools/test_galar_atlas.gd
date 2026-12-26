@@ -1,17 +1,7 @@
-extends "res://tools/test_world_walks.gd"
+extends "res://tools/galar_course_walk.gd"
 ## Test every registered Galar, Armor and Crown scene using actual movement,
 ## including each alternate gym floor. Pass -- /absolute/file.tsv [capture_dir].
 
-class GymVisit extends Node:
-	var world
-	var run_held := false
-	var held_dir := ""
-	var panel_open := 0
-	func _flags() -> Dictionary:return world.taken
-	func _persist() -> void:pass
-	func _show_toast(_s: String) -> void:pass
-
-var gym:=GymVisit.new()
 var visited := ""
 var misses := 0
 var emitted := {}
@@ -38,20 +28,6 @@ func enter_map(map: Dictionary, edition: String) -> void:
 	emitted={}
 	failed=false
 
-func ride_cups(map: Dictionary) -> bool:
-	world.taken.erase("g_gym_4_field")
-	for i in map.galar_facility.cups.size():
-		var seat:Dictionary=map.galar_facility.cups[i]
-		var at:=vec(seat.at)
-		if not walk(at+Vector2i.LEFT):return false
-		for j in int(seat.goal):
-			preload("res://core/galar_league_gyms.gd").cup(gym,map.galar_facility,i)
-		if not walk(at+Vector2i.DOWN):return false
-		preload("res://core/galar_league_gyms.gd").cup(gym,map.galar_facility,i)
-		while gym.panel_open:await process_frame
-		if world.player_pos!=vec(seat.landing):return false
-	return true
-
 func run() -> void:
 	var args:=OS.get_cmdline_user_args()
 	var out: FileAccess
@@ -63,6 +39,7 @@ func run() -> void:
 	db=root.get_node("Data")
 	world=Walker.new() if capture.is_empty() else load("res://core/world.gd").new()
 	root.add_child(world)
+	gym=GymVisit.new()
 	root.add_child(gym)
 	gym.world=world
 	await process_frame
@@ -72,11 +49,19 @@ func run() -> void:
 	for region in ["galar","armor","crown"]:
 		for id in db.load_region(region).map_ids:
 			var map: Dictionary=db.load_map(region,id)
-			for version in (["sword","shield"] if int(map.get("galar_facility",{}).get("number",0)) in [4,6] else ["story","champion"] if id=="galar_wyndon" else ["shared"]):
+			for version in (["sword","shield"] if int(map.get("galar_facility",{}).get("number",map.get("arena_lobby",0))) in [4,6] or map.get("hoenn_art",{}).has("shield_front") else ["story","champion"] if id=="galar_wyndon" else ["shared"]):
 				var errors:=PackedStringArray()
 				var num:=0
 				var start:=steps
 				enter_map(map,version)
+				for kind in ["shield_front","champion_front"]:
+					if not map.get("hoenn_art",{}).has(kind):continue
+					var fronts:Array=map.hoenn_art[kind]
+					var chosen:=int(version==("shield" if kind=="shield_front" else "champion"))
+					var props:Array=world.map_data.hoenn_art.p
+					if not props.any(func(v):return v[0]==fronts[chosen]) or props.any(func(v):return v[0]==fronts[1-chosen]):
+						errors.append("wrong edition gates")
+					if map.hoenn_art.p.any(func(v):return v[0]==fronts[1]):errors.append("cached banners")
 				if "_center_" in str(id):
 					for entry in [[Vector2i(7,4),"heal"],[Vector2i(2,6),"shop"]]:
 						if not walk(entry[0]):

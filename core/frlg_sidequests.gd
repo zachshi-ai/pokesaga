@@ -83,12 +83,17 @@ static func pick_party(g,title: String, accept: Callable, selected: Callable) ->
 		return
 	g._pick(title,labels,func(i):selected.call(slots[i]))
 
+static func knows(mon: Dictionary, move: int) -> bool:
+	# JSON round trips can turn an integer move id into a float. Use
+	# the same equality check as the move-learning confirmation.
+	return mon.get("moves",[]).any(func(id):return int(id)==move)
+
 static func teach(g, move: int, flag: String, eligible: Array, who: String, payment := "") -> void:
 	if flag!="" and g._flags().get(flag,false):
 		say(g,"我已经把这一招传给你的伙伴了。",who)
 		return
 	var title="传授"+str(Data.move_of(move).name)
-	pick_party(g,title,func(mon):return (eligible.is_empty() or eligible.any(func(id):return int(id)==int(mon.species_id))) and not mon.moves.has(move),
+	pick_party(g,title,func(mon):return (eligible.is_empty() or eligible.any(func(id):return int(id)==int(mon.species_id))) and not knows(mon,move),
 		func(slot):g._tm_teach_one(move,slot,Data.move_of(move).name,true,func():
 			if payment!="":
 				for n in (2 if payment=="小蘑菇" else 1):g._consume_item(payment)
@@ -134,7 +139,7 @@ static func remind(g,who: String) -> void:
 		var mon: Dictionary=g.save_data.party[slot]
 		var moves: Array=[]
 		for pair in Data.species_of(mon.species_id).get("learnset",[]):
-			if int(pair[0])<=int(mon.level) and not mon.moves.has(pair[1]) and not moves.has(pair[1]):moves.append(pair[1])
+			if int(pair[0])<=int(mon.level) and not knows(mon,int(pair[1])) and not moves.has(int(pair[1])):moves.append(int(pair[1]))
 		if moves.is_empty():
 			say(g,"这位伙伴现在没有可以回忆的招式。",who)
 			return

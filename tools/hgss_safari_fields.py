@@ -35,6 +35,10 @@ def passages(hid, names, walkable):
 def install_counter(fields):
     lobby=fields["hgss_safari_zone_entrance_interior"]
     exterior=fields["hgss_safari_zone_entrance_exterior"]
+    # Only the public lanes run the payment script. The two staff exits
+    # behind the barrier must never be offered as walkable links.
+    lobby["warps"]=[w for w in lobby["warps"]
+                    if w["to"]["map"]!="hgss_safari_zone_entrance_exterior"]
     for x in (5,19):
         # D47R0101_001 asks for 500 at the counter, then scripts a walk past
         # the closed barrier and warps to global (79,100) in matrix 212.

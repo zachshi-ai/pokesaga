@@ -173,17 +173,30 @@ func check_markets() -> void:
 		if clerk.is_empty(): continue
 		expect(approach_clerk(clerk), mid + " merchant is inaccessible")
 		if region=="sinnoh": tap(game.menu_layer,"进化材料产地")
-		var shop = panel(Shop)
+		var cards:bool=region=="galar"
+		var shop = panel(load("res://scenes/galar_supply.gd") if cards else Shop)
 		if shop == null: continue
-		if region!="sinnoh":
+		if cards:
+			tap(shop,"产地")
+		elif region!="sinnoh":
 			var tab := button(shop, "进化材料产地")
 			if tab != null: tab.button_pressed = true
 		expect(shop.evolution_catalog.size() == 40, "Incomplete in-game catalog")
 		var rejected := false
-		for b in shop.rows.get_children():
-			if b is Button and b.disabled and b.text.ends_with("有售"):
-				rejected = true
-				break
+		if cards:
+			for page in shop.page_count():
+				if page>0:tap(shop,"下一页")
+				for card in shop.rows.get_children():
+					var label:Label=card.get_child(1)
+					var origin=card.get_child(3)
+					if origin is Label and origin.text!="" and shop.region_labels.get(label.text,"")==origin.text:
+						rejected=true
+			tap(shop,"进化")
+		else:
+			for b in shop.rows.get_children():
+				if b is Button and b.disabled and b.text.ends_with("有售"):
+					rejected = true
+					break
 		expect(rejected, "Missing source label for an imported item")
 		for i in shop.goods.size():
 			var row: Dictionary = shop.goods[i]
@@ -191,11 +204,24 @@ func check_markets() -> void:
 			expect(str(row.get("region", region)) == region, "Wrong store for " + row.name)
 			var money := int(game.save_data.money)
 			var start := int(game._bag_count(row.name))
-			shop._buy(i)
-			shop._buy(i)
+			if cards:
+				var index:int=shop.shelves[3].find(i)
+				expect(index>=0,"missing evolution offer "+row.name)
+				if index<0:continue
+				var page:int=index/shop.PER_PAGE
+				while shop.page<page:tap(shop,"下一页")
+				for repeat in 2:
+					var price=shop.rows.get_child(index%shop.PER_PAGE).get_child(3)
+					expect(price.get_meta("offer")==i and not price.disabled,"wrong offer for "+row.name)
+					price.pressed.emit()
+					shop.purchase.pressed.emit()
+			else:
+				shop._buy(i)
+				shop._buy(i)
 			expect(int(game.save_data.money) == money - 2 * int(row.price) and game._bag_count(row.name) == start + 2, "Broken repeat sale for " + row.name)
 			bought[row.evo] = true
-		tap(shop, "返回")
+		if cards:tap(shop,"‹ 返回")
+		else:tap(shop, "返回")
 		await process_frame
 	await check_kalos_exchange(bought)
 	expect(bought.size() == 40, "Reachable markets only stocked %d items" % bought.size())

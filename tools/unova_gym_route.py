@@ -14,6 +14,12 @@ def prepare(player,key):
                 player.use_at(mid,reader[0])
                 assert flag in player.state['flags'],(flag,player.state['dialog'])
             player.use_at(mid,at)
+    if key in ('u1_badge_3','u1_badge_7'):
+        mid='unova_bw_gym_'+('castelia' if key=='u1_badge_3' else 'icirrus')
+        player.enter(mid)
+        board=player.routes.fields[mid].data['unova_panels']
+        for i,at in enumerate(board['sensors']):
+            player.go({(mid,*at)})
     students={'u2_badge_1':('aspertia',(171,172)), 'u2_badge_2':('virbank',(178,179)), 'u2_badge_4':('nimbasa',(207,208,209))}
     if key in students:
         city,ids=students[key];mid='unova_b2_gym_'+city

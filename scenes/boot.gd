@@ -4,8 +4,10 @@ extends Node2D
 const Alola := preload("res://core/alola_campaign.gd")
 const AlolaField := preload("res://core/alola_field.gd")
 const Galar := preload("res://core/galar_campaign.gd")
+const GalarRail := preload("res://core/galar_rail.gd")
 const GalarMoves := preload("res://core/galar_moves.gd")
 const GalarExpansion := preload("res://core/galar_expansion.gd")
+const Adventure := preload("res://core/galar_adventure_rooms.gd")
 const GalarGym := preload("res://core/galar_gym.gd")
 const AlolaSide := preload("res://core/alola_side.gd")
 const AlolaZ := preload("res://core/alola_z.gd")
@@ -15,9 +17,12 @@ const StartMenu := preload("res://scenes/start_menu.gd")
 const Kalos := preload("res://core/kalos_campaign.gd")
 const KalosItems := preload("res://core/kalos_items.gd")
 const KalosField := preload("res://core/kalos_field.gd")
+const IslandLap := preload("res://core/island_lap.gd")
+const KalosWheels := preload("res://core/kalos_wheels.gd")
 const KalosSide := preload("res://core/kalos_side.gd")
 const KalosTrainers := preload("res://core/kalos_trainers.gd")
 const Unova := preload("res://core/unova_campaign.gd")
+const UnovaHike := preload("res://core/unova_reversal.gd")
 const UnovaGyms := preload("res://core/unova_gyms.gd")
 const UnovaTrainers := preload("res://core/unova_trainers.gd")
 const UnovaSide := preload("res://core/unova_side.gd")
@@ -63,6 +68,7 @@ var _location_until := 0
 var name_label: Label
 var hint_label: Label
 var toast: Label
+var _toast_serial:=0
 var save_data: Dictionary = {}
 var menu_layer: CanvasLayer
 var start_menu: StartMenu
@@ -82,6 +88,7 @@ var panel_open := 0
 var held_dir := ""
 var run_held := false
 var _field_fingers := {}
+var _title_busy := false
 var _post_warp_keys := {}
 var ui_timer := 0.0
 var touch_layer: CanvasLayer
@@ -691,8 +698,26 @@ func _show_title() -> void:
 	title_screen = TitleScreen.new()
 	title_layer.add_child(title_screen)
 	title_screen.setup(summary, FileAccess.file_exists(SaveScript.slot))
-	title_screen.start_requested.connect(_enter_game)
+	title_screen.start_requested.connect(_start_from_title)
 	title_screen.quit_requested.connect(func() -> void: get_tree().quit())
+
+# The phone can queue a second tap while map textures load. Continue and the
+# right arrow overlap. Display feedback before the load and drain that queued
+# input before accepting a new gesture on the visible field.
+func _start_from_title(fresh: bool, show_progress := OS.has_feature("mobile")) -> void:
+	if _title_busy or not is_instance_valid(title_screen):
+		return
+	if not show_progress:
+		_enter_game(fresh)
+		return
+	_title_busy = true
+	title_screen.show_loading(fresh)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_enter_game(fresh)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_title_busy = false
 
 func _enter_game(fresh: bool) -> void:
 	if not is_instance_valid(title_screen):
@@ -721,9 +746,15 @@ func _refresh_hud() -> void:
 		name_label.reset_size()
 		_location_until = Time.get_ticks_msec() + 2800
 	name_label.visible = touch_layer.visible and Time.get_ticks_msec() < _location_until
-	var tip := _ledge_tip()
-	hint_label.text = tip
-	hint_label.visible = touch_layer.visible and not tip.is_empty()
+	var tip := IslandLap.hint(world) if world.has_meta(IslandLap.RUN) else _ledge_tip()
+	if world.map_data.get("region","")=="galar":
+		var challenge:=GalarGym.hint(self)
+		if not challenge.is_empty():tip=challenge
+	if str(world.map_data.get("id","")).begins_with(Adventure.PREFIX):tip=Adventure.hint(self)
+	if tip!=hint_label.text:
+		hint_label.text=tip
+		hint_label.reset_size()
+	hint_label.visible = touch_layer.visible and not toast.visible and not tip.is_empty()
 
 func _ledge_tip() -> String:
 	for d in [Vector2i.DOWN, Vector2i.UP, Vector2i.RIGHT, Vector2i.LEFT]:
@@ -786,7 +817,9 @@ func _build_touch_controls() -> void:
 	bb.position = Vector2(330, 224)
 	bb.action_mode = BaseButton.ACTION_MODE_BUTTON_PRESS
 	# B 键：短按关面板；面板全关时按住就是跑
-	bb.button_down.connect(func() -> void: run_held = true)
+	bb.button_down.connect(func() -> void:
+		world.seat.stand(world)
+		run_held=true)
 	bb.button_up.connect(func() -> void: run_held = false)
 	bb.pressed.connect(_on_back)
 	touch_layer.add_child(bb)
@@ -1166,13 +1199,16 @@ func _dialog(lines: Array, speaker := "") -> Node:
 ## 护士：原版那句话 + 是/否，确认了才真的治疗
 func _dialog_heal(npc: Dictionary) -> void:
 	var who := String(npc.get("name", "护士"))
-	var dlg = _dialog(["欢迎来到宝可梦中心。\n要恢复你的宝可梦吗？"], who)
-	dlg.call("ask", "恢复", "不用")
+	var guest := bool(npc.get("lodging",false))
+	var welcome := "欢迎来到宝可梦中心。\n要恢复你的宝可梦吗？"
+	if guest:welcome=String(npc.lines[0])+"\n要和伙伴一起免费休息吗？"
+	var dlg = _dialog([welcome], who)
+	dlg.call("ask", "休息" if guest else "恢复", "不用")
 	dlg.connect("answered", func(yes: bool) -> void:
 			if yes:
 				if _has_party() and _in_pokemon_center():TravelStories.record(self,"USED_POKECENTER")
 				_heal_party()
-				_dialog(["你的宝可梦都恢复精神了。", "我们会等你再次光临。"], who)
+				_dialog(["睡得好吗？大家都恢复精神了。"] if guest else ["你的宝可梦都恢复精神了。", "我们会等你再次光临。"], who)
 			else:
 				_dialog(["欢迎随时来。"], who))
 
@@ -1184,6 +1220,8 @@ func _on_action() -> void:
 		return
 	if panel_open > 0 or world.walking:
 		return
+	if world.spin_vector!=Vector2i.ZERO or world.on_lift():return
+	if world.seat.stand(world):return
 	if Kalos.forest_partner_action(self):return
 	if world.map_data.has("unova_native") and (Unova.bed(self,world.player_pos+world._dir_vec()) or UnovaGyms.shelf(self,world.player_pos+world._dir_vec()) or UnovaGyms.switch_at(self,world.player_pos+world._dir_vec())):return
 	if (world.map_data.has("emerald_original") or world.map_data.has("platinum_native")) and _story_fire("field",{"at":world.player_pos+world._dir_vec()}): return
@@ -1192,9 +1230,10 @@ func _on_action() -> void:
 	var here: Dictionary = world.object_at(world.player_pos)
 	if not here.is_empty():
 		var hk := String(here.get("kind", ""))
-		if hk == "item" or hk == "hidden":
+		if hk in ["item","hidden","unova_hidden","unova_seal"]:
 			_handle_object(here)
 			return
+	if world.map_data.has("reversal_branch") and UnovaHike.talk(self):return
 	if world.map_data.has("emerald_original") and preload("res://core/hoenn_safari.gd").feeder_field(self):return
 	if world.map_data.has("emerald_original") and preload("res://core/hoenn_base.gd").place(self): return
 	if preload("res://core/hoenn_base_effects.gd").interact(self):return
@@ -1239,6 +1278,9 @@ func _on_action() -> void:
 		var target: Dictionary = world.pending_warp
 		world.pending_warp = {}
 		_on_warp_ready(target)
+	elif world.seat.sit(world):
+		held_dir=""
+		run_held=false
 
 ## 火红叶绿的徽章约束场外使用，在战斗中仍能正常选择已学招式。
 func _required_field_badge(key: String) -> String:
@@ -1251,7 +1293,7 @@ func _required_field_badge(key: String) -> String:
 	return badge if badge not in Journey.badges(save_data,str(world.map_data.region)) else ""
 
 func _party_can_move(key: String) -> bool:
-	if world.map_data.region=="galar" and _flags().get("g_started",false):return false
+	if world.map_data.region in ["galar","armor","crown"]:return false
 	if world.map_data.region=="alola":return AlolaField.allowed(_flags(),key)
 	if world.map_data.region=="kalos":return KalosField.allowed(self,key)
 	if world.map_data.region=="unova":return UnovaField.allowed(self,key)
@@ -1259,10 +1301,13 @@ func _party_can_move(key: String) -> bool:
 	return _required_field_badge(key).is_empty() and _party_has_move(key)
 
 func _field_move_hint(key: String, move_name: String) -> String:
-	if world.map_data.region=="galar":return "伽勒尔的道馆挑战沿当地的道路和车站前进。"
+	if world.map_data.region in ["galar","armor","crown"]:
+		if key=="SURF":return "先去９号道路找医生给洛托姆自行车加装浮囊。"
+		return "伽勒尔的道馆挑战沿当地的道路和车站前进。"
 	if world.map_data.region=="alola":return "需要先在阿罗拉登记对应的宝可骑行。"
 	if world.map_data.region=="kalos":return "要取得卡洛斯当地许可，并带上会%s的伙伴。"%move_name
 	if world.map_data.region=="unova":return "要在这一段合众旅程取得相应秘传学习器，并带上会%s的队员。" % move_name
+	if world.map_data.region=="sinnoh" and key=="SURF" and SinnohSide.crossing_on_foot(self):return "米依想一起走过洞窟。先送她到东北的出口，再回来冲浪吧。"
 	if world.map_data.region=="sinnoh": return "需要在神奥取得对应的秘传学习器和徽章，并让队员学会%s。" % move_name
 	var badge := _required_field_badge(key)
 	if not badge.is_empty(): return "获得%s后才能在场外使用%s。" % [badge,move_name]
@@ -1294,10 +1339,21 @@ func _on_water_action() -> bool:
 	if not world._npc_at(world.player_pos+world._dir_vec()).is_empty():
 		return false
 	var obstacle: Dictionary=world.object_at(world.player_pos+world._dir_vec())
+	if obstacle.has("unova_item"):return false
 	if obstacle.get("alola_reef",false) or (world.map_data.has("emerald_original") and not obstacle.is_empty()):return false
+	if world.map_data.region in ["galar","armor","crown"]:
+		if not obstacle.is_empty():return false
+		return preload("res://core/galar_later.gd").shore(self)
 	if world.surfing:
+		if world.map_data.has("platinum_native") and world.is_water(world.player_pos+world._dir_vec()) and _has_rod():
+			_fish()
+			return true
 		return _try_surf()
 	var face: Vector2i = world.player_pos + world._dir_vec()
+	if KalosField.fishing_bank(world.map_data,face):
+		if _has_rod():_fish()
+		else:_show_toast("这里是垂钓池。拿到钓竿再来试试吧。")
+		return true
 	if not world.is_water(face):
 		return false
 	var can_surf := _party_can_move("SURF")
@@ -1353,7 +1409,7 @@ func _notification(what: int) -> void:
 		_field_fingers.clear()
 		held_dir = ""
 		run_held = false
-	if what != NOTIFICATION_WM_GO_BACK_REQUEST or not is_node_ready():
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST or not is_node_ready() or _title_busy:
 		return
 	if is_instance_valid(title_screen):
 		title_screen.handle_back()
@@ -1389,6 +1445,7 @@ func _on_back() -> void:
 			top_dlg._close()
 		return
 	if panel_open <= 0:
+		if world!=null and world.seat.stand(world):return
 		if world!=null and not world.walking and preload("res://core/hoenn_items.gd").underwater(world.map_data): preload("res://core/hoenn_items.gd").dive(self)
 		return
 	var kids: Array = menu_layer.get_children()
@@ -1442,6 +1499,9 @@ func _build_ui() -> void:
 	toast.size = Vector2(480, 24)
 	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	toast.add_theme_stylebox_override("normal", field_sign)
+	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 	toast.add_theme_font_size_override("font_size", 14)
 	toast.add_theme_color_override("font_color", Color(1, 0.95, 0.72))
 	toast.visible = false
@@ -1449,6 +1509,7 @@ func _build_ui() -> void:
 
 	_build_start_menu()
 	_build_touch_controls()
+	preload("res://scenes/field_buttons.gd").new().attach(self)
 	_layout_hud()
 	get_viewport().size_changed.connect(_layout_hud)
 
@@ -1465,8 +1526,8 @@ func _layout_hud() -> void:
 		world._apply_cam_limits()
 		world.view_shift = 0.0
 		world._sync_player()
-	if toast != null:
-		toast.size = Vector2(w, 24)
+	if toast != null and toast.visible:
+		_size_field_toast()
 	var bottom: float = h - 22.0
 	if _plate != null:
 		_plate.position = Vector2(12, bottom - 132)
@@ -1495,6 +1556,12 @@ func _move(key: String) -> void:
 		run_held=false
 		_dialog([checkpoint],"联盟警卫")
 		return
+	if world.map_data.has("platinum_lift") and dir==Vector2i.DOWN and not preload("res://core/platinum_lift.gd").allows(world.map_data.platinum_lift,world.player_pos+dir,dir,_flags()):
+		held_dir=""
+		run_held=false
+		_dialog(["银河队占着升降台。先和亚玄一起解决他们。"],"")
+		return
+	world.high_gear=world.bike and run_held
 	if world.step(dir):
 		_after_step()
 		if _has_party():
@@ -1502,11 +1569,16 @@ func _move(key: String) -> void:
 	else:
 		if not world.walking and Time.get_ticks_msec() - _last_bump > 220:
 			_last_bump = Time.get_ticks_msec()
+			if world.map_data.has("platinum_ramps") and world.ramp_landing(dir).x>=0 and not world.bike:
+				_show_toast("骑上自行车，沿跳台的箭头前进。")
 			preload("res://core/emerald_cycling.gd").bump(self)
 			snd.play_sfx("bump")
 
 ## 走到门口、这一步动画走完才切场景，不会半路就闪进去
 func _on_warp_ready(target: Dictionary) -> void:
+	if target.has("amity_hut"):
+		preload("res://core/sinnoh_amity.gd").surface(self,target.amity_hut)
+		return
 	if world.map_data.has("unova_native"):
 		var platform:=UnovaGyms.station(self,target)
 		if not platform.is_empty():
@@ -1539,8 +1611,12 @@ func _refresh_scene() -> void:
 	if _flags().get("flash_" + String(world.map_data.get("id", "")), false):
 		world.dark = false
 	world.apply_light()
+	if save_data.has("s_regi_floor"):SinnohSide.floor_lights(self)
 	_mark_fly_visits()
 	_update_music()
+	# Replace the previous district in the first rendered frame. The
+	# periodic HUD refresh still handles the timer and regular steps.
+	_refresh_hud()
 
 
 ## 现实时间 -> 夜色浓度（白天 0，入夜渐深）
@@ -1579,16 +1655,37 @@ func _update_music() -> void:
 	snd.play_music(snd.music_key_for(mid, area, indoor))
 
 
+func _guard_warp_input() -> void:
+	for pair in KEY_MAP:
+		if Input.is_physical_key_pressed(int(pair[1])):
+			_post_warp_keys[int(pair[1])] = true
+	held_dir = ""
+	for finger in _field_fingers:
+		if _field_fingers[finger] != "run":
+			_field_fingers[finger] = "transition"
+
+func _road_closed(message: String) -> void:
+	held_dir=""
+	run_held=false
+	world.refuse_passage()
+	_dialog([message])
+
 func _do_warp(target: Dictionary) -> void:
 	if int(save_data.get("kalos_style",0))>=190:_flags().k_o_stylish=true
 	var destination_region := str(target.get("region",""))
+	var expedition:bool=str(world.map_data.get("id","")).begins_with(Adventure.PREFIX)
 	if destination_region=="crown":
-		var adventure_gate:=preload("res://core/galar_adventure_rooms.gd").gate(str(target.map),_flags())
+		if world.map_data.id==Adventure.CAMP and target.map==Adventure.PREFIX+"fork_1":
+			var back:=Adventure.landing(_flags().get("dlc_field_adventure",{}))
+			if not back.is_empty():target=back
+		var adventure_gate:=Adventure.gate(str(target.map),_flags())
 		if not adventure_gate.is_empty():
+			_guard_warp_input()
 			_show_toast(adventure_gate)
 			return
-		if target.map=="crown_max_lair" and str(world.map_data.id).begins_with("crown_adventure_"):
-			preload("res://core/galar_adventure_rooms.gd").leave(self)
+		if target.map==Adventure.CAMP and expedition and _flags().has("dlc_field_adventure"):
+			Adventure.retreat(self)
+			return
 	if destination_region=="armor":
 		var tower_gate:=GalarExpansion.gate(target,_flags())
 		if not tower_gate.is_empty():
@@ -1604,21 +1701,18 @@ func _do_warp(target: Dictionary) -> void:
 			target=target.merged(landing,true)
 		var message: String=Galar.gate(target,_flags(),world.map_data)
 		if not message.is_empty():
-			held_dir=""
-			run_held=false
-			_dialog([message])
+			_road_closed(message)
 			return
 	if (destination_region=="galar" or world.map_data.region=="galar") and GalarGym.warp(self,target):return
 	if destination_region=="alola":
 		if _offer_chapter("alola"):return
-		if target.get("regional_travel",false) or world.map_data.region!="alola" and not _flags().get("a_visited_"+str(target.map),false):
+		if target.get("regional_travel",false) or world.map_data.region!="alola" and not Alola.known_return(world.map_data,target,_flags()):
 			var landing:Dictionary=Data.travel_regions().alola.hub if _flags().get("a_visited_"+str(Data.travel_regions().alola.hub.map),false) else Journey.HOMES.alola
 			target=target.merged(landing,true)
+		target=Alola.light_bridge(world.map_data,target,_flags())
 		var denied:String=Alola.gate(target,_flags(),world.map_data)
 		if not denied.is_empty():
-			held_dir=""
-			run_held=false
-			_dialog([denied])
+			_road_closed(denied)
 			return
 	if destination_region=="kalos":
 		if _offer_chapter("kalos"):return
@@ -1628,12 +1722,12 @@ func _do_warp(target: Dictionary) -> void:
 		elif regional_trip:
 			target=target.merged(Data.travel_regions().kalos.hub,true)
 		var blocker: String=Kalos.gate(target,_flags(),world.map_data)
+		if blocker.is_empty() and target.map=="kalos_friend_safari" and not save_data.has("kalos_safari_type"):
+			blocker="请先到左手边的柜台选一张朋友名片。"
 		if blocker.is_empty() and "_pass_" in str(world.map_data.id) and target.map in KalosField.TOWNS and target.map!="kalos_vaniville" and not _flags().get("k_visited_"+str(target.map),false):
 			blocker="先在卡洛斯走到%s，才能从这条路往返。"%KalosField.TOWNS[target.map]
 		if not blocker.is_empty():
-			held_dir=""
-			run_held=false
-			_dialog([blocker])
+			_road_closed(blocker)
 			return
 		if preload("res://core/kalos_gyms.gd").warp(self,target):return
 	if destination_region=="unova":
@@ -1647,14 +1741,17 @@ func _do_warp(target: Dictionary) -> void:
 			target.at=Data.load_map("unova",target.map).get("spawn",[4,6])
 			target.unova_native=true
 		var unova_gate:=Unova.gate(target,_flags(),world.map_data)
+		if target.get("unova_dive",false):
+			if not unova_gate.is_empty():
+				unova_gate="涟漪镇沙滩上的潜水教练会教你下潜。"
+			elif not world.surfing or not _party_can_move("DIVE"):
+				unova_gate="先让同行的伙伴学会潜水，再从水面潜入遗迹。"
 		if unova_gate.is_empty():unova_gate=UnovaGyms.gate(world.map_data,target,_flags())
 		if unova_gate.is_empty():unova_gate=preload("res://core/unova_ship.gd").gate(world.map_data,target,_flags())
 		if unova_gate.is_empty() and "_pass_" in str(world.map_data.get("id","")) and target.map in UnovaField.TOWNS and target.map!=("unova_nuvema" if UnovaField.era(_flags())=="bw" else "unova_aspertia") and not _flags().get(UnovaField.flag_prefix(_flags())+"visited_"+str(target.map),false):
 			unova_gate="先在本段合众旅程中走到%s，便能从这条路往返。"%UnovaField.TOWNS[target.map]
 		if not unova_gate.is_empty():
-			held_dir=""
-			run_held=false
-			_dialog([unova_gate])
+			_road_closed(unova_gate)
 			return
 	if destination_region=="sinnoh":
 		if _offer_chapter("sinnoh"): return
@@ -1663,9 +1760,7 @@ func _do_warp(target: Dictionary) -> void:
 		var message := Sinnoh.gate(target,_flags(),world.map_data)
 		if message.is_empty(): message=SinnohSide.gate(self,target)
 		if not message.is_empty():
-			held_dir=""
-			run_held=false
-			_dialog([message])
+			_road_closed(message)
 			return
 	var ride: Dictionary = save_data.get("hoenn_truck",{})
 	var truck_exit: bool = target.get("map")=="littleroot_town" and target.get("at",[]).size()==2 and int(target.at[0])==3 and int(target.at[1])==10
@@ -1765,7 +1860,7 @@ func _do_warp(target: Dictionary) -> void:
 		return
 	if world.map_data.id=="em_inside_of_truck" and next_map.id!="em_inside_of_truck":
 		save_data.erase("hoenn_truck")
-	snd.play_sfx("door")
+	if not target.get("connection",false) and not target.get("wetland_tram",false):snd.play_sfx("door")
 	_location_until = Time.get_ticks_msec() + 2800
 	if world.map_data.get("id","") == "four_island_icefall_cave_1f" and next_map.id != world.map_data.id:
 		for rule in preload("res://core/kanto_campaign.gd").field_rules(world.map_data.id):
@@ -1776,18 +1871,23 @@ func _do_warp(target: Dictionary) -> void:
 	if world.map_data.region in ["alola","kalos"]:KalosItems.entering(self,next_map)
 	if world.map_data.region=="alola":Alola.leave_league(world.map_data,next_map,_flags())
 	if world.map_data.region=="kalos":Kalos.leave_league(world.map_data,next_map,_flags())
-	if world.map_data.region=="unova":Unova.leave_league(world.map_data,next_map,_flags())
+	if world.map_data.region=="unova":
+		if next_map.id=="unova_bw_zone_233" and not _flags().get("us_bw_enc_646",false):
+			_flags().u1_frozen_spring=true
+		Unova.leave_league(world.map_data,next_map,_flags())
+		preload("res://core/unova_tunnel.gd").cross_gate(_flags(),world.map_data.id,next_map.id)
 	Sinnoh.leave_league(world.map_data,next_map,_flags())
 	if world.map_data.has("platinum_native") and world.map_data.id!=next_map.id:
 		for obstacle in world.objects:
 			if obstacle.get("platinum_obstacle",false): _flags().erase(world._object_key(obstacle))
-	world.load_map(next_map)
+	world.load_map(UnovaSide.visit_view(next_map,save_data))
 	UnovaSpots.restore(self)
 	preload("res://core/hoenn_match_call.gd").arrive(self)
-	for finger in _field_fingers:
-		if _field_fingers[finger] != "run":
-			_field_fingers[finger] = "transition"
 	world.arrive(target)
+	# Clear the pass before the visitor can turn around in the gate.
+	if save_data.has("s_marsh") and not SinnohSide.source(self).begins_with("GREAT_MARSH_"):
+		save_data.erase("s_marsh")
+		_persist()
 	if next_map.region in ["galar","armor","crown"] and next_map.get("biome","")=="interior":world.bike=false
 	if next_map.has("platinum_native") and not SinnohField.field(next_map.id).get("bike",false): world.bike=false
 	if target.get("sea_connection",false):
@@ -1797,19 +1897,19 @@ func _do_warp(target: Dictionary) -> void:
 		save_data["last_pokemon_center"] = {"region":next_map.region,"map":next_map.id,"at":next_map.spawn.duplicate()}
 		save_data.get_or_add("centers",{})[next_map.region] = save_data.last_pokemon_center
 	_start_after_step = false
-	if not target.get("connection",false):
-		for pair in KEY_MAP:
-			if Input.is_physical_key_pressed(int(pair[1])):
-				_post_warp_keys[int(pair[1])] = true
-		held_dir = ""
+	if not target.get("connection",false):_guard_warp_input()
 	_refresh_scene()
+	if expedition or str(next_map.id).begins_with(Adventure.PREFIX):_persist()
 	_story_fire("map_enter", {"map": String(world.map_data.get("id", "")),
 		"region": String(world.map_data.get("region", ""))})
 	_apply_defeated()
 	_ensure_form_npc()
 	preload("res://core/johto_items.gd").enter(self)
+	if world.map_data.get("hoenn_art",{}).get("empty_office",false):
+		preload("res://core/kalos_offices.gd").stairwell(self)
 
 func _after_step() -> void:
+	if world.has_meta(IslandLap.RUN):IslandLap.step(self)
 	if preload("res://core/johto_safari.gd").route_step(self):return
 	if world.map_data.region=="armor" and _flags().get("dlc_mushrooms",false):_flags().dlc_mush_steps=int(_flags().get("dlc_mush_steps",0))+1
 	if world.map_data.get("region","")=="kalos":KalosOPower.walk(self)
@@ -1956,7 +2056,7 @@ func _try_encounter() -> void:
 		pool=KalosField.habitat(world.map_data,_flags(),KalosField.terrain(world.map_data,world.player_pos,on_sea))
 		rate=float(world.map_data.get("encounter_rate",0.12))*KalosOPower.factor(self,"encounter")*KalosOPower.factor(self,"stealth")
 	if world.map_data.region=="alola":
-		pool=AlolaField.habitat(world.map_data,_flags(),"surf" if on_sea else "walk")
+		pool=AlolaField.habitat(world.map_data,_flags(),"surf" if on_sea else "walk",world.player_pos)
 		rate=float(world.map_data.get("encounter_rate",0.12))*AlolaSide.factor(self,"encounter")
 	if pool.is_empty() and world.map_data.region not in ["kalos","unova","alola"] and not crystal_map and not world.map_data.has("platinum_native") and not world.map_data.has("emerald_original"):
 		var reg: Dictionary = Data.load_region(String(world.map_data.get("region", "")))
@@ -1975,6 +2075,7 @@ func _try_encounter() -> void:
 		if mon is Dictionary and not mon.is_empty():
 			if str(mon.get("held", "")) == "CLEANSE_TAG": rate *= 2.0 / 3.0
 			break
+	if world.map_data.has("platinum_native") and _flags().get("s_black_flute",false):rate*=0.5
 	if world.map_data.has("emerald_original"):
 		var flute: String = _flags().get("h_encounter_flute","")
 		if flute=="白色玻璃哨": rate*=1.5
@@ -2039,8 +2140,8 @@ func _open_shop(merchant: Dictionary={}) -> void:
 	elif merchant.get("alola_shop",false):
 		goods=load("res://core/alola_routes.gd").goods(self)
 		for entry in goods:entry.price=maxi(1,int(entry.price*AlolaSide.factor(self,"bargain")))
-	elif merchant.get("kalos_shop",false):
-		goods=KalosTrainers.goods(self).duplicate(true)
+	elif merchant.get("kalos_shop",false) or merchant.get("lumiose_balls",false):
+		goods=preload("res://core/kalos_markets.gd").balls() if merchant.get("lumiose_balls",false) else KalosTrainers.goods(self).duplicate(true)
 		var sale:=KalosOPower.factor(self,"bargain")
 		for entry in goods:entry.price=maxi(1,int(entry.price*sale))
 	elif merchant.has("unova_shop"):
@@ -2062,7 +2163,28 @@ func _open_shop(merchant: Dictionary={}) -> void:
 	if goods.is_empty():
 		_dialog(["抱歉，今天没什么好卖的。"], "店员")
 		return
-	var ui = ShopUI.new()
+	var ui
+	if merchant.get("stallholder",false):
+		ui=preload("res://scenes/market_ui.gd").new()
+		ui.merchant=merchant
+		ui.quantity=_bag_count
+	elif world.map_data.region in ["galar","armor","crown"] and not merchant.has("counter_goods"):
+		ui=preload("res://scenes/galar_supply.gd").new()
+		ui.merchant=merchant
+		ui.title=merchant.get("counter_title","旅行补给")
+		ui.quantity=_bag_count
+		ui.sale=func(i:int,count:int)->bool:
+			if i<0 or i>=goods.size() or count<1 or count>99:return false
+			var offer:Dictionary=goods[i]
+			var total:=int(offer.price)*count
+			if offer.get("owned",false) or total<=0 or total>int(save_data.money):return false
+			save_data.money=int(save_data.money)-total
+			TravelStories.record(self,"SHOPPED")
+			_give_bag_item(offer.name,offer.category,offer.get("held",""),offer.get("berry",""),offer.get("tera",""),count)
+			_persist()
+			_refresh_hud()
+			return true
+	else:ui=ShopUI.new()
 	menu_layer.add_child(ui)
 	panel_open += 1
 	_set_hud_visible(false)
@@ -2072,6 +2194,11 @@ func _open_shop(merchant: Dictionary={}) -> void:
 				_set_hud_visible(true))
 	ui.connect("bought", func(item_name: String, price: int, category: String) -> void:
 			var money := int(save_data.get("money", 0))
+			if merchant.has("unova_shop"):
+				for offer in goods:
+					if str(offer.name)==item_name and offer.has("owned") and _bag_count(item_name)>0:
+						_show_toast("已经拥有这台学习器")
+						return
 			if money < price:
 				_show_toast("钱不够")
 				return
@@ -2088,6 +2215,34 @@ func _open_shop(merchant: Dictionary={}) -> void:
 
 ## 告示牌 / 道具球 / 树果树 / 土：按 A 之后的分流
 func _handle_object(o: Dictionary) -> void:
+	if o.has("match_card"):
+		var note:=preload("res://core/galar_schedule.gd").match_info(str(world.map_data.id),int(o.match_card),_flags())
+		_dialog([note],"赛场公告")
+		return
+	if o.has("venue_notice"):
+		var note:=preload("res://core/galar_schedule.gd").read(str(o.venue_notice),_flags())
+		_dialog([note],str(world.map_data.name))
+		return
+	if o.has("arena_record"):
+		var count:=0
+		for lane in range(1,5):
+			if _flags().get("g_pen_%d"%lane,false):count+=1
+		_dialog([str(o.text),"亮起的缎带　%d / 4"%count],"牧场记录")
+		return
+	if o.has("ionia_trace"):
+		_dialog([preload("res://core/galar_hotel_cafes.gd").evidence(str(o.ionia_trace),_flags())],"树果失踪案")
+		return
+	if o.has("galar_barista"):
+		preload("res://core/galar_hotel_cafes.gd").board(self,str(o.galar_barista))
+		return
+	if o.get("galar_shelf",false):
+		for seller in world.npcs:
+			if seller.get("shop",false) and seller.has("shelf"):
+				_open_shop(seller)
+				return
+	if o.get("pen_bell",false) and world.ranch_layer:
+		world.ranch_layer.summon(self,Vector2i(int(o.at[0]),int(o.at[1])))
+		return
 	if o.get("alola_reef",false):
 		preload("res://core/alola_map_access.gd").break_reef(self,o)
 		return
@@ -2104,8 +2259,14 @@ func _handle_object(o: Dictionary) -> void:
 		if preload("res://core/alola_machines.gd").take(self,str(o.alola_machine)):world.mark_taken(o)
 		return
 	if o.has("alola_pickup") and load("res://core/alola_routes.gd").pick(self,o):return
+	if o.has("kalos_bin"):
+		KalosField.search_bin(self,o)
+		return
+	if o.get("kalos_roller",false):
+		preload("res://core/kalos_conveyor.gd").reverse_belts(self)
+		return
 	if o.get("kind","")=="kalos_ice_switch" and preload("res://core/kalos_gyms.gd").ice_switch(self,o):return
-	if world.map_data.region in ["kalos","alola"] and o.get("kind","")=="pc":
+	if world.map_data.region in ["unova","kalos","alola","aether","ultra","galar","armor","crown","dream"] and o.get("kind","")=="pc":
 		_open_pc()
 		return
 	if world.map_data.region=="kalos" and (KalosSide.object_action(self,o) or KalosItems.take(self,o) or preload("res://core/kalos_hotel.gd").station(self,o)):return
@@ -2141,9 +2302,117 @@ func _handle_object(o: Dictionary) -> void:
 		"wall_map":
 			_open_world_atlas(false)
 		"sign":
+			if o.has("gallery_id"):
+				_dialog([preload("res://core/kalos_gallery.gd").plaque(_flags(),o)],"密阿雷美术馆")
+				return
+			if o.has("unova_record"):
+				_dialog(preload("res://core/unova_league.gd").archive(save_data,o.unova_record),"合众联盟　名人堂")
+				return
+			if o.get("league_record",false):
+				_dialog(johto_league.record_lines(save_data,world.map_data.region),"名人堂")
+				return
+			if o.get("stow_tablet",false) and _flags().get("g_mural",false):
+				_dialog(["落石后面是当年并肩战斗的英雄。两座石像脚下还各有一头石兽，一头衔剑，一头守着盾。","新立的木牌上写着「先从崖壁旁的小路绕行，别踩上碎石。」"],"溯传镇遗迹")
+				return
+			if o.get("ruin_record",false) and _flags().has("dlc_last_giant"):
+				var choice:="电纹" if int(_flags().dlc_last_giant)==894 else "龙首"
+				_dialog(["地板上亮着七盏石灯。"+choice+"的纹样已经留在这里了。"],"抉择遗迹")
+				return
+			if o.get("camp_shelter",false):
+				if world.map_data.region=="alola":
+					var desert:bool=world.map_data.id.begins_with("alola_haina")
+					_pick("让伙伴到帐篷里歇一会儿吗？",["休息","离开"],func(i):
+						if i!=0:return
+						_heal_party()
+						var rest:="在帐篷里喝过水，大家又有力气穿过沙漠了！" if desert else "凉爽的海风吹进帐篷，大家都恢复精神了！"
+						_dialog([rest],o.get("text","救护站")))
+				elif _bag_count("露营组合")>0:_use_bag_item("露营组合")
+				else:_dialog(["帐篷旁留着一块平地。带上露营组合就能在这里和伙伴一起煮咖喱。"],"露营地")
+				return
+			if o.get("styling",false):
+				preload("res://core/galar_fashion.gd").salon(self)
+				return
+			if o.has("expedition"):
+				_dialog(GalarExpansion.desk(_flags(),o.expedition),"冻凝村")
+				return
+			if o.has("steam_valve"):
+				preload("res://core/galar_steam.gd").inspect(self,int(o.steam_valve))
+				return
+			if o.get("galar_clock",false):
+				var now:=Time.get_time_dict_from_system()
+				_dialog(["主钟指向 %02d 点 %02d 分。旁边一排怀表的秒针同时跳动。"%[now.hour,now.minute]],"钟表匠的家")
+				return
+			if o.get("station_board",false):GalarRail.board(self);return
+			if o.get("monorail_gate",false):GalarRail.monorail(self);return
+			if o.get("galar_lab_case",false):
+				var report:String=o.text
+				if _flags().get("g_lab_theft",false):report="玻璃柜被打开过。索妮亚把散落在桌边的碎屑一粒粒收进了样品袋。"
+				elif _flags().get("g_lab_alarm",false):report="柜门上多了一张便条。外出调查前，记得检查许愿星的数量。"
+				_dialog([report],"研究所")
+				return
+			if o.get("galar_closet",false):
+				preload("res://core/galar_fashion.gd").fitting(self)
+				return
+			if o.has("relay"):
+				preload("res://core/atlas_relay.gd").inspect(self,o)
+				return
+			if o.has("light_survey"):
+				AlolaField.observe(self,o)
+				return
+			if o.get("island_clock",false):
+				_dialog([preload("res://core/island_clock.gd").read(_flags())+"北边是喷泉广场，往西穿过集市可到码头。"],"慷待市街钟")
+				return
+			if o.get("island_camera",false):
+				if str(_flags().get("a_version","")).begins_with("ultra"):
+					load("res://core/alola_clubs.gd").office(self,"photo")
+				else:
+					preload("res://scenes/field_glass.gd").new().inspect(self,o.seascapes)
+				return
+			if o.get("king_plinth",false):
+				if _flags().get("dlc_king",false):
+					_dialog(["木雕王冠稳稳嵌在鞍座上。积雪下露出一行小字。","献给让这片冻土有了收成的丰饶之王。"],"冻凝村的雕像")
+					return
+				if _flags().get("dlc_crown",false) and _story_fire("talk",{"actor":"dlc_king","map":world.map_data.id}):return
+			if o.get("wheel_stop",false):
+				var offer:="摩天轮　要看看运河两岸吗？" if world.map_data.id=="galar_wyndon" else "摩天轮　想去树梢上看风景吗？"
+				_pick(offer,["乘坐一圈","先不坐"],func(i:int):
+					if i==0:preload("res://core/unova_funfair.gd").board(self))
+				return
+			if o.has("lookout"):
+				preload("res://scenes/field_glass.gd").new().inspect(self,o.lookout)
+				return
+			if o.get("paddock_bell",false):
+				preload("res://core/kalos_paddock.gd").ring(self,int(o.at[0]))
+				return
+			if o.has("studio_print"):
+				_studio_picture(int(o.studio_print))
+				return
+			if o.get("bridge_seat",false):
+				_pick(str(o.get("seat_prompt","在观景台的长椅上坐一会儿吗？")),["和伙伴休息","继续赶路"],func(i:int):
+					if i!=0:return
+					if _has_party():
+						_heal_party()
+						_persist()
+					_dialog([String(o.text)]+(["伙伴们都恢复精神了。"] if _has_party() else []),str(world.map_data.name)))
+				return
 			if world.map_data.region == "sinnoh" and SinnohLibrary.shelf(self,o): return
 			var t := String(o.get("text", ""))
-			if world.map_data.id=="galar_wyndon" and o.get("at",[])==[14,5] and _flags().get("g_champion",false):t="伽勒尔对战塔入口"
+			if o.get("scale_beacon",false) and _flags().get("ks_heart_scale_2",false):
+				t="往东北看，红旗下就是望远镜。沿正东的海面能回到沙滩。"
+			if world.map_data.id=="sinnoh_amity_square" and o.has("walk_meter"):
+				_dialog([t,preload("res://core/sinnoh_amity.gd").waystone(_flags())],"脚印石")
+				return
+			if world.map_data.id=="sinnoh_trophy_garden" and o.has("estate_record"):t=SinnohSide.Dailies.garden_page(save_data,o)
+			if o.get("audience",false):
+				load("res://core/alola_side_hauoli.gd").audience(self)
+				return
+			if o.get("city_phone",false):
+				if _flags().get("g_staff_3",false):
+					var terminus:="对战塔" if _flags().get("g_champion",false) else "洛兹大厦"
+					t="宫门市交通问询台。向东过桥，进入车站。打开背包，使用单轨列车钥匙，就能直达%s。"%terminus
+				elif _flags().get("g_staff_2",false):
+					t="话筒还没挂好。电话亭边那位戴墨镜的职员正要溜走。"
+			if o.get("tower_directory",false) and _flags().get("g_champion",false):t="伽勒尔对战塔入口"
 			_dialog([t] if t != "" else ["（字迹被磨掉了）"], "")
 		"item", "hidden":
 			var nm := String(o.get("name", "道具"))
@@ -2160,6 +2429,7 @@ func _handle_object(o: Dictionary) -> void:
 		"cut":
 			_use_field_move(o, "CUT", "居合斩", "树被砍倒了！")
 		"rock":
+			if preload("res://core/kalos_rides.gd").smash(self,o):return
 			_use_field_move(o, "ROCK_SMASH", "碎岩", "岩石碎开了！")
 		"boulder":
 			_push_boulder(o)
@@ -2263,6 +2533,7 @@ func _record_hatch() -> void:
 	TravelStories.record(self,"HATCHED_EGGS")
 
 func _tick_egg() -> void:
+	if save_data.has("regional_nurseries"):preload("res://core/regional_nursery.gd").step(self)
 	SinnohSide.tick_eggs(self)
 	preload("res://core/johto_items.gd").tick_egg(self)
 	var egg: Dictionary = save_data.get("egg", {})
@@ -2306,11 +2577,18 @@ func _use_field_move(o: Dictionary, key: String, cname: String, msg: String) -> 
 	if key in ["CUT","ROCK_SMASH"]:TravelStories.record(self,"USED_"+key)
 	_persist()
 	if key=="ROCK_SMASH" and preload("res://core/crystal_wild_events.gd").rock(self):return
+	if key=="ROCK_SMASH" and world.map_data.region=="kalos" and _has_party() and rng.randf()<0.4:
+		var wild: Dictionary=EncounterScript.roll(KalosField.habitat(world.map_data,_flags(),"rock_smash"),rng)
+		if not wild.is_empty():
+			_dialog([msg,"岩石下跳出了一只宝可梦！"])
+			_start_wild_battle(int(wild.species),int(wild.level),str(wild.get("form","")))
+			return
 	_dialog([msg], "")
 
 
 ## 地形类秘传招式统一入口：潜水、漩涡、攀岩
 func _try_terrain_move() -> bool:
+	if world.map_data.has("unova_shaft"):return false
 	if world.map_data.has("emerald_original"): return preload("res://core/hoenn_items.gd").dive(self)
 	var face: Vector2i = world.player_pos + {
 		"up": Vector2i(0, -1), "down": Vector2i(0, 1),
@@ -2408,7 +2686,7 @@ func _push_boulder(o: Dictionary) -> void:
 			_dialog(["石头压住了开关。", "咔哒一声，深处传来机关响动。"], "")
 		else:
 			_dialog(["石头被推动了。"], "")
-	else:
+	elif not preload("res://core/field_stones.gd").offer(self):
 		_dialog(["石头纹丝不动。", "（后面被挡住了）"], "")
 
 
@@ -2516,7 +2794,7 @@ func _fish(rod: String = "") -> void:
 	if rod.is_empty():
 		var owned := []
 		for name_text in RODS + ["钓竿","垂钓竿"]:
-			if _bag_count(name_text) > 0:
+			if _bag_count(name_text) > 0 or (world.map_data.has("platinum_native") and name_text in RODS and _bag_count("神奥"+name_text)>0):
 				owned.append(name_text)
 		if owned.is_empty(): return
 		if owned.size() > 1:
@@ -2558,6 +2836,8 @@ func _fish(rod: String = "") -> void:
 	if pick.is_empty():
 		_show_toast("这里没有鱼上钩。")
 		return
+	if world.map_data.has("platinum_native"):
+		pick.species=preload("res://core/platinum_lake.gd").species(self,world.player_pos+world._dir_vec(),int(pick.species))
 	snd.play_sfx("water")
 	_dialog(["……","钓到了什么东西！"],"")
 	_start_wild_battle(int(pick.species),int(pick.level),str(pick.get("form","")))
@@ -2759,6 +3039,18 @@ func _receive_field_machine(npc: Dictionary) -> void:
 	_dialog([reward.say,"获得了%s（%s）。" % [item,Data.move_of(int(Data.tm_map[item])).name]],npc.name)
 
 func _talk_to_npc(npc: Dictionary) -> void:
+	if world.map_data.get("region","")=="alola" and npc.has("island_bus"):
+		AlolaField.shuttle(self,npc.island_bus)
+		return
+	if world.map_data.get("region","")=="alola" and npc.has("mountain_lift"):
+		AlolaField.ropeway(self,npc.mountain_lift)
+		return
+	if npc.get("galar_move_advisor",false):
+		preload("res://core/galar_moves.gd").advisor(self)
+		return
+	if npc.get("regional_nursery",false):
+		preload("res://core/regional_nursery.gd").open(self)
+		return
 	if world.map_data.get("region","")=="kalos" and preload("res://core/kalos_gyms.gd").locked_leader(self,npc):return
 	if preload("res://core/frlg_sidequests.gd").interact(self,npc):return
 	if world.map_data.has("emerald_original") and preload("res://core/hoenn_field.gd").trick_master(self,npc):return
@@ -2773,14 +3065,22 @@ func _talk_to_npc(npc: Dictionary) -> void:
 		if venue_role.begins_with("venue_tower_"):preload("res://core/galar_tower.gd").talk(self,venue_role)
 		else:preload("res://core/galar_hotel_cafes.gd").talk(self,venue_role)
 		return
+	if rid=="galar" and npc.has("galar_wool"):
+		preload("res://core/galar_weaving.gd").talk(self,npc)
+		return
+	if rid=="galar" and npc.get("rail_tickets",false):GalarRail.tickets(self);return
 	if rid=="galar" and GalarGym.talk(self,npc):return
 	if rid=="alola" and npc.has("alola_trainer") and _flags().get(npc.alola_trainer,false):
 		_dialog(npc.post,npc.name)
+		return
+	if rid=="alola" and npc.get("lap_keeper",false):
+		IslandLap.talk(self,npc)
 		return
 	if rid=="alola" and preload("res://core/alola_machines.gd").talk(self,npc):return
 	if rid=="alola" and npc.get("alola_shop",false) and KalosItems.counter(self,npc):return
 	if rid=="alola" and AlolaSide.talk(self,npc):return
 	if rid=="kalos" and (KalosOPower.talk(self,npc) or preload("res://core/kalos_lumiose.gd").talk(self,npc) or KalosItems.counter(self,npc) or KalosSide.talk(self,npc) or KalosTrainers.talk(self,npc)):return
+	if rid=="unova" and preload("res://core/unova_tunnel.gd").service(self,npc):return
 	if rid=="unova" and (UnovaSide.talk(self,npc) or UnovaTrainers.talk(self,npc)):return
 	if rid=="sinnoh":
 		if SinnohLibrary.talk(self,npc): return
@@ -3316,7 +3616,9 @@ func _start_battle(npc: Dictionary, on_done := Callable()) -> void:
 		elif not first_partner.is_empty():
 			_writeback_mon(first_partner,ui.player_team[0])
 		elif not cfg.has("crystal_party") and not cfg.get("kalos_trial",false): _writeback_team(ui.player_team)
-		if result=="a": SinnohSide.heal_companions(self)
+		if result=="a":
+			SinnohSide.heal_companions(self)
+			UnovaHike.help_after_battle(self)
 		if result=="a" and not cfg.get("tower",false):preload("res://core/hoenn_match_call.gd").after_battle(self,false)
 		snd.play_sfx("confirm")
 		snd.stop_music()
@@ -3452,7 +3754,9 @@ func _start_wild_battle(species_id: int, level: int, form_key: String = "", on_d
 			roamer.status=roaming.get("status","")
 			roamer.pp=roaming.pp.duplicate()
 		if borrowed==0: _writeback_team(ui.player_team)
-		if borrowed==0 and result!="b": SinnohSide.heal_companions(self)
+		if borrowed==0 and result!="b":
+			SinnohSide.heal_companions(self)
+			UnovaHike.help_after_battle(self)
 		if borrowed==0:
 			preload("res://core/hoenn_match_call.gd").after_battle(self,true)
 			preload("res://core/hoenn_daily.gd").wild_news(self)
@@ -3546,7 +3850,7 @@ func _award_exp(enemies: Array, prize: int = 0, badge: String = "", only: Dictio
 			notes.append("%s 升到 Lv%d" % [String(mon.get("name", "?")), int(mon["level"])])
 			# 升级后学这一级段的新招式
 			_learn_new_moves(mon, before, int(mon["level"]))
-			var evo: Dictionary = AlolaField.evolution(self,mon) if world.map_data.region=="alola" else KalosForms.evolution(self,mon) if world.map_data.region=="kalos" else Unova.evolution(mon) if world.map_data.region=="unova" else GrowthScript.evolution_of(mon)
+			var evo: Dictionary = AlolaField.evolution(self,mon) if world.map_data.region=="alola" else KalosForms.evolution(self,mon) if world.map_data.region=="kalos" else Unova.evolution(mon,world.map_data) if world.map_data.region=="unova" else GrowthScript.evolution_of(mon)
 			if not evo.is_empty():
 				var old_name := String(mon.get("name", "?"))
 				if PartyScript.evolve(mon, int(evo.get("to", 0)), String(evo.get("form", ""))):
@@ -3646,11 +3950,25 @@ func _set_hud_visible(on: bool) -> void:
 	if touch_layer:
 		touch_layer.visible = field_visible
 
+func _size_field_toast() -> void:
+	var font:=toast.get_theme_font("font")
+	var bounds:=font.get_multiline_string_size(toast.text,HORIZONTAL_ALIGNMENT_LEFT,-1,14)
+	var width:=clampf(ceilf(bounds.x)+22,44,BASE_W-24)
+	# An old wrapped size must not survive a rapid switch from a short hint.
+	toast.autowrap_mode=TextServer.AUTOWRAP_ARBITRARY if bounds.x+22>width else TextServer.AUTOWRAP_OFF
+	toast.size=Vector2(width,24)
+	toast.size.y=maxf(24,toast.get_minimum_size().y)
+	toast.position=Vector2(floorf((BASE_W-width)/2),40)
+
 func _show_toast(text: String) -> void:
+	_toast_serial+=1
+	var ticket:=_toast_serial
 	toast.text = text
+	_size_field_toast()
+	hint_label.hide()
 	toast.visible = true
 	await get_tree().create_timer(2.2).timeout
-	if is_instance_valid(toast):
+	if is_instance_valid(toast) and ticket==_toast_serial:
 		toast.visible = false
 
 func _process(delta: float) -> void:
@@ -3661,6 +3979,10 @@ func _process(delta: float) -> void:
 	ui_timer -= delta
 	if ui_timer <= 0.0:
 		ui_timer = 0.25
+		if panel_open==0 and not world.walking and world.map_data.has("platinum_shift"):
+			SinnohField.refresh_shift(self)
+		if panel_open==0 and not world.walking and world.map_data.has("kalos_native"):
+			KalosSide.refresh_glints(self)
 		_refresh_hud()
 	# 先推进走路时间，再读输入：同一帧走完就能立刻迈下一步，不会每格顿一下
 	# 按住 B 跑步：和原版一致，8 帧一格（正好两倍速）
@@ -4228,6 +4550,7 @@ func _test_item_use() -> bool:
 		print("item dbg: 伤药数量没扣 %d->%d" % [n_before, n_after])
 		ok = false
 	party[0]["pp"] = [1, 1]
+	_give_item("PP 单项", 1, "heal")
 	_apply_heal("PP 单项", 0, {"pp": 10})
 	if int((party[0]["pp"] as Array)[0]) <= 1:
 		print("item dbg: PP 药没回 PP")
@@ -4626,6 +4949,7 @@ func _test_map_graph() -> bool:
 	var ok:=true
 	for era in ["bw","b2"]:ok=UnovaDoorAudit.graph(Data,era) and ok
 	var open_flags:=OPEN_FIELD_FLAGS.duplicate(true)
+	var sinnoh_flags:=preload("res://core/platinum_door_audit.gd").completed_field()
 	var start_flags:={}
 	for room in rooms:
 		var m: Dictionary=room.m
@@ -4639,7 +4963,7 @@ func _test_map_graph() -> bool:
 			print("graph dbg: 出生点被挡 ",key," ",spawn)
 			ok=false
 		var initial:=preload("res://core/frlg_actors.gd").roster(m,start_flags)
-		var later:=preload("res://core/frlg_actors.gd").roster(m,open_flags)
+		var later:=preload("res://core/frlg_actors.gd").roster(m,sinnoh_flags if m.has("platinum_native") else open_flags)
 		var permanent:={}
 		for actor in initial:
 			if later.any(func(n): return n.at==actor.at):
@@ -8423,6 +8747,7 @@ func _restore_from_save() -> void:
 	for mon in save_data.get("party",[]):
 		PartyScript.restore_trim(mon)
 	load("res://core/unova_side_activities.gd").restore_dressing_room(save_data)
+	load("res://core/unova_side_activities.gd").sync_avenue(save_data)
 	Data.set_unova_era(UnovaField.era(save_data.get("flags",{})))
 	preload("res://core/johto_apricorns.gd").sync(save_data)
 	preload("res://core/frlg_actors.gd").migrate_progress(save_data)
@@ -8468,6 +8793,11 @@ func _restore_from_save() -> void:
 	var region := String(save_data.get("region", start_region))
 	var map_id := String(save_data.get("map", start_map))
 	var saved_pos: Array = save_data.get("pos", [])
+	if region=="crown" and map_id.begins_with(Adventure.PREFIX) and not Adventure.gate(map_id,_flags()).is_empty():
+		var safe:=Adventure.landing(_flags().get("dlc_field_adventure",{}))
+		map_id=safe.get("map",Adventure.CAMP)
+		saved_pos=safe.get("at",[14,5])
+		if safe.is_empty():_flags().erase("dlc_field_adventure")
 	if region in ["kalos","unova","alola","galar"] and not save_data.chapters.has(region):
 		map_id=Journey.HOMES[region].map
 		saved_pos=Journey.HOMES[region].at.duplicate()
@@ -8480,6 +8810,20 @@ func _restore_from_save() -> void:
 		saved_pos=merged_target.at
 		save_data.johto_field_revision=1
 	var map: Dictionary = Data.load_map(region, map_id)
+	if region=="alola" and int(save_data.get("street_plan_revision",0))<1:
+		var landing := Alola.old_road_landing(map_id,_flags())
+		if landing != map_id:
+			map_id=landing
+			map=Data.load_map(region,map_id)
+			saved_pos=map.spawn.duplicate()
+			has_saved_spot=true
+			save_data.surfing=false
+	if map.has("street_harbour") and int(save_data.get("street_plan_revision",0)) < int(map.street_plan) and not _flags().get("g_water_bike",false):
+		# The old offshore chart has no shore reachable on foot after the redraw.
+		map_id = map.street_harbour
+		map = Data.load_map(region,map_id)
+		saved_pos = map.spawn.duplicate()
+		has_saved_spot = true
 	if map.is_empty():
 		print("[start] 存档地图 %s/%s 不存在，回出生地" % [region, map_id])
 		region = start_region
@@ -8497,7 +8841,7 @@ func _restore_from_save() -> void:
 	save_data["map"] = map_id
 	world.taken = _flags()
 	world.facing = str(save_data.get("facing", "down"))
-	world.load_map(map)
+	world.load_map(UnovaSide.visit_view(map,save_data))
 	UnovaSpots.restore(self)
 
 	var spot := start_at
@@ -8506,6 +8850,12 @@ func _restore_from_save() -> void:
 		var old_spawn: Array = map.get("platinum_previous_spawn", map.get("unova_previous_spawn", []))
 		if old_spawn.size() == 2 and spot == Vector2i(int(old_spawn[0]), int(old_spawn[1])):
 			spot = Vector2i(int(map.spawn[0]), int(map.spawn[1]))
+		# Resolve crossings from the saved floor, before checking the
+		# trainer roster or deciding to relocate a returning player.
+		# The loaded map's spawn may be on the deck over this point.
+		world.last_elevation=int(save_data.get("field_elevation",0))
+		if not world.overpass.is_empty() and Rect2i(Vector2i.ZERO,world.tile_size).has_point(spot):
+			world.player_pos=spot
 		# The former Abyssal Ruins importer snapped all four entrances to isolated
 		# dry tiles. Relocate only a character stranded on one of those cells.
 		if int(map.get("unova_zone_id", -1)) == 245:
@@ -8521,13 +8871,23 @@ func _restore_from_save() -> void:
 			spot = preload("res://core/hoenn_field.gd").saved_position(world,spot,save_data.get("surfing",false))
 		if map.has("hgss") and not save_data.has("johto_field_revision"):
 			spot = preload("res://core/hgss_field.gd").saved_position(world,spot,save_data.get("surfing",false))
+		# Legacy staff exits could remember a return behind the locked Safari counter.
+		if map_id=="hgss_safari_zone_entrance_interior" and spot.y<6 and spot.x in [5,19]:
+			spot.y=6
 		if map.has("kalos_opening_revision") and not save_data.has("kalos_opening_revision"):
 			spot = preload("res://core/kalos_geometry.gd").opening_position(world,spot)
 		var redrawn: bool = (map.has("switch_field_revision") or map.has("island_field_revision")
 				or map.has("kalos_furniture_feet") or map_id == "kalos_pass_paldea_n3"
 				or (region == "frontier" and map_id in ["harbor", "tower_lobby"]))
-		if redrawn and not save_data.has("regional_redraw_revision"):
-			spot = world.restored_field_position(spot, bool(save_data.get("surfing", false)))
+		if map.has("unova_runoff"):
+			spot=preload("res://core/unova_seasons.gd").dry_footing(world.map_data,spot,bool(save_data.get("surfing",false)))
+		if map.has("unova_drifts"):
+			spot=preload("res://core/unova_seasons.gd").thaw(world.map_data,spot)
+		var revision := int(save_data.get("street_plan_revision", 0))
+		var migrated: Vector2i = world.resume_footing(spot, bool(save_data.get("surfing", false)), revision)
+		if migrated == spot and revision >= int(map.get("street_plan", 0)) and redrawn and not save_data.has("regional_redraw_revision"):
+			migrated = world.restored_field_position(spot, bool(save_data.get("surfing", false)))
+		spot = migrated
 		# Before 4.51 the interior and connecting exterior of Saffron City overlapped.
 		if map_id == "kanto_main" and not save_data.has("field_revision") and Rect2i(264,120,66,55).has_point(spot):
 			var city_spot := spot + Vector2i(48,30)
@@ -8537,12 +8897,33 @@ func _restore_from_save() -> void:
 			var road_save: bool = saved_area in ["ROUTE6","ROUTE8","6 号道路","8 号道路"] and not world.is_blocked(spot)
 			if not road_save and (not world.is_blocked(city_spot) or world.warp_at(city_spot).get("trigger", "") == "door"):
 				spot = city_spot
-		world.last_elevation = int(save_data.get("field_elevation", 0))
+		if map.has("unova_native") or map.has("platinum_native"):preload("res://core/field_stones.gd").restore(world,save_data,spot)
+		if map.has("platinum_native") and world._blocked_by_object(spot):
+			# Legacy saves could put the hero on a reset boulder. Step
+			# back toward the pushing side, never onto a door or a drop.
+			var side:Vector2i=world._dir_vec()
+			var safe:=false
+			for d in [-side,Vector2i.UP,Vector2i.LEFT,Vector2i.RIGHT,Vector2i.DOWN]:
+				var q:Vector2i=spot+d
+				if not world.warp_at(q).is_empty() or world.is_water(q) or world.is_ice(q):continue
+				if world.can_enter(q,d,true):
+					spot=q
+					safe=true
+					break
+			if not safe:spot=Vector2i(int(map.spawn[0]),int(map.spawn[1]))
 	# 存档点要是被挡住（换版本后地块变了），退到这张图自己的出生点
 	world.surfing = has_saved_spot and world.is_water(spot) and bool(save_data.get("surfing", true))
 	world.diving = world.surfing and bool(save_data.get("diving", world.is_deep(spot)))
+	if map.has("unova_native"):
+		world.diving=map.has("unova_shaft") and world.is_water(spot)
+		if world.diving:world.surfing=true
 	if map.has("emerald_original"): world.diving=preload("res://core/hoenn_items.gd").underwater(map)
 	world.bike = bool(save_data.get("bike", false))
+	if map.has("platinum_cycling") and _flags().get("platinum_cycling_deck",false):world.bike=true
+	if map.get("source_id","")==preload("res://core/sinnoh_amity.gd").PARK:
+		world.bike=false
+		spot=preload("res://core/sinnoh_amity.gd").return_to_bank(world,spot,_flags().get("s_square_walker",{}))
+	if map.region=="kalos":world.bike=world.bike and not world.surfing and KalosWheels.allowed(map,_flags())
 	# Old builds saved on top of animated exterior doors. Restore at that door's doorstep.
 	if has_saved_spot and world.warp_at(spot).get("trigger", "") == "door":
 		var doorstep := spot + Vector2i.DOWN
@@ -8558,6 +8939,11 @@ func _restore_from_save() -> void:
 	if (world.is_blocked(spot) or world.is_water(spot)) and not on_water:
 		spot = start_at
 	world.warp_to(spot)
+	if map.get("frozen_floor",false) and has_saved_spot and world.is_ice(spot):
+		world.last_dir=world.WARP_DIR.get(save_data.get("ice_heading",""),Vector2i.ZERO)
+	if map.has("spin_tiles") and has_saved_spot:
+		var saved_spin:Vector2i=world.WARP_DIR.get(save_data.get("s_spin",""),Vector2i.ZERO)
+		world.spin_vector=world.spin_on(spot,saved_spin)
 	_apply_defeated()
 	grass_streak = 0
 	_refresh_scene()
@@ -8613,9 +8999,16 @@ func _persist() -> bool:
 	save_data["pos"] = [world.player_pos.x, world.player_pos.y]
 	save_data["field_revision"] = 1
 	save_data["regional_redraw_revision"] = 1
+	save_data["street_plan_revision"] = 1
 	if world.map_data.has("kalos_opening_revision"): save_data["kalos_opening_revision"] = 1
 	if world.map_data.has("hgss"): save_data["johto_field_revision"] = 1
 	if world.map_data.has("emerald_original"): save_data["hoenn_field_revision"] = 1
+	preload("res://core/field_stones.gd").record(world,save_data)
+	if world.map_data.get("frozen_floor",false) and world.is_ice(world.player_pos) and world.last_dir!=Vector2i.ZERO:
+		save_data.ice_heading=world.WARP_DIR.find_key(world.last_dir)
+	else:save_data.erase("ice_heading")
+	if world.spin_vector!=Vector2i.ZERO:save_data.s_spin=world.WARP_DIR.find_key(world.spin_vector)
+	else:save_data.erase("s_spin")
 	save_data["field_elevation"] = world.last_elevation
 	save_data["facing"] = world.facing
 	save_data["surfing"] = world.surfing
@@ -8653,6 +9046,7 @@ func _handle_field_touch(event: InputEventScreenTouch) -> bool:
 		if key == "": return false
 		_field_fingers[event.index] = key
 		if key == "run":
+			world.seat.stand(world)
 			run_held = true
 		else:
 			held_dir = key
@@ -8688,6 +9082,9 @@ func _drag_field_pad(event: InputEventScreenDrag) -> bool:
 	return true
 
 func _input(event: InputEvent) -> void:
+	if _title_busy:
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventScreenDrag and _drag_field_pad(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -8722,6 +9119,7 @@ func _toggle_start_menu() -> void:
 		return
 	held_dir = ""
 	run_held = false
+	world.seat.stand(world)
 	if world.walking:
 		_start_after_step = true
 		return
@@ -8946,6 +9344,7 @@ func _floor_ok(p: Vector2i, w: int, h: int, taken: Dictionary) -> bool:
 	return not world.blocked_by_terrain(up)
 
 func _in_pokemon_center() -> bool:
+	if world.map_data.get("region","")=="galar":return "_center_" in world.map_data.id
 	if world.map_data.get("kalos_center",false) or world.map_data.get("alola_center",false):return true
 	if world.map_data.get("region","")=="unova":return world.npcs.any(func(n):return n.get("heal",false) and n.get("name","")=="护士")
 	var map_id := String(world.map_data.get("id", "")).replace("_", "")
@@ -8953,6 +9352,10 @@ func _in_pokemon_center() -> bool:
 
 ## 融合工坊：只对宝可梦中心开放
 func _open_fusion() -> void:
+	if world.map_data.region=="galar":
+		if not GalarExpansion.use(self,"牵绊缰绳"):
+			_dialog(["前往王冠雪原，在冻凝村编好牵绊缰绳后，就可以为蕾冠王与爱马合体或分离。"],"融合工坊")
+		return
 	if world.map_data.region=="alola":
 		var tools:Array=["奈克洛索尔合体器","奈克洛露奈合体器"].filter(func(n):return _bag_count(n)>0)
 		if tools.is_empty():_dialog(["要让奈克洛兹玛和伙伴合体，先得拿到阿克罗玛的合体器。"])
@@ -9042,7 +9445,8 @@ func _change_held(slot: int, held_key: String, item_name: String, ui) -> void:
 		ui.call("_open_detail", sl)
 
 ## 往背包里加一个道具，已有就叠数量
-func _give_bag_item(item_name: String, category: String, key: String = "", berry_key: String = "", tera_key: String = "") -> void:
+func _give_bag_item(item_name: String, category: String, key: String = "", berry_key: String = "", tera_key: String = "", count: int = 1) -> void:
+	category = Data.bag_category(category)
 	var evo_key := Data.evo_item_key(item_name)
 	if not evo_key.is_empty():
 		item_name = Data.evo_item_name(evo_key)
@@ -9050,9 +9454,9 @@ func _give_bag_item(item_name: String, category: String, key: String = "", berry
 	for it in bag_items:
 		if it is Dictionary and String((it as Dictionary).get("name", "")) == item_name:
 			if item_name.begins_with("秘传学习器") and int(it.get("count",0))>0: return
-			it["count"] = int(it.get("count", 0)) + 1
+			it["count"] = int(it.get("count", 0)) + count
 			return
-	var entry := {"id": 0, "name": item_name, "category": category, "count": 1}
+	var entry := {"id": 0, "name": item_name, "category": category, "count": count}
 	if key != "":
 		entry["held"] = key
 	if berry_key != "":
@@ -9260,7 +9664,7 @@ func _open_world_atlas(travel: bool, from_bag: BagUI = null) -> void:
 				_close_start_menu()
 			_do_warp(hub.merged({"regional_travel":true}))
 			_persist())
-	atlas.setup(Data.travel_regions(), world.map_data, travel, world.player_pos, world.area_name())
+	atlas.setup(Data.travel_regions(), world.map_data, travel, world.player_pos, world.area_name(), _flags())
 
 func _open_bag() -> void:
 	var ui := BagUI.new()
@@ -9276,7 +9680,16 @@ func _open_bag() -> void:
 		_set_hud_visible(true))
 
 ## 通用选项面板：手机上点一条就行，比"按 A 循环"可靠
-func _pick(title: String, options: Array, cb: Callable, on_cancel := Callable(), starter_species:Array=[]) -> void:
+func _studio_picture(number:int) -> void:
+	var works:Array=world.map_data.get("studio_prints",[])
+	if number<0 or number>=works.size():return
+	var next:=(number+1)%works.size()
+	var title:="飞云画室　《%s》　%d / %d" % [works[number][0],number+1,works.size()]
+	_pick(title,["下一幅　《%s》" % works[next][0]],func(_i:int):_studio_picture(next),
+		Callable(),[],load(works[number][1]))
+
+func _pick(title: String, options: Array, cb: Callable, on_cancel := Callable(),
+		starter_species:Array=[], illustration:Texture2D=null, dance:=-1, looks:=[]) -> void:
 	var ui := Control.new()
 	ui.set_anchors_preset(Control.PRESET_FULL_RECT)
 	menu_layer.add_child(ui)
@@ -9311,6 +9724,16 @@ func _pick(title: String, options: Array, cb: Callable, on_cancel := Callable(),
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("separation", 6)
 	sc.add_child(box)
+	if illustration:
+		var poster:=TextureRect.new()
+		poster.name="StudioPrint"
+		poster.texture=illustration
+		poster.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		poster.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		poster.custom_minimum_size.y=clampf(vp.y-160,46,156)
+		poster.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		poster.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		box.add_child(poster)
 
 	var close := func() -> void:
 		ui.hide()
@@ -9324,9 +9747,13 @@ func _pick(title: String, options: Array, cb: Callable, on_cancel := Callable(),
 		snd.play_sfx("select")
 		close.call()
 		cb.call(idx)
-	if not starter_species.is_empty():
+	if dance>=0:
+		sc.hide()
+		preload("res://scenes/wela_ring.gd").layout(ui,head,vp,dance,options,choose,
+			str(_flags().get("a_version","sun")).begins_with("ultra"))
+	elif not starter_species.is_empty():
 		preload("res://scenes/alola_starter_cards.gd").layout(self,ui,head,sc,box,options,starter_species,choose)
-	for i in (options.size() if starter_species.is_empty() else 0):
+	for i in (options.size() if starter_species.is_empty() and dance<0 else 0):
 		var b := Button.new()
 		b.text = String(options[i])
 		b.custom_minimum_size = Vector2(0, 38)
@@ -9344,6 +9771,7 @@ func _pick(title: String, options: Array, cb: Callable, on_cancel := Callable(),
 		b.add_theme_stylebox_override("hover", sb)
 		b.add_theme_stylebox_override("pressed", sb)
 		b.add_theme_color_override("font_color", Color(0.95, 0.96, 0.93))
+		if i<looks.size():preload("res://core/galar_fashion.gd").card(b,sb,looks[i])
 		b.pressed.connect(choose.bind(i))
 		box.add_child(b)
 
@@ -9363,6 +9791,13 @@ func _pick(title: String, options: Array, cb: Callable, on_cancel := Callable(),
 
 ## 背包里点中一件东西：能用的都真的用掉，不能用的说清为什么
 func _use_bag_item(nm: String) -> void:
+	if nm==preload("res://core/regional_nursery.gd").EGG and _bag_count(nm)>0:
+		preload("res://core/regional_nursery.gd").describe(self)
+		return
+	if nm==KalosWheels.ITEM and _bag_count(nm)>0:
+		if world.map_data.region=="kalos":_toggle_bike()
+		else:_show_toast("遥香单车只能在卡洛斯的户外骑行。")
+		return
 	if nm=="阿罗拉相册" and _bag_count(nm)>0:
 		load("res://core/alola_clubs.gd").album(self);return
 	if world.map_data.region=="alola" and nm=="学习装置" and _flags().get("a_exp_share",false):
@@ -9378,7 +9813,7 @@ func _use_bag_item(nm: String) -> void:
 	if _bag_count(nm)>0 and preload("res://core/sinnoh_contests.gd").use_item(self,nm): return
 	if GalarExpansion.use(self,nm):return
 	if GalarGym.use_item(self,nm):return
-	if (world.map_data.region=="galar" or (nm=="洛托姆自行车" and world.map_data.region in ["armor","crown"]) or preload("res://core/galar_hotel_cafes.gd").SWEETS.has(nm) or nm.begins_with("经验糖果") or nm in [preload("res://core/galar_hotel_cafes.gd").SCREECH,preload("res://core/galar_hotel_cafes.gd").TEARS,preload("res://core/galar_hotel_cafes.gd").CHARM,preload("res://core/galar_items.gd").SWIFT,"伽勒尔招式学习器79·报仇","经验糖果XS"]) and _bag_count(nm)>0 and Galar.use(self,nm):return
+	if (world.map_data.region=="galar" or (nm in ["洛托姆自行车","露营组合"] and world.map_data.region in ["armor","crown"]) or preload("res://core/galar_hotel_cafes.gd").SWEETS.has(nm) or nm.begins_with("经验糖果") or nm in [preload("res://core/galar_hotel_cafes.gd").SCREECH,preload("res://core/galar_hotel_cafes.gd").TEARS,preload("res://core/galar_hotel_cafes.gd").CHARM,preload("res://core/galar_items.gd").SWIFT,"伽勒尔招式学习器79·报仇","经验糖果XS"]) and _bag_count(nm)>0 and Galar.use(self,nm):return
 	if world.map_data.region=="alola" and _bag_count(nm)>0 and Alola.use_fusion(self,nm):return
 	if _bag_count(nm)>0 and (AlolaField.use(self,nm) or (world.map_data.region=="alola" and AlolaSide.use_item(self,nm))):return
 	if world.map_data.region=="alola" and (nm in KalosItems.REPEL or nm=="离洞绳") and _bag_count(nm)>0 and KalosItems.use(self,nm):return
@@ -9412,11 +9847,15 @@ func _use_bag_item(nm: String) -> void:
 	if nm == "神奇糖果":
 		_item_candy()
 		return
-	if VITAMINS.has(nm):
+	var medicine := _medicine_key(nm)
+	if VITAMINS.has(medicine):
 		_item_vitamin(nm)
 		return
-	if nm in ["PP 提升剂","PP极限提升剂"]:
+	if medicine in ["PP 提升剂","PP极限提升剂"]:
 		_item_ppup(nm)
+		return
+	if HEAL_TABLE.has(medicine) and _bag_count(nm) > 0:
+		_item_heal(nm)
 		return
 	if nm.contains("提升剂") or nm.contains("增强剂"):
 		_show_toast("「%s」这版还没做，先留着。" % nm)
@@ -9428,7 +9867,7 @@ func _use_bag_item(nm: String) -> void:
 	var cat := ""
 	for it in bag_items:
 		if it is Dictionary and String((it as Dictionary).get("name", "")) == nm:
-			cat = String((it as Dictionary).get("category", "other"))
+			cat = Data.bag_category(str(it.get("category", "other")))
 			break
 	match cat:
 		"heal":
@@ -9452,16 +9891,29 @@ func _use_bag_item(nm: String) -> void:
 				_show_toast("「%s」是携带道具，到「队伍」里挂给宝可梦。" % nm)
 
 
+# Match the effect across regional translations. Keep the original inventory
+# label to charge exactly the stack that was selected.
+func _medicine_key(nm: String) -> String:
+	var key := nm.replace("ＰＰ", "PP").replace("ＨＰ", "HP")
+	if key == "HP增强剂": return "HP 增强剂"
+	if key == "PP提升剂": return "PP 提升剂"
+	if key == "PP 极限提升剂": return "PP极限提升剂"
+	if key.begins_with("PP单项") or key.begins_with("PP多项"): return "PP " + key.substr(2)
+	if key == "解麻药": return "麻痹药"
+	if key == "果汁牛奶": return "柠檬汁"
+	return key
+
 ## 常用回复道具：名字 → 效果（hp 回血、hp_mode 按上限比例、cure 解状态、pp 回 PP、revive 复活）
 const HEAL_TABLE := {
 	"密阿雷格雷派饼":{"cure":true},"元气粉":{"hp":50,"bitter":5},"元气根":{"hp":200,"bitter":10},"万能粉":{"cure":true,"bitter":5},"复活草":{"revive":99,"bitter":15},
 	"哞哞鲜奶": {"hp": 100}, "美味之水": {"hp": 50}, "劲爽汽水": {"hp": 60}, "柠檬汁": {"hp": 80}, "伤药": {"hp": 20}, "好伤药": {"hp": 50}, "厉害伤药": {"hp": 200},
 	"全满药": {"hp": 9999}, "全复药": {"hp": 9999, "cure": true},
 	"活力碎片": {"revive": 1}, "活力块": {"revive": 99}, "圣灰": {"revive": 99, "all": true},
-	"解毒药": {"cure": true}, "麻痹药": {"cure": true}, "解眠药": {"cure": true},
-	"灼伤药": {"cure": true}, "解冻药": {"cure": true}, "万灵药": {"cure": true},
+	"解毒药": {"cure": true, "only":["psn","tox","poison","toxic"]},
+	"麻痹药": {"cure": true, "only":["par","paralysis"]}, "解眠药": {"cure": true, "only":["slp","sleep"]},
+	"灼伤药": {"cure": true, "only":["brn","burn"]}, "解冻药": {"cure": true, "only":["frz","freeze"]}, "万灵药": {"cure": true},
 	"树果汁":{"hp":20},"心形甜点":{"hp":20},"森之羊羹":{"cure":true},"愤怒馒头":{"cure":true},"飞云冰淇淋":{"cure":true},"娑罗沙布蕾":{"cure":true},"深灰米果":{"cure":true},
-	"熔岩饼干": {"cure": true}, "大马拉萨达": {"cure": true},
+	"熔岩饼干": {"cure": true}, "釜炎仙贝": {"cure": true}, "大马拉萨达": {"cure": true},
 	"PP 单项小补剂": {"pp": 10}, "PP 单项全补剂": {"pp": 9999},
 	"PP 多项小补剂": {"pp": 10, "multi": true}, "PP 多项全补剂": {"pp": 9999, "multi": true},
 	"PP 单项": {"pp": 10}, "PP 多项": {"pp": 10, "multi": true}, "PP 全满": {"pp": 9999, "multi": true},
@@ -9484,7 +9936,10 @@ func _consume_item(nm: String) -> void:
 
 
 func _item_heal(nm: String) -> void:
-	var eff: Dictionary = HEAL_TABLE.get(nm, {"hp": 20})
+	var eff: Dictionary = HEAL_TABLE.get(_medicine_key(nm), {})
+	if eff.is_empty():
+		_show_toast("这里用不上「%s」。" % nm)
+		return
 	var names: Array = []
 	var slots: Array = []
 	for i in (save_data.get("party", []) as Array).size():
@@ -9506,9 +9961,12 @@ func _item_heal(nm: String) -> void:
 
 func _apply_heal(nm: String, slot: int, eff: Dictionary, free := false) -> void:
 	var party: Array = save_data.get("party", [])
-	if slot < 0 or slot >= party.size():
+	if slot < 0 or slot >= party.size() or (not free and _bag_count(nm) <= 0):
 		return
 	var m: Dictionary = party[slot]
+	if eff.has("only") and str(m.get("status","")) not in eff.only:
+		_show_toast("「%s」对现在的状态无效。" % nm)
+		return
 	var mx := int(m.get("max_hp", 1))
 	var hp := int(m.get("hp", 0))
 	var before := hp
@@ -9534,13 +9992,13 @@ func _apply_heal(nm: String, slot: int, eff: Dictionary, free := false) -> void:
 		var pps: Array = m.get("pp", [])
 		var moves: Array = m.get("moves", [])
 		var full := true
-		var touched := 0
-		for i in pps.size():
+		var bonus = m.get("pp_bonus", {})
+		for i in mini(pps.size(), moves.size()):
 			var cap := int((Data.move_of(int(moves[i])) as Dictionary).get("pp", 10))
+			if bonus is Dictionary: cap += int(bonus.get(str(int(moves[i])), 0))
 			if int(pps[i]) < cap:
 				full = false
 				pps[i] = mini(cap, int(pps[i]) + int(eff["pp"]))
-				touched += 1
 				if not bool(eff.get("multi", false)):
 					break
 		if full:
@@ -9575,7 +10033,7 @@ func _apply_heal(nm: String, slot: int, eff: Dictionary, free := false) -> void:
 	if hp != before:
 		_show_toast("%s 回复了 %d 点体力（%d/%d）。" % [String(m.get("name", "?")), hp - before, hp, mx])
 	else:
-		_show_toast("%s 的状态恢复了。" % String(m.get("name", "?")))
+		_show_toast(("%s 的招式 PP 恢复了。" if eff.has("pp") else "%s 的状态恢复了。") % String(m.get("name", "?")))
 
 
 func _item_evolve(nm: String) -> void:
@@ -9607,7 +10065,7 @@ const VITAMINS := {
 const STAT_CN := {"hp": "体力", "atk": "攻击", "def": "防御", "spa": "特攻", "spd": "特防", "spe": "速度"}
 
 func _item_vitamin(nm: String) -> void:
-	var stat := String(VITAMINS.get(nm, ""))
+	var stat := String(VITAMINS.get(_medicine_key(nm), ""))
 	if stat == "":
 		_show_toast("「%s」用不上。" % nm)
 		return
@@ -9706,7 +10164,7 @@ func _ppup_apply(slot: int, idx: int,item := "PP 提升剂") -> void:
 	if ext2 >= cap:
 		_show_toast("「%s」的 PP 已经加满了。" % String(mv2.get("name", "?")))
 		return
-	var add := cap-ext2 if item=="PP极限提升剂" else maxi(1,int(base2*0.2))
+	var add := cap-ext2 if _medicine_key(item)=="PP极限提升剂" else maxi(1,int(base2*0.2))
 	bonus[str(mid)] = mini(cap, ext2 + add)
 	m["pp_bonus"] = bonus
 	var pps: Array = m.get("pp", [])
@@ -9757,7 +10215,7 @@ func _candy_one(slot: int) -> void:
 		return
 	PartyScript.recalc(mon, true)
 	_learn_new_moves(mon, before, int(mon["level"]))
-	var evo: Dictionary = AlolaField.evolution(self,mon) if world.map_data.region=="alola" else KalosForms.evolution(self,mon) if world.map_data.region=="kalos" else Unova.evolution(mon) if world.map_data.region=="unova" else GrowthScript.evolution_of(mon)
+	var evo: Dictionary = AlolaField.evolution(self,mon) if world.map_data.region=="alola" else KalosForms.evolution(self,mon) if world.map_data.region=="kalos" else Unova.evolution(mon,world.map_data) if world.map_data.region=="unova" else GrowthScript.evolution_of(mon)
 	var extra := ""
 	if not evo.is_empty():
 		var old_name := String(mon.get("name", "?"))
@@ -9814,7 +10272,7 @@ func _item_berry(nm: String) -> void:
 ## 用钓竿：要对着水面
 func _use_rod(rod: String) -> void:
 	var face: Vector2i = world.player_pos + world._dir_vec()
-	if not world.is_water(face):
+	if not world.is_water(face) and not KalosField.fishing_bank(world.map_data,face):
 		_show_toast("面朝水面再用钓竿。")
 		return
 	# 从背包里点钓竿时先把背包收掉，免得战斗界面上还压着一层
@@ -9884,7 +10342,7 @@ func _mark_fly_visits() -> void:
 			_persist()
 		return
 	if reg=="kalos":
-		if mid in KalosField.TOWNS and not flags.get("k_visited_"+mid,false):
+		if (mid in KalosField.TOWNS or world.map_data.has("kalos_cab")) and not flags.get("k_visited_"+mid,false):
 			flags["k_visited_"+mid]=true
 			_persist()
 		return
@@ -10074,6 +10532,10 @@ func _hm_pick_who(mv: int) -> void:
 
 
 func _open_pc(include_delivery:=true) -> void:
+	var reason:=Journey.storage_lock(world.map_data,save_data)
+	if not reason.is_empty():
+		_dialog([reason],"寄存系统")
+		return
 	if include_delivery and not save_data.get("js_mom",{}).get("parcels",[]).is_empty():
 		_pick("电脑",["宝可梦寄存系统","妈妈买来的物品"],func(i):
 			if i==0:_open_pc(false)
@@ -10097,6 +10559,14 @@ func _open_pc(include_delivery:=true) -> void:
 
 ## 骑车：队伍外也能用，速度翻倍，还能骑在路上
 func _toggle_bike() -> void:
+	if world.map_data.region=="kalos":
+		if not _flags().has("k_bike") or _bag_count(KalosWheels.ITEM)==0:
+			_show_toast("先到遥香市的自行车店领车。")
+			return
+		if world.surfing or not KalosWheels.allowed(world.map_data,_flags()):
+			_show_toast("请到户外的陆地上骑车。")
+			return
+		KalosWheels.cancel(world)
 	if world.map_data.region in ["galar","armor","crown"]:
 		if not _flags().get("g_bridge_yell",false) and not _flags().get("g_water_bike",false):
 			_show_toast("先在５号道路领取洛托姆自行车。")
@@ -10107,6 +10577,9 @@ func _toggle_bike() -> void:
 		if world.surfing and world.bike:
 			_show_toast("骑回岸边就能下车。")
 			return
+	if world.map_data.has("platinum_cycling") and _flags().get("platinum_cycling_deck",false):
+		_show_toast("桥面仅供骑行。到两端的闸口就能下车。")
+		return
 	if world.map_data.has("platinum_native") and not world.bike:
 		if not SinnohField.field(world.map_data.id).get("bike",false) or world.surfing:
 			_show_toast("这里不能骑自行车。")
@@ -10121,7 +10594,7 @@ func _toggle_bike() -> void:
 	if world.map_data.has("emerald_original") and _flags().get("h_bike","")=="":
 		_show_toast("到紫堇市的风野自行车店领取一辆自行车。")
 		return
-	var has := false
+	var has: bool = world.map_data.region=="kalos" and _bag_count(KalosWheels.ITEM)>0
 	for it in bag_items:
 		if it is Dictionary and String((it as Dictionary).get("name", "")).contains("自行车"):
 			has = true
@@ -10132,7 +10605,10 @@ func _toggle_bike() -> void:
 	world.bike = not world.bike
 	world._sync_player()
 	snd.play_sfx("bike")
-	_show_toast("骑上自行车了。" if world.bike else "下车了。")
+	if world.bike and world.map_data.get("platinum_gears",false):
+		_show_toast("沿箭头起跳。按住 B 跳远，松开 B 跳近。")
+	else:
+		_show_toast("骑上自行车了。" if world.bike else "下车了。")
 	_update_music()
 
 

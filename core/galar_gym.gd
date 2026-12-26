@@ -31,9 +31,10 @@ static func dog_position(pen:Dictionary,index:int,tick:int,rest:bool)->Array:
 
 static func actors(map:Dictionary,f:Dictionary)->Array:
 	if map.has("galar_facility"):return League.actors(map,f)
-	if map.id==LOBBY:
-		return [actor([3,3],"g_gym_reception","道馆工作人员","clerk")]
-	if map.id==PITCH and f.get("g_gym_mission",false):
+	if map.has("arena_desk"):
+		return [actor(map.arena_desk,"g_gym_reception","道馆工作人员","clerk")]
+	# The later emergency brings Milo back with his own role and position.
+	if map.id==PITCH and f.get("g_gym_mission",false) and not f.get("g_badge_1",false):
 		return [actor([14,11],"galar_milo","亚洛","breeder")]
 	if map.id!=MISSION or not f.get("g_gym_registered",false) or f.get("g_gym_mission",false):return []
 	var pens:Array=map.galar_pens
@@ -56,6 +57,19 @@ static func actors(map:Dictionary,f:Dictionary)->Array:
 			rows.append(actor(xy,"g_yamper","来电汪","galar_yamper",true))
 	return rows
 
+static func hint(g)->String:
+	var map:Dictionary=g.world.map_data
+	if map.get("id","")==MISSION:
+		var f:Dictionary=g._flags()
+		if f.get("g_gym_mission",false):return "羊群已进圈　向北进场"
+		var s:Dictionary=f.get("g_pasture",{})
+		var count:=0
+		for flock in s.get("flocks",[]):
+			if flock.is_empty():count+=5
+		return "牧场 %d/4　进圈 %d/20"%[int(s.get("stage",0))+1,count]
+	if map.get("galar_facility",{}).get("part","")=="mission":return League.hint(g)
+	return ""
+
 static func reset(f:Dictionary)->void:
 	f.erase("g_pasture")
 	for i in 4:f.erase("g_pen_%d"%(i+1))
@@ -74,12 +88,8 @@ static func warp(g,target:Dictionary)->bool:
 	if dest==LOBBY and not f.get("g_gym_ready",false):return deny(g,"先去草路镇的山坡，索妮亚在地画观景台等你。")
 	if dest==MISSION:
 		if not f.get("g_gym_registered",false):return deny(g,"请先在左侧柜台登记道馆任务。")
-		if f.get("g_gym_mission",false) and here==LOBBY:
-			g._do_warp({"map":PITCH,"region":"galar","at":[14,24]})
-			return true
-		if f.get("g_gym_mission",false) and here==PITCH:
-			g._do_warp({"map":LOBBY,"region":"galar","at":[6,1]})
-			return true
+		if f.get("g_gym_mission",false) and here in [LOBBY,PITCH]:
+			return League.through(g,MISSION,PITCH,here==PITCH)
 	if dest==PITCH and not f.get("g_gym_mission",false):return deny(g,"四座牧场的羊群全部到齐，选手通道才会开放。")
 	if here==MISSION and dest!=MISSION and not f.get("g_gym_mission",false):
 		reset(f)
@@ -176,7 +186,6 @@ static func step(g)->bool:
 			else:
 				f.g_pasture=state(pens,stage+1)
 				g._show_toast("20/20！羊群冲开了草垛，进入下一片牧场。")
-		else:g._show_toast("第 %d 片牧场　%d / 20 只已进圈"%[stage+1,count])
 		g._persist()
 	g.world.refresh_story_actors(f)
 	return false
@@ -202,6 +211,8 @@ static func talk(g,npc:Dictionary)->bool:
 	var f:Dictionary=g._flags()
 	match role:
 		"g_gym_reception":
+			var number:=int(g.world.map_data.get("arena_lobby",1))
+			if number>1:return League.reception(g,number,f)
 			if not f.get("g_gym_ready",false) or not f.get("g_band",false):return deny(g,"请先完成开幕式，并到山坡与索妮亚见面。")
 			if f.get("g_badge_1",false):return deny(g,"草之徽章在你手里了。谢谢你来照看毛辫羊！")
 			if not f.get("g_gym_registered",false):

@@ -54,10 +54,21 @@ static func open(g) -> void:
 			if back.is_empty():
 				var town:Dictionary=g.get_node("/root/Data").load_map("alola","alola_heahea")
 				back={"region":"alola","map":town.id,"at":town.spawn,"alola_native":true}
+			else:
+				# A player who saved on the islands can still be holding an old ticket.
+				back = back.merged({"return_revision":0})
+				if int(back.return_revision)<1:
+					var landing := preload("res://core/alola_campaign.gd").old_road_landing(str(back.map),g._flags())
+					if landing!=back.map:
+						var route: Dictionary=g.get_node("/root/Data").load_map("alola",landing)
+						back={"region":"alola","map":route.id,"at":route.spawn,"alola_native":true}
 			g._do_warp(back)
 			g._persist()
 			return
-		if not on_isle:s.return_to={"region":"alola","map":here,"at":[g.world.player_pos.x,g.world.player_pos.y],"alola_native":true}
+		if not on_isle:
+			s.return_to={"region":"alola","map":here,"at":[g.world.player_pos.x,g.world.player_pos.y],
+				"alola_native":true,"return_revision":g.world.map_data.get("street_plan",0),
+				"surf_arrival":g.world.surfing}
 		var map:Dictionary=g.get_node("/root/Data").load_map("alola","alola_pelago_"+str(NAMES.keys()[i]))
 		g._do_warp({"region":"alola","map":map.id,"at":map.spawn,"alola_native":true})
 		g._persist())

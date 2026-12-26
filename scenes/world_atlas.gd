@@ -21,8 +21,14 @@ var region_id := ""
 var place_id := ""
 var chart
 var scroll: ScrollContainer
+var travel_flags := {}
+var restrictions := {}
+var obstruction := ""
+var street_notice: Control
+var route: Array[String] = []
 
-func setup(catalog: Dictionary, map_data: Dictionary, for_travel: bool, tile := Vector2i.ZERO, location_name := "") -> void:
+func setup(catalog: Dictionary, map_data: Dictionary, for_travel: bool, tile := Vector2i.ZERO, location_name := "", flags: Dictionary = {}) -> void:
+	travel_flags = flags
 	regions = catalog
 	graph = Data.load_json("res://content/world_graph.json")
 	here_region = str(map_data.get("region",""))
@@ -44,6 +50,8 @@ func _btn(text: String, action: Callable, active := false) -> Button:
 func _current_place() -> String:
 	if region_id != here_region:
 		return ""
+	var parent: String = regions[region_id].get("indoor",{}).get(here_map,"")
+	if not parent.is_empty():return parent
 	var nearest := INF
 	var found := ""
 	for p in regions[region_id].locations:
@@ -54,7 +62,104 @@ func _current_place() -> String:
 				nearest = dist
 	return found
 
+func _title(p: Dictionary) -> String:
+	if p.id=="galar_rose" and travel_flags.get("g_champion",false):return "对战塔"
+	return str(p.name)
+
+# Read the directed, in-game openings. Selection never changes story flags
+# and does not turn the selected destination into an instant travel target.
+func _check_access(region: Dictionary) -> void:
+	restrictions.clear()
+	if not region.has("approaches"):return
+	var campaign=load("res://core/galar_campaign.gd")
+	for id in region.approaches:
+		var message: String=""
+		if region_id=="galar":
+			var target: Dictionary=load("res://core/galar_tower.gd").switch_map("galar_wyndon",{"region":"galar","map":id},travel_flags)
+			message=campaign.gate(target,travel_flags)
+		if message.is_empty() and id in region.sea and not travel_flags.get("g_water_bike",false):
+			message="需要能在水上行驶的洛托姆自行车。到伽勒尔９号道路完成升级后，骑车沿浮标下水。"
+		if not message.is_empty():restrictions[id]=message
+
+func _directions(region: Dictionary, source: String, goal: String, planned := false) -> Array[String]:
+	var result: Array[String] = []
+	if not region.has("approaches") or goal.is_empty() or not region.approaches.has(source):
+		return result
+	var queue := [source]
+	var previous := {source:""}
+	var cursor := 0
+	while cursor<queue.size() and not previous.has(goal):
+		var current: String=queue[cursor]
+		cursor+=1
+		for destination in region.approaches[current]:
+			if previous.has(destination) or (not planned and restrictions.has(destination)):continue
+			previous[destination]=current
+			queue.append(destination)
+	if not previous.has(goal):
+		if not planned:return _directions(region,source,goal,true)
+		return result
+	var point:=goal
+	while not point.is_empty():
+		result.push_front(point)
+		point=previous[point]
+	return result
+
+func _close_notice() -> void:
+	if is_instance_valid(street_notice):
+		street_notice.queue_free()
+		street_notice=null
+
+func _why_closed() -> void:
+	if is_instance_valid(street_notice):return
+	street_notice=Control.new()
+	UI.place(self,street_notice,0,0,480,320)
+	UI.sheet(street_notice,Color("#142e38a0"))
+	var card:=Panel.new()
+	card.add_theme_stylebox_override("panel",UI.box(PAPER,TEAL,9))
+	UI.place(street_notice,card,58,70,364,180)
+	UI.place(card,UI.label("前方路段尚未开放",16,NAVY),18,10,325,25)
+	var hint:=UI.label(obstruction,14,NAVY)
+	hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	UI.place(card,hint,18,38,328,82)
+	UI.place(card,_btn("返回地图",_close_notice,true),116,129,132,38)
+
+func _guide(region: Dictionary,points: Dictionary,current: String) -> void:
+	var source: String=route[0]
+	var destination: String=route[-1]
+	var note := ""
+	for i in range(1,route.size()):
+		if restrictions.has(route[i]):
+			obstruction=str(points[route[i]].name)+"　"+str(restrictions[route[i]])
+			chart.closed_from=i
+			var locked:=_btn("未通行 · "+str(points[route[i]].name)+"  ›",_why_closed)
+			locked.clip_text=true
+			locked.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+			locked.add_theme_color_override("font_color",Color("#90482f"))
+			UI.place(self,locked,88,275,224,38)
+			return
+	if route.size()==1:
+		note="你在这里" if current==destination else "领航员所在的街区"
+		if region.indoor.has(here_map) and current==destination:note="走出建筑，回到街区"
+	else:
+		var turn: String=region.approaches[source][route[1]]
+		if current.is_empty():
+			note="从"+str(points[source].name)+"出发"
+		elif region.indoor.has(here_map):
+			note="先离开建筑"
+		else:
+			note=turn+" → "+str(points[route[1]].name)
+		var wet: bool=route.any(func(k):return k in region.sea)
+		if wet:note+="  ·  需水上自行车"
+	var caption: String=points[destination].name
+	if route.size()>1:caption+="  ·  "+str(route.size()-1)+" 段"
+	for row in [[caption,273,13,NAVY],[note,293,11,TEAL]]:
+		var info:=UI.label(row[0],row[2],row[3])
+		info.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		UI.place(self,info,90,row[1],223,20)
+
 func _render(preserve_scroll := 0) -> void:
+	route.clear()
+	obstruction=""
 	UI.clear(self)
 	UI.sheet(self,PAPER)
 	var world_view := region_id.is_empty()
@@ -94,10 +199,13 @@ func _render(preserve_scroll := 0) -> void:
 		chart.picked.connect(_select_region)
 	else:
 		for p in region.locations:
-			points[p.id] = {"name":p.name,"town":p.kind in ["town","city"],"pos":Vector2(p.pos[0],p.pos[1])*.01}
+			points[p.id] = {"name":_title(p),"town":p.kind in ["town","city"],"water":p.id in region.get("sea",[]),"pos":Vector2(p.pos[0],p.pos[1])*.01}
 		current = _current_place()
+		_check_access(region)
+		route=_directions(region,current if not current.is_empty() else str(region.hub.map),place_id)
 		chart.setup(region_id,points,region.connections,current,place_id)
-		chart.picked.connect(_select_place)
+		chart.itinerary=route.duplicate()
+		chart.picked.connect(func(id): _select_place(id,true))
 	var list_title := "地区索引" if world_view else "地点索引"
 	UI.place(self,UI.label(list_title,14,NAVY),323,46,151,24)
 	scroll = UI.scroll(self,Vector2(320,73),Vector2(155,193))
@@ -111,12 +219,14 @@ func _render(preserve_scroll := 0) -> void:
 				_row(list,special.name,_select_region.bind(special.id),special.id==here_region)
 	else:
 		for p in region.locations:
-			_row(list,str(p.name),_select_place.bind(str(p.id)),p.id==place_id)
+			_row(list,_title(p),_select_place.bind(str(p.id)),p.id==place_id)
 	scroll.set_deferred("scroll_vertical",preserve_scroll)
 	UI.place(self,_btn("−",func(): chart.magnify(-.5)),6,277,36,34)
 	UI.place(self,_btn("＋",func(): chart.magnify(.5)),45,277,36,34)
 	if world_view:
 		UI.place(self,UI.label("选择地区，查看道路与城镇",12,NAVY),91,277,235,34)
+	elif not route.is_empty():
+		_guide(region,points,current)
 	else:
 		var txt := str(region.name)
 		for p in region.locations:
@@ -158,6 +268,8 @@ func _render_hoenn_art() -> void:
 func _row(list: VBoxContainer, text: String, action: Callable, active: bool) -> void:
 	var b := _btn(text,action,active)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	b.clip_text=true
 	b.custom_minimum_size.y = 34
 	list.add_child(b)
 
@@ -173,8 +285,15 @@ func _select_region(id: String) -> void:
 				place_id = str(p.id)
 				break
 	_render()
+	if not route.is_empty():_scroll_to_selected()
 
-func _select_place(id: String) -> void:
+func _scroll_to_selected() -> void:
+	for i in regions[region_id].locations.size():
+		if regions[region_id].locations[i].id==place_id:
+			scroll.set_deferred("scroll_vertical",maxi(0,i*37-74))
+			return
+
+func _select_place(id: String,from_map := false) -> void:
 	var keep_zoom: float = chart.zoom
 	var keep_pan: Vector2 = chart.pan
 	var keep_scroll := scroll.scroll_vertical
@@ -182,6 +301,8 @@ func _select_place(id: String) -> void:
 	_render(keep_scroll)
 	chart.zoom = keep_zoom
 	chart.pan = keep_pan
+	if from_map:_scroll_to_selected()
+	elif chart.zoom>1.0:chart.reveal(id)
 	chart.queue_redraw()
 
 func _locate() -> void:
@@ -205,7 +326,9 @@ func _finish() -> void:
 	closed.emit()
 
 func handle_back() -> void:
-	if viewing_art:
+	if is_instance_valid(street_notice):
+		_close_notice()
+	elif viewing_art:
 		viewing_art = false
 		_render()
 	elif region_id != "":

@@ -113,6 +113,15 @@ func garden_checks():
 		game._close_all_dialogs()
 		check(int(visit.previous)==old and int(visit.current) not in [old,older],"next announcement shifts exactly once, excluding both old species "+str(n))
 		switch("TROPHY_GARDEN")
+		var reader_count:=0
+		for obj in world.map_data.objects:
+			if not obj.has("estate_record"):continue
+			var which: String=obj.estate_record
+			var written: String=Daily.garden_page(game.save_data,obj)
+			check(written.contains(str(root.get_node("Data").species_of(int(visit[which])).name)),"garden observation "+which)
+			check(Daily.garden_page({"s_trophy_garden":visit},obj)==obj.text,"early garden stays unspoiled")
+			reader_count+=1
+		check(reader_count==2,"two garden observations")
 		if n==0:switch("POKEMON_MANSION_OFFICE")
 	var area: Dictionary=Field.field(world.map_data.id)
 	var base: Array=Field.land(area,12)

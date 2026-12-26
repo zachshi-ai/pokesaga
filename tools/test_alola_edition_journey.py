@@ -17,7 +17,8 @@ def individuals(rows):
 
 
 def pc(data):
-    return individuals(m for box in data["boxes"] for m in box["mons"])
+    # A carried-team save has no boxes key until the first deposit.
+    return individuals(m for box in data.get("boxes", []) for m in box["mons"])
 
 
 def shared(data):

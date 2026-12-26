@@ -147,7 +147,10 @@ func _refresh() -> void:
 		buy.position = Vector2(216, y)
 		buy.size = Vector2(96, 28)
 		_style(buy, 12)
-		if g_idx >= 0:
+		if g.get("owned",false):
+			buy.text = "已拥有"
+			buy.disabled = true
+		elif g_idx >= 0:
 			buy.text = "%d 元" % price
 			buy.disabled = money < price
 			buy.add_theme_color_override("font_color", GOLD if money >= price else WARN)
@@ -163,12 +166,14 @@ func _refresh() -> void:
 
 func _buy(i: int) -> void:
 	var g: Dictionary = goods[i]
+	if g.get("owned",false):return
 	var price := int(g.get("price", 0))
 	if money < price:
 		tip.text = "钱不够。"
 		tip.add_theme_color_override("font_color", WARN)
 		return
 	money -= price
+	if g.has("owned"):g.owned=true
 	tip.text = "买了 %s。" % String(g.get("name", "?"))
 	tip.add_theme_color_override("font_color", MINT)
 	bought.emit(String(g.get("name", "?")), price, String(g.get("category", "other")))

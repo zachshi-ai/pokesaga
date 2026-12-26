@@ -18,6 +18,7 @@ var turns := 0
 var steps := 0
 var obstruction := []
 var fights := []
+var observations := []
 var lines := []
 var problem := ""
 
@@ -87,6 +88,8 @@ func matchup_move(ui,paired: bool) -> Array:
 			var effectiveness: float=ui.battle.effectiveness_on(move.type,foe)
 			var score:=power*atk/defense*effectiveness*(1.5 if move.type in mon.types else 1.0)*minf(1.0,float(move.get("accuracy",100))/100.0)
 			if move.get("key","") in ["SUCKER_PUNCH","FUTURE_SIGHT"]:score*=0.65
+			# An unprotected Focus Punch loses to any hit before the attack.
+			if move.get("key","")=="FOCUS_PUNCH":score*=0.2
 			score*=float(foe.max_hp)/maxi(1,int(foe.hp))
 			if score>highest:highest=score;best=[index,lane]
 	return best
@@ -160,7 +163,7 @@ func battle() -> void:
 					if power > high:
 						best = i
 						high = power
-				if world.map_data.get("region","") in ["kalos","alola","galar"] or game.world.map_data.get("mechanisms",{}).has("hill") or str(ui.trainer_name) in ["花月","芙蓉","波妮","源治","米可利"]:
+				if world.map_data.get("region","") in ["kalos","alola","galar","armor","crown"] or game.world.map_data.get("mechanisms",{}).has("hill") or str(ui.trainer_name) in ["花月","芙蓉","波妮","源治","米可利"]:
 					var selected:=matchup_move(ui,paired)
 					best=int(selected[0])
 					if paired:ui.target_buttons[selected[1]].pressed.emit()
@@ -198,6 +201,7 @@ func battle() -> void:
 		problem = "Battle did not finish: %s, state=%s, turn=%s" % [ui.trainer_name,ui.state,turns]
 		return
 	if not wild or mode in ["wild-survey","throw"] or ui.battle.winner in ["caught","b"] or ui.battle.fishing_encounter:
+		if wild and mode=="wild-survey":observations.append([int(enemy.species_id),int(enemy.level)])
 		fights.append([str(ui.trainer_name),enemy.name,enemy.level,ui.battle.winner])
 	await process_frame
 
@@ -226,7 +230,7 @@ func settle() -> void:
 				lines.append(line)
 			if dlg.is_waiting_answer(): dlg.btn_yes.pressed.emit()
 			else: game._on_action()
-		elif world.map_data.id in ["four_island_icefall_cave_b1f","sinnoh_snowpoint_city_gym"] and world.auto_step_dir()!=Vector2i.ZERO:
+		elif world.map_data.id in ["four_island_icefall_cave_b1f","sinnoh_snowpoint_city_gym","unova_bw_zone_192"] and world.auto_step_dir()!=Vector2i.ZERO:
 			world.tick_walk(1.0)
 			game._process(1.0/60.0)
 		elif game._escort_active or (world.map_data.id == "johto_azalea_gym" and game.panel_open > 0 and preload("res://core/hgss_azalea.gd").data().pads.any(func(at): return world.player_pos==Vector2i(int(at[0]),int(at[1])))):
@@ -253,7 +257,7 @@ func status() -> Dictionary:
 		"pl_gym_state":game._flags().get("pl_gym_"+str(world.map_data.id),{}),"pl_gym_collision":world.emerald_collision if world.map_data.has("platinum_gym") else [],
 		"gym_button":int(game._flags().get("h_wattson_switch",0)),"gym_local":world.hoenn_local,"badges":game.save_data.badges,"money":game.save_data.money,"dex":game.save_data.dex.caught,"defeated":game.save_data.get("defeated",{}),
 		"actors":world.npcs.map(func(n):return [n.at,n.get("role",""),n.get("name",""),n.get("shop",false),n.get("legacy_at",n.at),n.get("story_map",world.map_data.id),n.get("heal",false),n.get("hgss_source",""),n.get("local_id",-1),n.get("source_script",""),n.get("kalos_trainer",n.get("unova_trainer",""))]),
-		"bins":[game._flags().get("surge_bin",-1),game._flags().get("surge_second_bin",-1)],"history":game.save_data.get("return_passages",{}),"buttons":panels,"panels":game.panel_open,"held":game.save_data.party.map(func(m):return m.get("held","")),"problem":problem,"fights":fights,
+		"bins":[game._flags().get("surge_bin",-1),game._flags().get("surge_second_bin",-1)],"history":game.save_data.get("return_passages",{}),"buttons":panels,"panels":game.panel_open,"held":game.save_data.party.map(func(m):return m.get("held","")),"problem":problem,"fights":fights,"observations":observations,
 		"dialog":lines,"turns":turns,"steps":steps,"obstruction":obstruction,"hall":game.save_data.get("hall_of_fame",{})}
 
 func act(cmd: Dictionary) -> void:
@@ -350,14 +354,20 @@ func act(cmd: Dictionary) -> void:
 		"start": game.ui_layer.get_node("StartKey").pressed.emit()
 		"save": game._persist()
 		"shop":
-			var shop = game.menu_layer.get_child(-1)
-			if shop.get_script() != load("res://scenes/shop_ui.gd"):
+			var shop = game.menu_layer.get_child(-1) if game.menu_layer.get_child_count() else null
+			if not shop or shop.get_script() not in [load("res://scenes/shop_ui.gd"),load("res://scenes/galar_supply.gd")]:
 				problem = "Player is not shopping"
 				return
 			for i in shop.goods.size():
 				if shop.goods[i].name == cmd.item:
-					for j in int(cmd.amount):
-						shop._buy(i)
+					if shop.has_method("buy_many"):
+						var need:=int(cmd.amount)
+						while need>0:
+							var batch:=mini(need,99)
+							shop.buy_many(i,batch)
+							need-=batch
+					else:
+						for j in int(cmd.amount):shop._buy(i)
 					break
 		"status": pass
 		_: problem = "Unknown controller input"
@@ -417,6 +427,7 @@ func run() -> void:
 		var cmd = JSON.parse_string(line)
 		if cmd.action == "quit": break
 		fights.clear()
+		observations.clear()
 		obstruction.clear()
 		lines.clear()
 		problem = ""

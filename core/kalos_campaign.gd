@@ -101,22 +101,40 @@ static func roster(map: Dictionary,flags: Dictionary,rows: Array) -> Array:
 		for e in by_map.get(str(map.get("id","")),[]):
 			if residents:
 				if not e.has("resident") or not flags.get(e.id,false):continue
-			elif not active(e,flags):continue
+			elif not active(e,flags):
+				# Shauna goes to the palace. The watchman and the sleeping
+				# guest stay here until the flute party takes their places.
+				if e.id!="k_sleeping" or not flags.get("k_sleeping",false) or flags.get("k_flute",false) or flags.get("k_snorlax",false):continue
 			var cast: Array=[e.who]
 			if not residents:cast.append_array(e.get("guests",[]))
+			var waiting:bool=e.id=="k_sleeping" and flags.get("k_sleeping",false)
+			if waiting:cast.resize(2)
 			for i in cast.size():
 				var who: String=cast[i]
 				if who in names:continue
 				var slot: String=e.anchor if i==0 else "guest"+str(i)
-				var positions: Array=e.get("positions",[])
+				var positions: Array=map.get("kalos_staging",{}).get(e.id,e.get("positions",[]))
 				var at: Array=positions[i] if i<positions.size() and positions[i] not in used else _position(map,slot,used)
 				if at.is_empty():continue
 				var identity: String=e.id if i==0 else str(e.id)+"_guest"+str(i)
+				if waiting:identity="bridge_watch" if i==0 else "sleeping_guest"
 				var lines: Array=[e.get("resident","我在听。")] if residents else [guest_line(who)]
 				var npc: Dictionary={"at":at,"name":who,"kalos_actor":who,"role":identity,"local_id":identity,"facing":"down","lines":lines}
+				if waiting and i==0:npc.lines=["笛子还在香殿。往东回到岔口，沿着北面的林荫道走吧。"]
+				if identity=="k_dressed":npc.native_fixture=true
+				if identity=="k_moms_map" and residents:npc.home_rest=true
 				result.append(npc)
 				names.append(who)
 				used.append(at)
+	# The boulder does not materialise when the grunt loses the card
+	# or vanish once it is collected. Only the event actor grants a key.
+	if map.get("id","")=="kalos_13" and "大岩石" not in names and map.has("footpaths"):
+		result.append({"at":map.kalos_anchors.guest2,"name":"大岩石","kalos_actor":"大岩石",
+			"role":"pass_stone","local_id":"pass_stone","facing":"down",
+			"lines":["岩石背风的一面夹着几根枯草。"]})
+	if map.get("id","")=="kalos_home_1f" and "妈妈" not in names and flags.get("k_started",false):
+		result.append({"at":map.kalos_anchors.story,"name":"妈妈","facing":"down","kalos_actor":"妈妈",
+			"local_id":"k_breakfast","role":"k_breakfast","lines":["快去吧，邻居家的孩子在门口等你呢。回来时记得让我看看你的新伙伴。"]})
 	return result
 
 static func guest_line(who: String) -> String:
@@ -138,6 +156,10 @@ static func gate(target: Dictionary,flags: Dictionary,_current: Dictionary={}) -
 	if not flags.get("k_started",false):
 		return "" if mid in ["kalos_vaniville","kalos_home_1f","kalos_home_2f"] else "先到朝香镇，开始卡洛斯的旅程。"
 	if not eligible(target.get("kalos_requires",[]),flags):return target.get("kalos_denied","这条路还没有开放。")
+	# Stop at the foot of the central stairs so that an incomplete
+	# round is visible next to the lamps. The descent stays available.
+	if mid=="kalos_champion_stairs" and _current.get("id","")=="kalos_league_hall":
+		mid="kalos_champion_room"
 	if mid=="kalos_champion_room" and flags.get("k_parade",false):
 		for slug in ELITE:
 			if not flags.get("k_again_"+slug,false):return "本轮的四位天王尚未全部获胜。"

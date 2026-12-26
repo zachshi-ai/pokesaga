@@ -73,6 +73,9 @@ def run(pages, atlas):
         'kalos_gym_shalour':[83,147,146,84],
         'kalos_gym_coumarine':[123,124,121,122],
     })
+    # The two fields share one imported zone. The easels belong on
+    # the long flower walk west of the bridge, never on both banks.
+    output['kalos_7_west']=output.pop('264')
     (ROOT/'content/kalos_route_trainers.json').write_text(json.dumps(output, separators=(',',':'))+'\n')
     print('Matched',sum(map(len,output.values())),'trainer parties across',len(output),'route, cave and Gym zones')
 

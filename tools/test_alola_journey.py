@@ -7,7 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-from campaign_route import ROOT,Field,Routes,read
+from campaign_route import ROOT,Field,Routes,read,VECTORS
 from test_kalos_journey import KalosPlayer
 from test_unova_journey import UnovaRoutes
 from test_kanto_journey import league_heal
@@ -35,23 +35,34 @@ class AlolaRoutes(UnovaRoutes):
         return Routes.projection(self,dest)
 
 class Player(KalosPlayer):
+    delay_gift=False
+    capture_balls=('高级球','超级球','精灵球')
+
     def field_moves(self):
         self.routes.flags=set(self.state['flags'])
         return frozenset()  # The campaign walk prefers bridges and public ferries.
 
-    def legends(self):
+    def mountain_mart(self):
         mid='alola_center_lanakila'
         self.nurse(mid)
-        shop=next(r for r in self.state['actors'] if r[3])
-        self.use_at(mid,shop[0])
+        # The cafe sells drinks at another counter. Approach the mart
+        # by its declared position, independently of the NPC load order.
+        at=self.routes.fields[mid].data['alola_anchors']['mart']
+        assert any(r[3] and r[0]==at for r in self.state['actors']),('mart absent',mid,at)
+        self.use_at(mid,at)
         if '购买道具' in self.state['buttons']:self.select('购买道具')
+
+    def legends(self):
+        self.mountain_mart()
         self.do('shop',item='高级球',amount=max(0,25-self.state['bag'].get('高级球',0)))
         self.do('back')
         for key in ('a_mount_necrozma','a_nebby'):
             if key in self.state['flags']:continue
             scene=next(e for e in self.routes.book['events'] if e['id']==key)
             self.do('mode',value='travel')
-            self.scene(scene)
+            if not self.scene(scene):
+                if not any(self.state['bag'].get(b,0) for b in self.capture_balls):return False
+                raise AssertionError(('could not catch',key,self.pos,self.state['fights']))
         for sid in (800,791 if self.routes.version.endswith('sun') else 792):
             assert sid in self.state['dex']
         item='奈克洛索尔合体器' if self.routes.version.endswith('sun') else '奈克洛露奈合体器'
@@ -73,6 +84,7 @@ class Player(KalosPlayer):
         assert partner in after['party'] and all(not m.get('fused_part') for m in after['party'])
         if self.result_save:shutil.copyfile(self.save_slot,self.result_save)
         print('LEGEND CAPTURE AND REVERSIBLE FUSION PASS',item,flush=True)
+        return True
 
     def defend(self):
         earlier=read(self.save_slot)['flags'].get('a_defenses',0)
@@ -104,7 +116,7 @@ class Player(KalosPlayer):
         plan={'a_school_intro':('1',13,'hauoli'),'a_normal':('2',17,'2'),'a_hala':('2',20,'2'),'a_gladion':('4',24,'paniola'),
               'a_water':('5',27,'5'),'a_fire':('6',30,'royal'),'a_olivia':('8',35,'8'),'a_electric':('10',39,'malie'),
               'a_ghost':('12',43,'tapu'),'a_nanu':('16',49,'16'),'a_lusamine':('16',53,'16'),'a_hapu':('wilds',62,'seafolk'),'a_dragon':('wilds',62,'seafolk'),
-              'a_ultra_necrozma':('wilds',70,'seafolk'),'a_gladion_last':('wilds',65,'seafolk'),'a_league':('lanakila',74,'lanakila')}
+              'a_ultra_necrozma':('wilds',70,'seafolk'),'a_gladion_last':('wilds',65,'seafolk'),'a_league':('lanakila_119',74,'lanakila')}
         if key in ('a_hapu','a_ultra_necrozma','a_league'):
             slot=next((i for i,m in enumerate(self.state['party']) if m[1] in (728,729,730)),None)
             if slot is not None:
@@ -118,22 +130,17 @@ class Player(KalosPlayer):
             self.do('equip',slot=0,item='一般Ｚ')
             assert self.state['held'][0]=='NORMALIUM_Z'
         if key=='a_league':
-            c='alola_center_lanakila'
-            self.nurse(c)
-            counter=next((r for r in self.state['actors'] if r[3]),None)
-            if counter:
-                self.use_at(c,counter[0])
-                if '购买道具' in self.state['buttons']:self.select('购买道具')
-                for item,num in [('活力碎片',7),('全满药',12)]:
-                    self.do('shop',item=item,amount=max(0,num-self.state['bag'].get(item,0)))
-                self.do('back')
+            self.mountain_mart()
+            for item,num in [('活力碎片',7),('全满药',12)]:
+                self.do('shop',item=item,amount=max(0,num-self.state['bag'].get(item,0)))
+            self.do('back')
         self.do('mode',value='travel')
 
     def recover(self,key):
         flags=self.state['flags']
         course,clinic=next((road,center) for flag,road,center in [
-            ('a_gladion_last','lanakila','lanakila'),('a_flute1','wilds','seafolk'),('a_ghost','16','16'),
-            ('a_electric','12','tapu'),('a_nihilego','10','malie'),('a_fire','8','8'),('a_water','6','royal'),
+            ('a_gladion_last','lanakila_119','lanakila'),('a_flute1','wilds','seafolk'),('a_sharpedo','16','16'),
+            ('a_mudsdale','12','tapu'),('a_nihilego','10','malie'),('a_fire','8','8'),('a_water','6','royal'),
             ('a_sail','4','paniola'),('a_school','2','2'),('a_started','1','hauoli')] if flag in flags)
         slot=next((i for i,m in enumerate(self.state['party']) if m[1] in (728,729,730)),None)
         if slot is not None and slot>0:self.do('lead',slot=slot)
@@ -141,6 +148,26 @@ class Player(KalosPlayer):
         self.nurse(clinic)
         self.train_at('alola_'+course,min(100,int(self.state['party'][0][2])+4),clinic)
         print('RETRAINED AFTER LOSS',key,self.state['party'][0][:3],flush=True)
+
+    def fish_trial(self,mid,at,shore):
+        # Start from the same pier the player can see. Surf, approach the
+        # current encounter and on victory take the reverse swim ashore.
+        x,y=map(int,at);a,b=map(int,shore)
+        dx,dy=bool(x>a)-bool(x<a),bool(y>b)-bool(y<b)
+        n=abs(x-a)+abs(y-b)
+        assert n>=3 and bool(dx)!=bool(dy)
+        d,= [k for k,v in VECTORS.items() if v[:2]==(dx,dy)]
+        back,= [k for k,v in VECTORS.items() if v[:2]==(-dx,-dy)]
+        self.go({(mid,a,b)})
+        self.do('face',dir=d)
+        if '冲浪' in self.state['buttons']:self.select('冲浪')
+        assert self.select('好') and self.pos==(mid,a+dx,b+dy),(self.pos,self.state['buttons'])
+        self.do('walk',legs=[[d,[mid,a+i*dx,b+i*dy]] for i in range(2,n)])
+        assert self.pos==(mid,x-dx,y-dy),self.pos
+        self.do('face',dir=d)
+        if self.pos!=(mid,x-dx,y-dy):return
+        self.do('walk',legs=[[back,[mid,a+i*dx,b+i*dy]] for i in range(n-2,-1,-1)])
+        assert self.pos==(mid,a,b),self.pos
 
     def scene(self,e):
         key=e['id'];mid=e['map']
@@ -152,13 +179,16 @@ class Player(KalosPlayer):
         if capture:
             ball='大师球' if self.state['bag'].get('大师球',0) else '高级球'
             self.do('throw_with',item=ball,species=capture['alola_capture'])
-        self.use_at(mid,row[0])
+        swim=self.routes.fields[mid].data.get("alola_swims",{}).get(e["anchor"])
+        if swim:self.fish_trial(mid,row[0],swim)
+        else:self.use_at(mid,row[0])
         picks=[]
         for a in e['steps']:
             if a.get('alola_starter'):picks.append('球球海狮')
             elif 'alola_quiz' in a:picks.append(a['alola_quiz']['choices'][a['alola_quiz']['correct']])
             elif 'alola_circuit' in a:picks.extend(circuit_inputs(a['alola_circuit']))
-            elif 'alola_poipole' in a:picks.append('一起出发')
+            elif 'alola_poipole' in a:
+                picks.append('稍后再来' if key=='a_poipole' and self.delay_gift else '一起出发')
         for text in picks:
             if self.state['buttons']:assert self.select(text),(key,self.state['buttons'],text)
         if key=='a_royal':
@@ -168,12 +198,17 @@ class Player(KalosPlayer):
                 assert opts,(key,self.state['dialog'])
                 self.select(opts[0])
         if key not in self.state['flags'] and capture:
-            for retry in range(5):
-                if not self.state['bag'].get('高级球',0):break
-                print('CAPTURE RETRY',key,self.state['fights'],self.state['bag'].get('高级球',0),flush=True)
+            # Use regular field controls to recover between encounters. The
+            # previous battle may have exhausted the party or the preferred ball.
+            for retry in range(9):
+                ball=next((b for b in self.capture_balls if self.state['bag'].get(b,0)>0),None)
+                if not ball:return False
+                print('CAPTURE RETRY',key,self.state['fights'],ball,self.state['bag'][ball],flush=True)
+                self.do('mode',value='travel')
+                self.nurse('alola_center_hauoli' if key=='a_nebby' else 'alola_center_lanakila')
                 self.enter(mid)
                 row=next(r for r in self.state['actors'] if r[1]==key)
-                self.do('throw_with',item='高级球',species=capture['alola_capture'])
+                self.do('throw_with',item=ball,species=capture['alola_capture'],soften=False)
                 self.use_at(mid,row[0])
                 if key in self.state['flags']:break
         if key not in self.state['flags']:
@@ -209,9 +244,13 @@ def main():
     ap.add_argument('--godot',default='godot');ap.add_argument('--pack',type=Path)
     ap.add_argument('--version',choices=['sun','moon','ultra_sun','ultra_moon'],default='sun')
     ap.add_argument('--transfer',choices=['boxed','carried'],default='boxed')
+    ap.add_argument('--return-gift',action='store_true')
     ap.add_argument('--legends',action='store_true')
     ap.add_argument('--title-defense',action='store_true')
-    ap.add_argument('--foreign-starter',action='store_true');ap.add_argument('--resume',type=Path)
+    ap.add_argument('--foreign-starter',action='store_true')
+    source=ap.add_mutually_exclusive_group()
+    source.add_argument('--resume',type=Path)
+    source.add_argument('--legacy',type=Path,help='first trip to Melemele on a previous regional save')
     ap.add_argument('--result-save',type=Path);ap.add_argument('--checkpoints',type=Path)
     ap.add_argument('--stop-at',default='a_credits')
     args=ap.parse_args()
@@ -219,11 +258,13 @@ def main():
     with tempfile.TemporaryDirectory(prefix='alola-journey-') as tmp:
         folder=Path(tmp);env=dict(os.environ,POKESAGA_CHAPTER_TEST_DIR=tmp)
         cmd=[args.godot,'--headless','--fixed-fps','60']+(['--main-pack',str(args.pack.resolve())] if args.pack else ['--path',str(ROOT)])
-        if args.resume:shutil.copyfile(args.resume,folder/'save.json')
+        if args.legacy and args.foreign_starter:ap.error('--legacy already supplies the incoming party')
+        if args.resume or args.legacy:shutil.copyfile(args.resume or args.legacy,folder/'save.json')
         if args.foreign_starter and not args.resume:
             subprocess.run([*cmd,'--script',str(ROOT/'tools/test_first_chapter.gd'),'--','play'],cwd=folder,env=env,check=True)
-        startup=[] if args.resume else ['--',*(() if args.foreign_starter else ('new-alola',)),'alola-'+args.transfer,args.version]
+        startup=[] if args.resume else ['--',*(() if args.legacy or args.foreign_starter else ('new-alola',)),'alola-'+args.transfer,args.version]
         p=Player(AlolaRoutes(args.version),cmd,env,folder,startup)
+        p.delay_gift=args.return_gift
         p.result_save=args.result_save;p.checkpoints=args.checkpoints;p.save_slot=folder/'save.json'
         try:
             for _ in range(18):
@@ -236,6 +277,13 @@ def main():
                     if not p.scene(e):
                         p.recover(k)
                         break
+                    if k=='a_poipole' and p.delay_gift:
+                        assert 'a_poipole_received' not in p.state['flags']
+                        p.enter('alola_altar' if args.version=='ultra_sun' else 'alola_moone')
+                        assert p.scene(next(row for row in p.routes.book['events'] if row['id']=='a_poipole_return'))
+                        assert 'a_poipole_received' in p.state['flags']
+                        assert not any(row[1]=='a_poipole_return' for row in p.state['actors'])
+                        print('RETURN GIFT PASS',p.pos,flush=True)
                     if k==args.stop_at:break
                 if args.stop_at in p.state['flags']:break
             assert args.stop_at in p.state['flags']
@@ -244,7 +292,19 @@ def main():
                 assert len(d['regional_badges']['alola'])==4 and d['hall_of_fame']['alola']
                 if not args.resume:assert d['map']=='alola_home'
                 assert ('a_ultra_necrozma' in d['flags'])==args.version.startswith('ultra')
-            if args.legends:p.legends()
+            if args.legends:
+                # Keep a normal in-game save. Reload only on exhaustion of all
+                # regular balls, never on a missing actor or a bad story flag.
+                p.do('save')
+                checkpoint=p.save_slot.read_bytes()
+                for attempt in range(6):
+                    if p.legends():break
+                    print('OUT OF BALLS, RELOAD BEFORE EXCURSION',attempt+1,flush=True)
+                    p.do('quit');p.process.wait(timeout=15)
+                    p.save_slot.write_bytes(checkpoint)
+                    p=Player(AlolaRoutes(args.version),cmd,env,folder)
+                    p.result_save=args.result_save;p.checkpoints=args.checkpoints;p.save_slot=folder/'save.json'
+                else:raise AssertionError('all ordinary capture supplies exhausted in six attempts')
             if args.title_defense:p.defend()
             print('ALOLA JOURNEY PASS',args.version,args.transfer,args.stop_at,flush=True)
         finally:

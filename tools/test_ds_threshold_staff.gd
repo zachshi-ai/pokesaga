@@ -24,13 +24,16 @@ func run():
 		var region: String=SETS[era][0]
 		if region=="unova":db.set_unova_era(era)
 		var where:=Vector2i(int(row[2]),int(row[3]))
-		for open: bool in [false,true]:
+		var rules:=row[6].split(",",false)
+		# Partial progress must never open a gate requiring two achievements.
+		var complete:=(1<<rules.size())-1
+		for state in range(complete+1):
 			world.taken={"s_flower_path":era=="flower","u2_started":era=="b2"}
-			if open:
-				for flag in row[6].split(",",false):world.taken[flag]=true
+			for i in rules.size():
+				if state & (1<<i):world.taken[rules[i]]=true
 			world.load_map(db.load_map(region,row[1]))
 			var gates: Array=world.map_data.warps.filter(func(w):return point(w.at)==where and w.to.map==row[4])
-			var wanted: String=row[7] if open or row[1] in ["unova_10","sinnoh_224"] else "npc_at_threshold"
+			var wanted: String=row[7] if state==complete or row[1] in ["unova_10","sinnoh_224"] else "npc_at_threshold"
 			var got: String=gate(gates[0]) if gates.size()==1 else "ambiguous threshold"
 			if got!=wanted:
 				failures+=1
@@ -46,5 +49,5 @@ func run():
 	films.restore_dressing_room(save)
 	if not save.flags.get("us_dressing_room",false):failures+=1
 	print("DS door staff ",count," conditional passage checks, failed ",failures)
-	print("DS DOOR STAFF PASS" if failures == 0 and count == 42 else "DS DOOR STAFF FAIL")
-	quit(int(failures > 0 or count != 42))
+	print("DS DOOR STAFF PASS" if failures == 0 and count == 43 else "DS DOOR STAFF FAIL")
+	quit(int(failures > 0 or count != 43))

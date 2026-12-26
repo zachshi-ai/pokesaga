@@ -4,7 +4,7 @@ const CAPS := {"green":"丰缘原色","red":"朱红","blue":"宝蓝","black":"�
 static var sheets: Dictionary
 
 static func speed(field,previous: Vector2i,dir: Vector2i) -> float:
-	if field.map_data.get("region","")!="kalos" or not field.running or not field.taken.get("k_skates",false):return 1.0
+	if field.bike or preload("res://core/kalos_rides.gd").at(field.map_data,field.player_pos) or field.map_data.get("region","")!="kalos" or not field.running or not field.taken.get("k_skates",false):return 1.0
 	var style: String=field.taken.get("ks_skate_mode","normal")
 	if style=="dash" and dir==-previous:return .65
 	if style=="parallel" and dir.x*previous.x+dir.y*previous.y==0:return .78
@@ -12,7 +12,7 @@ static func speed(field,previous: Vector2i,dir: Vector2i) -> float:
 
 static func pose(field,body: Sprite2D) -> void:
 	body.rotation=0
-	if not field.running or not field.walking or not field.map_data.get("kalos_native",false) or not field.taken.get("k_skates",false):return
+	if field.bike or preload("res://core/kalos_rides.gd").at(field.map_data,field.player_pos) or not field.running or not field.walking or not field.map_data.get("kalos_native",false) or not field.taken.get("k_skates",false):return
 	var style: String=field.taken.get("ks_skate_mode","normal")
 	var t: float=clampf(field.walk_timer/maxf(field._step_duration,.01),0,1)
 	if field.jumping and style in ["cosmic","spin","backflip"]:

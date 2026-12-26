@@ -227,6 +227,16 @@ func load_map(region_id: String, map_id: String) -> Dictionary:
 
 	data["id"] = map_id
 	data["region"] = region_id
+	if region_id=="unova" and map_id.begins_with("unova_pass_") and unova_era=="bw":
+		# The same pier serves two different ports over the two chapters.
+		# set_unova_era invalidates this cache, including the sign text.
+		const Passages=preload("res://core/world_passages.gd")
+		for warp in data.warps:
+			var port:=Passages.unova_terminus(data,warp.to,unova_era)
+			if port.map!=warp.to.map:
+				warp.to=Passages.atlas_return(data,port,load_map(region_id,port.map))
+		for obj in data.objects:
+			if obj.has("bw_text"):obj.text=obj.bw_text
 	if data.get("alola_native",false):
 		data.objects.append_array(load("res://core/alola_routes.gd").objects(data))
 	if region_id=="kalos" and data.has("kalos_zone"):
@@ -234,7 +244,7 @@ func load_map(region_id: String, map_id: String) -> Dictionary:
 		data.objects.append_array(preload("res://core/kalos_items.gd").objects(data))
 		data.objects.append_array(preload("res://core/kalos_hotel.gd").objects(data))
 		if data.get("kalos_center",false):
-			data.objects.append({"kind":"pc","name":"电脑","at":data.kalos_anchors.pc})
+			data.objects.append({"kind":"pc","name":"电脑","at":data.kalos_anchors.pc,"native_fixture":data.has("street_plan")})
 	if data.has("platinum_native"): preload("res://core/sinnoh_field.gd").populate(data)
 	region["maps"][map_id] = data
 	return data
@@ -400,12 +410,18 @@ func bag_evo_key(row: Dictionary) -> String:
 			return key
 	return ""
 
+# Some route gifts, cafés and older saves used "medicine" for the same pocket.
+func bag_category(key: String) -> String:
+	return "heal" if key == "medicine" else key
+
 func field_item_fields(row: Dictionary) -> Dictionary:
 	var evo_key := bag_evo_key(row)
 	if not evo_key.is_empty():
 		return {"name":evo_item_name(evo_key), "category":"evo", "evo":evo_key}
 	var name := str(row.get("name", ""))
 	var key := str(row.get("item", name)).trim_prefix("ITEM_")
+	if name in ["RageCandyBar","愤怒馒头"] or key=="RAGE_CANDY_BAR":
+		return {"name":"愤怒馒头","category":"heal"}
 	var machine := ""
 	if key.length() == 4 and key.right(2).is_valid_int():
 		if key.begins_with("TM"): machine = "招式学习器 " + key.right(2)
@@ -419,6 +435,8 @@ func field_item_fields(row: Dictionary) -> Dictionary:
 		held = str(held_keys_by_name[name])
 	if held_items.has(held):
 		return {"name":item_name(held), "category":"held", "held":held}
+	if not name.is_empty() and bag_category(str(row.get("category", ""))) == "heal":
+		return {"name":name, "category":"heal"}
 	return {}
 
 func normalize_bag(bag: Array) -> Array:

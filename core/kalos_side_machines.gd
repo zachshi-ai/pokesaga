@@ -5,6 +5,9 @@ const QUIZ := [[62,"哪一招在没有携带道具时威力会翻倍？","杂技
 static func interact(g,r: Dictionary) -> void:
 	match str(r.action):
 		"machine":
+			if r.has("after") and g._flags().get("ks_"+str(r.id),false):
+				g._dialog([r.after],r.name)
+				return
 			Field.give_machine(g,int(r.tm),r.get("hidden",false))
 			load("res://core/kalos_side.gd").save_event(g,r)
 			g._dialog(["获得了%s。"%Field.machine_name(g,int(r.tm),r.get("hidden",false))])
@@ -43,7 +46,7 @@ static func interact(g,r: Dictionary) -> void:
 			g._pick("要参观这组卡洛斯艺术品吗？",["听导览","离开"],func(i):
 				if i!=0:return
 				g.save_data.kalos_style=mini(255,int(g.save_data.get("kalos_style",0))+2)
-				g._persist();g._dialog(["这幅画记录了卡洛斯人与宝可梦的旅行。放慢脚步，密阿雷的故事就藏在这些细节里。"],r.name))
+				g._persist();g._dialog(preload("res://core/kalos_gallery.gd").tour(g._flags()),r.name))
 
 static func reminder(g,forget: bool) -> void:
 	var scale:="心之鳞片"

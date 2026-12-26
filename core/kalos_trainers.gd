@@ -1,7 +1,11 @@
 extends RefCounted
 
 const CAST := {"Youngster":"短裤小子","Lass":"迷你裙","Preschooler":"幼儿园小朋友","Schoolboy":"男同学","Schoolgirl":"女同学","Rising Star":"希望训练家","Ace Trainer":"精英训练家","Sky Trainer":"天空训练家","Roller Skater":"轮滑手","Veteran":"资深训练家","Backpacker":"背包客","Battle Girl":"对战少女","Hiker":"登山男","Worker":"工人","Gardener":"园丁","Psychic":"超能力者","Hex Maniac":"灵异迷","Artist":"画家","Tourist":"游客","Swimmer ♀":"泳装女子","Swimmer ♂":"泳装男子","Fisherman":"垂钓者","Furisode Girl":"和服少女","Black Belt":"空手道王","Fairy Tale Girl":"童话少女","Pokémon Breeder":"培育家","Pokémon Ranger":"巡护员","Punk Girl":"不良少女","Punk Guy":"不良少年"}
-const GFX := {"Lass":"lass","Beauty":"beauty","Battle Girl":"battle_girl","Black Belt":"blackbelt","Gardener":"breeder","Hiker":"hiker","Worker":"hiker","Fisherman":"fisherman","Fairy Tale Girl":"picnicker","Preschooler":"tuber","Schoolgirl":"lass","Swimmer ♂":"swimmer_m","Swimmer ♀":"swimmer_f","Pokémon Breeder":"breeder","Pokémon Ranger":"ranger","Sky Trainer":"bird_keeper","Ace Trainer":"cooltrainer_m","Roller Skater":"camper","Backpacker":"camper","Artist":"gentleman","Furisode Girl":"aroma_lady","Punk Girl":"battle_girl","Punk Guy":"rocker"}
+const GFX := {"Lass":"lass","Beauty":"beauty","Battle Girl":"battle_girl","Black Belt":"blackbelt","Gardener":"breeder","Hiker":"hiker","Worker":"hiker","Fisherman":"fisherman","Fairy Tale Girl":"picnicker","Preschooler":"tuber","Schoolgirl":"lass","Swimmer ♂":"swimmer_m","Swimmer ♀":"swimmer_f","Pokémon Breeder":"breeder","Pokémon Ranger":"ranger","Sky Trainer":"bird_keeper","Ace Trainer":"cooltrainer_m","Roller Skater":"running","Backpacker":"camper","Artist":"artist","Furisode Girl":"aroma_lady","Punk Girl":"battle_girl","Punk Guy":"rocker",
+	"Schoolboy":"schoolkid","Psychic":"psychic","Hex Maniac":"hex_maniac","Veteran":"expert_m","Rising Star":"cooltrainer_m",
+	"Tourist":"picnicker","Poké Fan":"pokefan_f","Mysterious Sisters":"hex_maniac","Brains & Brawn":"blackbelt",
+	"Poké Fan Family":"pokefan_f","Rangers":"ranger","Ace Duo":"cooltrainer_m","Honeymooners":"beauty",
+	"Punk Couple":"rocker","Artist Family":"artist"}
 const PAIRS := ["Ace Duo","Artist Family","Brains & Brawn","Honeymooners","Mysterious Sisters","Poké Fan Family","Punk Couple","Rangers"]
 const FACING := {"up":Vector2i.UP,"down":Vector2i.DOWN,"left":Vector2i.LEFT,"right":Vector2i.RIGHT}
 static var locations: Dictionary
@@ -25,10 +29,16 @@ static func roster(map: Dictionary,flags: Dictionary,rows: Array) -> Array:
 		var flag:="k_trainer_"+id
 		var label:="%s %s"%[CAST.get(person[1],"训练家"),person[0]]
 		var roster_data: Dictionary=registry.y if flags.get("k_version","x")=="y" and registry.y.has(id) else registry.teams
-		result.append({"at":pos,"name":label,"gfx":GFX.get(person[1],"youngster"),"facing":["down","left","up","right"][i%4],
+		var directions:Array=map.get("kalos_trainer_facing",[])
+		var facing:String=directions[i] if i<directions.size() else ["down","left","up","right"][i%4]
+		result.append({"at":pos,"name":label,"gfx":GFX.get(person[1],"youngster"),"facing":facing,
 			"kalos_trainer":flag,"sky_battle":person[1]=="Sky Trainer","defeated":flags.get(flag,false),
 			"battle":{"name":label,"team":roster_data[id],"double":person[1] in PAIRS,"sky_battle":person[1]=="Sky Trainer"},
 			"lines":["来一场宝可梦对战吧！"],"post":["下次见面时，让我看看你和伙伴的新招式吧。"]})
+		var water:Array=map.get("physics",{}).get("water",[])
+		if person[1] in ["Swimmer ♂","Swimmer ♀"] and not water.is_empty() and int(water[int(pos[1])][int(pos[0])])!=0:
+			result.back().in_water_pose=true
+			result.back().field_art="fr_"+str(GFX[person[1]])+"_water_"+("left" if facing=="right" else facing)
 	return result
 
 static func talk(g,row: Dictionary) -> bool:

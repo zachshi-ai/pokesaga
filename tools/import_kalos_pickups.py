@@ -54,6 +54,10 @@ def run(pages):
     berries=json.loads((data/'berries.json').read_text())
     areas={f'route{i}':'kalos_'+str(i) for i in range(2,23)}
     areas.update(dict(zip(CAVES, ('kalos_forest','kalos_cave','kalos_glitter','kalos_reflection','kalos_frost','kalos_victory','kalos_terminus_cave','kalos_lost_hotel','kalos_azure'))))
+    # Hand-placed spurs can be gated by charge rocks or ice. The largest
+    # dry component heuristic would flatten them back onto one clearing.
+    fixed={row['flag']:(mid,row["at"]) for mid,rows in (json.loads((data/'kalos_pickups.json').read_text()).items()
+           if (data/'kalos_pickups.json').exists() else []) for row in rows}
     output=defaultdict(list)
     for stem,mid_name in areas.items():
         md=json.loads((data/'regions/kalos/maps'/(mid_name+'.json')).read_text())
@@ -74,10 +78,15 @@ def run(pages):
             if any(word in desc for word in ('given',' gift','trade','purchase','after defeat','after beating','from ','hotel guest','daily','sold','shop','berry tree')):continue
             record=item_record(name,evo,held,berries)
             if not record:continue
+            # The last section of 18 lists Inver's score rewards. They
+            # already come from kalos_side_city.reward, never as free loot.
+            if stem=="route18" and n>=11 and (record[1]=="evo" or record[0] in ("不变之石","神奇糖果")):continue
             point=location(rows,desc,zlib.crc32((stem+str(n)+name).encode()));rows.remove(point)
+            dest=mid_name
+            if md.get("street_plan"):dest,point=fixed.get(f"k_pick_{stem}_{n}",(dest,point))
             gates=[k for k in ('cut','strength','waterfall','surf','rock smash') if k in desc]
             kind='hidden' if 'dowsing' in desc or 'hidden' in desc else 'item'
-            output[mid_name].append({'kind':kind,'at':list(map(int,point)),'flag':f'k_pick_{stem}_{n}',
+            output[dest].append({'kind':kind,'at':list(map(int,point)),'flag':f'k_pick_{stem}_{n}',
                                      'kalos_item':record,'requires_moves':[k.upper().replace(' ','_') for k in gates]})
     (data/'kalos_pickups.json').write_text(json.dumps(output,ensure_ascii=False,separators=(',',':'))+'\n')
     print('Placed',sum(map(len,output.values())),'items across',len(output),'locations')

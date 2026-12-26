@@ -83,6 +83,7 @@ def gear_water(p,mid,goals):
     f=p.routes.fields[mid].data;m=f['platinum_gym'];water=m['kind']=='water'
     actors={tuple(n[0]) for n in p.state['actors']}
     grid=f['physics']['collision'];layers={}
+    sides=f['physics'].get('dirblock')
     buttons={(x,y):v for x,y,v in m['buttons']}
     for stage in range(3 if water else 4):
         layer=[r.copy() for r in grid]
@@ -99,6 +100,8 @@ def gear_water(p,mid,goals):
         def edges(node):
             at,stage=node
             for k,end,_ in neighbors_on(layers[stage],at,actors):
+                _,_,mask,reverse=VECTORS[k]
+                if sides and sides[end[1]][end[0]]&mask:continue
                 value=buttons.get(end)
                 after=stage if value is None else value if water else (stage+value)%4
                 yield k,(end,after),end
@@ -141,39 +144,59 @@ def lift_plan(p,mid,goals,target_floor=3):
     if plan is None:raise RuntimeError(('Canalave lifts',p.pos,s))
     engine_walk(p,mid,plan)
 
+def mat_reach(tiles,actors):
+    # Four-neighbour closure for many switch positions on the same floor.
+    width=len(tiles[0])+2
+    def bit(point):
+        x,y=map(int,point)
+        return 1<<(x+1+(y+1)*width)
+    floors=sum(bit((x,y))for y,row in enumerate(tiles)for x,v in enumerate(row)if not v and (x,y)not in actors)
+    def reach(start,balls,tires):
+        free=floors & ~sum(bit(p)for p in (*balls,*tires))
+        zone=bit(start)
+        while True:
+            step=zone|(((zone>>width)|(zone<<width)|(zone>>1)|(zone<<1))&free)
+            if step==zone:return zone
+            zone=step
+    return bit,reach
+
+
+def punches(strikes,bit,zone,balls,tires):
+    for i,x,y,dx,dy,a,b in strikes:
+        at=x-dx,y-dy
+        if balls[i]!=(x,y) or not bit(at)&zone:continue
+        u,v=x,y
+        while True:
+            near=u+dx,v+dy
+            if (u,v)==(a,b) or near in tires or near in balls:break
+            u,v=near
+        if (x,y)==(u,v) and near not in tires:continue
+        after=list(balls)
+        after[i]=u,v
+        yield at,tuple(after),tires-{near},(dx,dy)
+
+
 def bag_plan(p,mid,goals):
-    data=p.routes.fields[mid].data;m=data['platinum_gym'];s=p.state['pl_gym_state']
-    bags=tuple(map(tuple,s['bags']));tires=frozenset(map(tuple,s['tires']));static=data['physics']['collision'];rails=m['rails']
-    actors={tuple(row[0]) for row in p.state['actors']}
+    data=p.routes.fields[mid].data
+    m=data['platinum_gym'];s=p.state['pl_gym_state']
+    bags=tuple(map(tuple,s['bags']));tires=frozenset(map(tuple,s['tires']))
+    bit,reach=mat_reach(data['physics']['collision'],{tuple(row[0])for row in p.state['actors']})
+    target=sum(bit(k) for k in goals)
     q=deque([(p.pos[1:],bags,tires,[])]);visited=set()
     while q:
         at,balls,wheels,schedule=q.popleft()
-        blocked=actors|set(balls)|wheels
-        neighborhood={at};work=[at]
-        for here in work:
-            for _,end,_ in neighbors_on(static,here,blocked):
-                if end not in neighborhood:neighborhood.add(end);work.append(end)
-        if goals.keys()&neighborhood:
-            for stand,dir in schedule:
+        zone=reach(at,balls,wheels)
+        if target&zone:
+            for stand,direction in schedule:
                 if not move_to(p,mid,{stand}):raise RuntimeError(('bag stance',stand,p.pos))
-                p.do('face',dir=dir)
+                p.do('face',dir=direction)
             return
-        key=min(neighborhood),balls,wheels
+        key=zone,balls,wheels
         if key in visited:continue
         visited.add(key)
-        for i,pos in enumerate(balls):
-            for stance,k in around(pos).items():
-                if stance not in neighborhood:continue
-                dx,dy,*_=VECTORS[k];x,y=pos;remain=wheels
-                while True:
-                    nx,ny=x+dx,y+dy;t=rails[y*32+x]
-                    if not 0<=nx<32 or not 0<=ny<32 or t==2 and dy or t==3 and dx or t==5 and dx<0 or rails[ny*32+nx]==1 or (nx,ny) in balls:break
-                    if (nx,ny) in remain:remain=remain-{(nx,ny)};break
-                    x,y=nx,ny
-                    if rails[y*32+x]==4:break
-                if pos==(x,y) and remain==wheels:continue
-                after=list(balls);after[i]=(x,y)
-                q.append((stance,tuple(after),remain,schedule+[(stance,k)]))
+        for stand,after,remain,delta in punches(m["strikes"],bit,zone,balls,wheels):
+            direction=next(k for k,d in VECTORS.items() if tuple(d[:2])==delta)
+            q.append((stand,after,remain,schedule+[(stand,direction)]))
     raise RuntimeError(('no punching-bag route',p.pos,goals,len(visited)))
 
 def solve_local(p,mid,key,goals):
@@ -203,6 +226,25 @@ def snow_route(p,mid,goals):
                 x,y=nx,ny;travel=True
                 if not ice[y][x]:break
             if travel:yield k,((x,y),remaining),(x,y)
-    plan=path(start,lambda n:n[0] in goals,explore)
-    if plan is None:raise RuntimeError(('Snowpoint ice',p.pos))
-    engine_walk(p,mid,plan)
+    # Prefer open centre crossings. Remember the snow left behind, as
+    # returning to the same stop after another run can open a new direction.
+    from heapq import heappush,heappop
+    middle={pt for pt in balls if pt[0]==11}
+    heap=[(0,0,start)];order=0
+    previous={start:None};distance={start:0};seen=set()
+    while heap:
+        _,_,here=heappop(heap)
+        if here in seen:continue
+        if here[0] in goals:
+            plan=[]
+            while previous[here]:
+                here,k,end=previous[here];plan.append((k,end))
+            engine_walk(p,mid,plan[::-1])
+            return
+        seen.add(here)
+        for k,nxt,end in explore(here):
+            d=1+distance[here]
+            if nxt in seen or d>=distance.get(nxt,10**9):continue
+            distance[nxt]=d;previous[nxt]=(here,k,end);order+=1
+            heappush(heap,(d+5*len(middle&nxt[1]),order,nxt))
+    raise RuntimeError(('Snowpoint ice',p.pos))

@@ -30,13 +30,15 @@ def approaches(warp):
     return [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
 
 
-def connected_floor(room, allow_surf=False):
+def connected_floor(room, allow_surf=False, climb=True, start=None):
     phy = room['physics']
     dry = ~np.array(phy['collision'], bool)
     water = np.array(phy.get('water', np.zeros_like(dry)), bool)
     # World.can_enter permits a mounted rider on a water cell including a
     # colliding water mesh, and dismounts on the adjoining walkable shore.
     walk = dry | water if allow_surf else dry & ~water
+    if not climb and 'waterfall' in phy:
+        walk &= ~np.asarray(phy['waterfall'],bool)
     for warp in room['warps']:
         if warp.get('trigger') in ('door', 'step'):
             x, y = warp['at']
@@ -46,7 +48,7 @@ def connected_floor(room, allow_surf=False):
         walk[y, x] = False
     labels, _ = ndimage.label(walk)
     height, width = labels.shape
-    x, y = room['spawn']
+    x, y = start or room['spawn']
     components = {labels[y, x]}
     assert 0 not in components, (room['id'], 'spawn', room['spawn'])
 
@@ -71,6 +73,17 @@ for k, m in maps.items():
     reached = connected_floor(m)
     seawater_entries = set()
     seawater_doors = []
+    if k=='kalos_zone_344':
+        # Follow the first shaft through the excavation floor. Confirm
+        # its two return stairs really do connect opposite banks.
+        west=reached
+        lower=maps['kalos_zone_345']
+        down=next(w for w in m['warps'] if w['to']['map']==lower['id'] and any(map(west,approaches(w))))
+        around=connected_floor(lower,start=tuple(down['to']['at']))
+        ends=[tuple(w['to']['at']) for w in lower['warps'] if w['to']['map']==k and any(map(around,approaches(w)))]
+        assert len(ends)==2 and sum(map(west,ends))==1, (k,ends)
+        east=connected_floor(m,start=next(pt for pt in ends if not west(pt)))
+        reached=lambda pt:west(pt) or east(pt)
     if k in ('kalos_12', 'kalos_azure'):
         wet = np.array(m['physics']['water'], bool)
         def at_sea(point):
@@ -93,6 +106,121 @@ for k, m in maps.items():
         for point in seawater_entries:
             if reached(point):
                 fail.append((k, 'water arrival accessible without Surf', point))
+    beyond_falls=set()
+    if k in ('kalos_zone_322','kalos_zone_328'):
+        # Both river mouths split Victory Road. A rider can cross to the
+        # far doors without scaling the optional falls on the eastern side.
+        afloat = connected_floor(m,allow_surf=True,climb=False)
+        on_other_side=([(10,55),(18,42),(47,41)] if k.endswith('322') else [(32,14)])
+        for landing in on_other_side:
+            assert landing in entries[k] and not reached(landing) and afloat(landing),(k,landing)
+            seawater_entries.add(landing)
+        for warp in m['warps']:
+            if any(map(reached, approaches(warp))): continue
+            assert any(map(afloat,approaches(warp)))
+            seawater_doors.append(warp)
+        assert len(seawater_doors)==len(on_other_side)
+        for name in ('trainer2','trainer3'):
+            pt=tuple(m['kalos_anchors'][name])
+            assert not reached(pt) and afloat(pt)
+            beyond_falls.add(pt)
+        if k.endswith('328'):
+            prize=tuple(m['kalos_anchors']['side8'])
+            assert not any(map(afloat,approaches({'at':prize})))
+            assert afloat((49,47)) and not afloat((49,41))
+            afloat=connected_floor(m,allow_surf=True)
+            assert afloat(prize) and afloat((49,41))
+            beyond_falls.add(prize)
+    if k=='kalos_zone_324':
+        upper=connected_floor(maps['kalos_zone_323'])
+        assert upper((20,105))
+        assert not reached((10,24)) and (10,24) in entries[k]
+        gallery=reached
+        secret=connected_floor(m,start=(10,24))
+        assert secret((23,17)) and secret((23,15)) and not secret((30,81))
+        assert any(o['kind']=='rock' and o['at']==[23,16] for o in m['objects'])
+        reached=lambda xy:gallery(xy) or secret(xy)
+    if k=='kalos_21':
+        afloat=connected_floor(m,allow_surf=True)
+        beyond_falls.add(tuple(m['kalos_anchors']['side7']))
+        for cell in [(79,24),(25,67),*beyond_falls]:
+            assert not reached(cell) and afloat(cell),('wrong surf route',cell)
+        blocked=dict(m,physics=dict(m["physics"]))
+        solid=np.array(m['physics']['collision'])
+        solid[69,41]=1
+        blocked['physics']['collision']=solid.tolist()
+        upstream=connected_floor(blocked,allow_surf=True)
+        assert not upstream((25,67)) and not upstream((25,75)) and upstream((79,24))
+    if k=='kalos_20':
+        # A branch is useful only if it has a way home. Walk the
+        # directed links from every landing, including one-way turns.
+        assert len([w for w in m['warps'] if w['to']['map']==k])==29
+        for landing in entries[k]:
+            onward=connected_floor(m,start=landing)
+            assert all(map(onward,entries[k])),('forest trap',landing)
+            checks+=1
+    if k=='kalos_village':
+        afloat=connected_floor(m,allow_surf=True)
+        shore=connected_floor(m,allow_surf=True,climb=False)
+        cave=next(w for w in m['warps'] if w['to']['map']=='kalos_unknown_dungeon')
+        seawater_doors.append(cave)
+        seawater_entries.add((45,25))
+        assert not reached((45,25)) and shore((45,25)) and (45,25) in entries[k]
+        above=tuple(m['kalos_anchors']['side8'])
+        assert not shore(above) and afloat(above)
+        beyond_falls.add(above)
+    if k=='kalos_19':
+        afloat=connected_floor(m,allow_surf=True)
+        wet=np.array(m["physics"]["water"],bool)
+        for role in ('trainer3','side3'):
+            x,y=m['kalos_anchors'][role]
+            assert wet[y,x]==(role=='trainer3') and afloat((x,y)) and not reached((x,y)),role
+            beyond_falls.add((x,y))
+        for pt in ((38,40),(37,65),(65,86)):
+            assert not reached(pt) and afloat(pt), (k,pt)
+        for pt in ((40,79),(37,78),(37,80),(9,98),(56,55)):
+            assert reached(pt), (k,'bridge inaccessible on foot',pt)
+    if k=='kalos_12':
+        # The west bank supplies Lapras. The ranch, town road and the
+        # offshore stone are separated from the arrival by actual water.
+        on_foot = reached
+        ranch = connected_floor(m,start=(77,33))
+        assert on_foot((37,16)) and on_foot(tuple(m['kalos_anchors']['side1']))
+        assert not on_foot((77,33)) and not on_foot((121,50))
+        assert ranch((121,50)) and not ranch((103,23)) and afloat((103,23))
+        assert not ranch((37,16)) and afloat((37,16)) and afloat((121,50))
+        reached = lambda xy: on_foot(xy) or ranch(xy)
+    if k=='kalos_azure':
+        for name in ('trainer1','trainer2','trainer4','trainer5','trainer6','side1'):
+            point=tuple(m['kalos_anchors'][name])
+            assert not reached(point) and afloat(point), (name,point,'expected island or water')
+            beyond_falls.add(point)
+    if k=='kalos_8':
+        beach_start=(99,94)
+        beach=connected_floor(m,start=beach_start)
+        afloat=connected_floor(m,allow_surf=True,start=beach_start)
+        cliff=reached
+        assert cliff((120,19)) and cliff((114,97)) and not cliff(beach_start)
+        assert beach((99,7)) and not afloat((120,19)), "cliff bypass"
+        reached=lambda xy:cliff(xy) or beach(xy)
+        for name in ("trainer4","trainer8","trainer10","trainer11","side12"):
+            point=tuple(m['kalos_anchors'][name])
+            assert not reached(point) and afloat(point),(name,point,"expected water route")
+            beyond_falls.add(point)
+    if k=='kalos_22':
+        # League approach remains open to walkers. Check both directions
+        # on the optional upper reach, with Surf alone and with Waterfall.
+        assert reached((4,44)) and reached((68,49))
+        falls_gate=next(w for w in m['warps'] if w['to']['map']=='kalos_chamber_emptiness')
+        seawater_doors.append(falls_gate)
+        seawater_entries.add((62,58))
+        assert (62,58) in entries[k]
+        beyond_falls.add(tuple(m['kalos_anchors']['side6']))
+        afloat=connected_floor(m,allow_surf=True)
+        downstream=connected_floor(m,allow_surf=True,climb=False)
+        for xy in [(62,58),(54,58),(53,57),(22,61),*beyond_falls]:
+            assert not downstream(xy) and afloat(xy), ('bypassed falls or cannot arrive',xy)
+        assert not any(map(downstream,approaches(falls_gate)))
     for point in entries[k]:
         available = afloat if point in seawater_entries else reached
         if not available(point):
@@ -104,7 +232,8 @@ for k, m in maps.items():
             fail.append((k, 'no approach', warp['at']))
         checks += 1
     for point in m['kalos_anchors'].values():
-        if not any(map(reached, approaches({'at': point}))):
+        available = afloat if tuple(point) in beyond_falls else reached
+        if not any(map(available, approaches({'at': point}))):
             fail.append((k, 'no actor approach', point))
         checks += 1
     img=m['hoenn_art']['scene'][0].replace('res://','')

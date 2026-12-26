@@ -97,7 +97,8 @@ static func play(g,row: Dictionary) -> void:
 		"tree_intro":
 			g._pick("想向哪位前辈挑战？",["赤红","青绿","稍后再来"],func(i):
 				if i<2:
-					var rival:=row.duplicate(true)
+					# Both visitors offer the same one-time match.
+					var rival:Dictionary=side().rows()["tree_gate"].duplicate(true)
 					rival.team=159+i
 					rival.name=["赤红","青绿"][i]
 					rival.text=["……！","好啊！就让我们在这里较量一次吧。"][i]

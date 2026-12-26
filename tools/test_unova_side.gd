@@ -30,7 +30,7 @@ func actor(key: String) -> Dictionary:
 		if not g._flags().get(flag,false):g._flags()[flag]=true
 	map_for(row)
 	for n in g.world.npcs:
-		if n.get("unova_side","")==key:return n
+		if n.get("unova_side","")==key or key in n.get("unova_topics",[]):return n
 	check(false,"missing actor on field "+key)
 	return {}
 
@@ -46,6 +46,13 @@ func speak(key: String) -> void:
 		g.world.finish_walk()
 		g.world.facing={Vector2i.DOWN:"up",Vector2i.UP:"down",Vector2i.RIGHT:"left",Vector2i.LEFT:"right"}[v]
 		g._on_action()
+		if n.has("unova_topics"):
+			var choice:String="检查收服进度" if key=="b2_charms" else "自然保护区许可"
+			for button in g.menu_layer.find_children("*","Button",true,false):
+				if button.is_visible_in_tree() and button.text==choice:
+					button.pressed.emit()
+					return
+			check(false,"missing desk choice "+choice)
 		return
 	check(false,"no adjacent tile "+key)
 
@@ -66,14 +73,33 @@ func run() -> void:
 	var total:=0
 	for era in ["bw","b2"]:
 		for rows in side.data().pickups[era].values():total+=rows.size()
-	check(total==1068,"both native versions' visible and hidden pickups")
+	check(total==1089,"both periods including the crown, gallery and five platform rewards")
+	check(side.data().pickups.b2.abyssal_ruins_8[0][3]=="RELIC_CROWN","crown resolved from local script")
 	for row in side.book():
 		var flags: Dictionary={}
 		for need in row.requires:flags[need]=true
 		var m: Dictionary=db.load_unova_map(row.map,row.era)
 		if m.is_empty():check(false,"unloaded zone "+row.id);continue
 		var resolved: Array=side.decorate(m,flags,[])
-		check(resolved.any(func(n):return n.get("unova_side","")==row.id),"appears "+row.id)
+		var actors:=resolved.filter(func(n):return n.get("unova_side","")==row.id or row.id in n.get("unova_topics",[]))
+		check(actors.size()==(5 if row.type=="statues" else 1),"appears "+row.id)
+		for actor in actors:
+			var cast:=load("res://core/unova_cast.gd")
+			var identity:String=cast.character(actor)
+			if actor.has("field_prop"):
+				check(identity=="" and preload("res://core/emerald_field.gd").prop_texture(actor.field_prop)!=null,"object "+row.id)
+			elif actor.has("field_art"):
+				check(identity=="" and ResourceLoader.exists("res://assets/npc/"+actor.field_art+".png"),"field image "+row.id)
+			else:
+				check(identity!="","no visitor graphics "+row.id)
+				if identity=="":continue
+				var s:=Sprite2D.new()
+				for face in ["down","left","right","up"]:
+					cast.draw(s,identity,face)
+					check(s.texture!=null and s.texture.get_image().get_used_rect().has_area(),"pose "+row.id+" "+face)
+				s.free()
+			if row.name=="红豆杉博士":check(identity=="105","Juniper "+row.id)
+			if row.name=="竹兰":check(identity=="215","Cynthia "+row.id)
 		if not row.requires.is_empty():check(not side.active(row,{}),"story gate "+row.id)
 	speak("bw_look")
 	check(g._flags().get("u1_super_rod",false) and g._bag_count("厉害钓竿")==1,"Looker initiates hunt and gives rod")
@@ -181,7 +207,8 @@ func field_actions() -> void:
 	map_for({"map":"unova_5","era":"b2"})
 	var route: Dictionary=g.world.map_data
 	var visible: Array=route.objects.filter(func(o):return o.get("unova_item","")=="SUPER_REPEL")
-	var hidden: Array=route.objects.filter(func(o):return o.get("kind","")=="unova_hidden")
+	var hidden: Array=route.objects.filter(func(o):return o.get("kind","")=="unova_hidden" and o.get("unova_item","")=="HYPER_POTION")
+	check(route.objects.any(func(o):return o.get("kind","")=="unova_hidden" and o.get("unova_item","")=="PASS_ORB"),"wireless route 5 supply available offline")
 	check(visible.size()==1 and hidden.size()==1,"route 5 places both pickup styles")
 	if visible.is_empty() or hidden.is_empty():return
 	var name: String=side.item_name("SUPER_REPEL")

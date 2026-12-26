@@ -31,3 +31,21 @@ def push(player, event):
         dx,dy,*_ = VECTORS[direction]
         player.visit(mid, (at[0]-dx,at[1]-dy), direction)
     assert key in player.state['flags'], (key,player.pos,player.state['dialog'])
+
+
+def league_pass(player):
+    """Enter from the south. In the paired row, pushing the right
+    stone into the east corridor would leave it wedged at the bend.
+    Work around the left stone and push it back after breaking the rock.
+    """
+    mid = "sinnoh_victory_road_2f"
+    player.visit(mid,(20,16))
+    for x,y,direction in [
+        (16,18,"d"),(17,18,"d"),    # smash the two loose rocks
+        (17,27,"d"),(17,28,"l"),(16,28,"d"),
+        (5,31,"d"),(4,32,None),(3,33,None),(4,34,"r"),(5,34,"u"),
+        (9,35,"d"),(22,37,"r")
+    ]:
+        player.visit(mid,(x,y),direction)
+    player.visit(mid,(23,26))
+    player.visit("sinnoh_victory",(7,47))

@@ -34,11 +34,19 @@ class PlatinumRoutes(Routes):
             "sinnoh_mt_coronet_6f":(("sinnoh_spear","sinnoh_spear_pillar_distorted"),"sinnoh_spear_pillar_distorted" if "s_spear_tag" in self.flags and "s_giratina" not in self.flags else "sinnoh_spear"),
         }
         edges=super().edges(loc)
+        # Enter the passing bay after moving the boulder, never from the
+        # blind side. Going north needs three pushes, south only one.
+        if loc[0]=="sinnoh_mt_coronet_1f_north_room_1":
+            avoid={(28,31):"u",(29,28):"u",(29,30):"d"}.get(loc[1:3])
+            edges=[(k,dest) for k,dest in edges if k!=avoid]
         pair=variants.get(loc[0])
         if not pair: return edges
         return [(k,dest.get("platinum_alternates",{}).get(pair[1],dict(dest,map=pair[1])) if isinstance(dest,dict) and dest.get("map") in pair[0] else dest) for k,dest in edges]
 
     def projection(self, dest):
+        # Before the boss leaves the rift the lower tunnel is guarded.
+        if dest.get("map")=="sinnoh_mt_coronet_1f_tunnel_room" and dest.get("at")==[16,13] and not self.flags.intersection({"s_dist_boss","s_spring"}):
+            return None
         if dest.get("map")=="sinnoh_vista_lighthouse_elevator":
             back=dest.get("remember_passage",{}).get("destination",{}).get("map")
             if back=="sinnoh_sunyshore": return ("sinnoh_lighthouse",6,10)
@@ -69,6 +77,17 @@ class PlatinumPlayer(EmeraldPlayer):
         return state
 
     def go(self,goals,until_flag=None):
+        # After defeating Volkner, return over the actual bridge
+        # configuration in each room, including reloading on a switch.
+        gear="sinnoh_sunyshore_city_gym_room_"
+        if "s_badge_8" in self.state["flags"] and goals and all(not pt[0].startswith(gear) for pt in goals):
+            while self.pos[0].startswith(gear):
+                mid=self.pos[0]
+                south=next(w for w in self.routes.fields[mid].data["warps"] if w["trigger"]=="down")
+                gyms.gear_water(self,mid,{tuple(south["at"])})
+                target=south["to"]
+                self.do("walk",legs=[["d",[target["map"],*target["at"]]]])
+                assert self.pos[0]==target["map"],("missed rotary exit",mid,self.pos)
         if self.pos[0].startswith(rift.PREFIX) and goals and all(pos[0].startswith(rift.PREFIX) for pos in goals):
             return rift.travel(self,goals,until_flag)
         return super().go(goals,until_flag)
@@ -79,7 +98,9 @@ class PlatinumPlayer(EmeraldPlayer):
         machines={15:(1,2),19:(2,4),57:(3,5),70:(4,6),432:(5,3),249:(6,1),127:(7,8),431:(8,7)}
         moves=frozenset(move for mon in self.state["party"] for move in mon[5] if move in machines
             and {"s_hm_%s"%machines[move][0],"s_badge_%s"%machines[move][1]}<=flags)
-        if self.routes.field_moves!=moves: Routes.edges.cache_clear()
+        if self.routes.field_moves!=moves:
+            Routes.edges.cache_clear()
+            self.routes.edges.cache_clear()
         return moves
 
     def enter(self,mid):
@@ -191,6 +212,7 @@ class PlatinumPlayer(EmeraldPlayer):
             "s_league_rival":("sinnoh_222",66,"sinnoh_sunyshore_city_pokecenter_1f"),
         }
         if key in workouts: self.train(*workouts[key])
+        if key=="s_league_rival":rocks.league_pass(self)
 
     def scene(self,event):
         mid=self.registry[event["map"]]
@@ -226,6 +248,9 @@ class PlatinumPlayer(EmeraldPlayer):
         for event in self.events:
             key=event["id"]
             if key in self.state["flags"]: continue
+            # A save made farther along the route may legitimately have
+            # passed a time-limited encounter added after the save.
+            if any(f in self.state["flags"] for f in event.get("until",[])):continue
             print("NEXT",key,self.pos,flush=True)
             self.prepare(key)
             self.scene(event)

@@ -62,13 +62,16 @@ static func interact(g,r: Dictionary) -> void:
 		"keys":
 			if not f.get("us_b2_ruin_switch",false):
 				g._dialog(["石门上写着：从圆环中央向下六步，再向右九步，寻找地面的开关。"]);return
-			var rooms:=["岩山之间"]
-			var dest:=["unova_b2_zone_611"]
 			if f.get("us_b2_enc_377",false):
-				if g._bag_count("铁钥匙")==0:g._give_item("铁钥匙",1,"key");g._persist()
-				rooms.append("黑金之间")
-				dest.append("unova_b2_zone_613")
-			if f.get("us_b2_icekey",false):rooms.append("冰山之间");dest.append("unova_b2_zone_612")
+				if g._bag_count("铁钥匙")==0:g._give_item("铁钥匙",1,"key")
+				if not f.get("us_b2_ironkey",false):side().mark(g,"us_b2_ironkey")
+			# Use the actual doors so a locked wing is never selectable.
+			var rooms: Array=[]
+			var dest: Array=[]
+			for w in g.world.map_data.warps:
+				if not w.has("ruin_key") or not load("res://core/unova_campaign.gd").eligible(w.to.unova_requires,f):continue
+				rooms.append(w.ruin_key)
+				dest.append(w.to.map)
 			rooms.append("离开")
 			g._pick("使用哪一把遗迹钥匙？",rooms,func(i):
 				if i<dest.size():warp(g,dest[i]))
@@ -157,7 +160,10 @@ static func interact(g,r: Dictionary) -> void:
 			g._dialog(["把%s托付给你了。"%mon.name],who)
 		"lake","lakes":
 			if not done:side().mark(g,flag)
-			g._dialog(["三道身影分别飞向七宝市、天堂之塔和23号道路。"],who)
+			if done:
+				g._dialog(["沿着石桥去看那三块水晶，上面还映着它们离去的方向。"],who)
+			else:
+				g._dialog(["三道身影分别飞向七宝市、天堂之塔和２３号道路。","水晶也跟着亮起来了。走到石台前看看吧。"],who)
 		"dragonstone":
 			if not done:
 				battle(g,"N",special().teams.n,func():grant(g,"DARK_STONE",flag,"N"))
@@ -200,16 +206,21 @@ static func interact(g,r: Dictionary) -> void:
 			g._dialog(["7号道路的风雨稍稍平息了。留意合众道路间突然卷起的暴风。"],who)
 		"statues":
 			var count:=int(f.get(flag,0))
-			if count>=5:g._dialog(["五座石像都已经苏醒。"]);return
+			var site:=int(r.get("votive_index",count))
+			var mask:int=side().awakened(f)
+			if site<0 or site>=5 or mask&(1<<site):g._dialog(["这里的石像已经苏醒。"]);return
+			if not g._has_party():g._dialog(["先带上能战斗的伙伴。"]);return
 			var bar: String=side().item_name("RAGE_CANDY_BAR")
 			if g._bag_count(bar)==0:g._dialog(["沙里像是埋着一只宝可梦。也许它会对愤怒馒头作出反应。"]);return
 			g._pick("用%s唤醒石像？"%bar,["使用","取消"],func(i):
-				if i!=0:return
+				if i!=0 or g._bag_count(bar)<=0 or side().awakened(f)&(1<<site):return
 				var mon:=Party.make(555,35,Field.moves_for(555,35,f))
 				mon.unova_stationary=true
 				mon.ability=161
 				g._consume_item(bar)
+				f.us_bw_votives=mask|(1<<site)
 				f[flag]=count+1
+				g.world.refresh_story_actors(f)
 				g._persist()
 				g._start_wild_battle(555,35,"",func(result):
 					if result=="b" and g._party_fainted():g._blackout(),"none",0,mon))
@@ -230,7 +241,10 @@ static func interact(g,r: Dictionary) -> void:
 			var target: Dictionary=g.get_node("/root/Data").load_map("unova",r.destination)
 			if target.is_empty():return
 			g._pick("前往%s？"%target.name,["出发","留下"],func(i):
-				if i==0:g._do_warp({"region":"unova","map":r.destination,"at":target.spawn}))
+				if i!=0:return
+				if r.id=="b2_return_flight":
+					g._do_warp({"region":"unova","map":r.destination,"at":[31,47],"facing":"up","unova_native":true})
+				else:g._do_warp({"region":"unova","map":r.destination,"at":target.spawn}))
 		"permit":
 			var left: Array=special().regional.filter(func(id):return not seen(g,int(id)))
 			if done:g._dialog(["吹寄市的风露会送你去自然保护区。"],who)
@@ -250,10 +264,19 @@ static func interact(g,r: Dictionary) -> void:
 			if r.era=="bw" and not [638,639,640].all(func(n):return side().has_mon(g,n)):
 				g._dialog(["岩壁上有三道剑痕。让三位圣剑士和凯路迪欧一起来吧。"]);return
 			FR.pick_party(g,"让哪只凯路迪欧读懂剑痕？",func(m):return int(m.species_id)==647,func(slot):
-				g._tm_teach_one(548,slot,g.get_node("/root/Data").move_of(548).name,true,func():
+				var mon: Dictionary=g.save_data.party[slot]
+				var awaken:=func():
 					if r.era=="b2":
-						Party.set_form(g.save_data.party[slot],"KELDEO_RESOLUTE")
-						Dex.record(g.save_data,g.save_data.party[slot],true)))
+						Party.set_form(mon,"KELDEO_RESOLUTE")
+						Dex.record(g.save_data,mon,true)
+				# A visitor from the earlier chapter can already know the
+				# move. Trigger the form without consuming a second slot.
+				if r.era=="b2" and mon.get("form","")!="KELDEO_RESOLUTE" and mon.moves.any(func(v):return int(v)==548):
+					awaken.call()
+					g._persist()
+					g._dialog(["伙伴认出了剑痕，展现出觉悟的样子。"],who)
+				else:
+					g._tm_teach_one(548,slot,g.get_node("/root/Data").move_of(548).name,true,awaken))
 		"duel","alder":
 			var day:=Time.get_date_string_from_system()
 			if f.get(flag,"")==day:g._dialog(["今天的对战很精彩。我们下次再见。"],who);return
@@ -397,7 +420,7 @@ static func use_item(g,name: String) -> bool:
 		elif best<99999:hint="信号来自%s%s方，约 %d 步。"%["北" if nearest.y<0 else "南" if nearest.y>0 else "","西" if nearest.x<0 else "东" if nearest.x>0 else "",best]
 		g._dialog([hint],"探宝器")
 		return true
-	if name in ["奖牌盒","即时通讯器","遗忘物","物品箱"]:
+	if name in ["奖牌盒","即时通讯器","遗忘物","物品箱","装饰物盒"]:
 		return preload("res://core/unova_side_activities.gd").use_item(g,name)
 	return false
 

@@ -46,11 +46,11 @@ func run():
 	save.slot=args[0]
 	check(save.new_game(),"temporary fresh save")
 	var d=save.existing()
-	d.region="johto";d.map="hgss_safari_zone_entrance_interior";d.pos=[5,6];d.money=750;d.johto_field_revision=1;d.chapters={"johto":"carried"};d.flags={"j2_started":true}
+	d.region="johto";d.map="hgss_safari_zone_entrance_interior";d.pos=[19,3];d.money=750;d.johto_field_revision=1;d.chapters={"johto":"carried"};d.flags={"j2_started":true}
 	check(save.save(d),"open gate fixture")
 	g=load("res://scenes/boot.tscn").instantiate();root.add_child(g);await process_frame
 	g.title_screen.continue_button.pressed.emit();await process_frame
-	position(Vector2i(5,6))
+	check(g.world.player_pos==Vector2i(19,6),"old staff exit falls back to right public lane")
 	up()
 	check(g.world.map_data.id=="hgss_safari_zone_entrance_interior" and g.save_data.money==750,"lighthouse story blocks early arrival")
 	g._close_all_dialogs()
@@ -75,6 +75,7 @@ func run():
 		var m=root.get_node("Data").load_map("johto","hgss_safari_zone_%02d"%i)
 		check(m.get("hgss_encounters",{}).size()==3 and m.get("encounter_rate",0)>0,"area encounter bank "+str(i))
 	g.save_data.money=1000
+	position(Vector2i(19,6))
 	up();press("入园");await process_frame
 	travel("hgss_safari_zone_04",[15,29])
 	g.rng.seed=1947

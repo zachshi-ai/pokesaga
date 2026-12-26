@@ -78,6 +78,11 @@ func run() -> void:
 					if e.id=="k_mega_trial":expect(cfg.kalos_trial and cfg.team[0].held=="LUCARIONITE","tower trial")
 				sim.flags[e.id]=true
 				expect(campaign.event(sim,"talk",ctx).is_empty(),"repeated event "+e.id)
+				if e.id=="k_sleeping":
+					var waiting:Array=campaign.roster(m,sim.flags,[])
+					expect(waiting.any(func(r):return r.role=="sleeping_guest" and r.name=="卡比兽" and Vector2i(r.at[0],r.at[1])==Vector2i(159,78)),"sleeping on bridge")
+					expect(waiting.any(func(r):return r.role=="bridge_watch") and not waiting.any(func(r):return r.name=="莎娜"),"watchman stays alone")
+				if e.id=="k_snorlax":expect(not campaign.roster(m,sim.flags,[]).any(func(r):return r.name=="卡比兽"),"guest left bridge")
 				if not e.has("resident"):
 					expect(not campaign.roster(m,sim.flags,[]).any(func(r):return r.role==e.id),"NPC left after "+e.id)
 			var corridor:=sim.flags.duplicate(true)

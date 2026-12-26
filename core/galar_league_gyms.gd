@@ -78,8 +78,8 @@ static func actors(map:Dictionary,f:Dictionary)->Array:
 		if not s.get("empty_"+str(i),false):
 			list.append(actor(m.pens[i],"wild_%d"%i,["六尾","烧火蚣","烛光灵"][i],["galar_gym_vulpix","galar_gym_sizzlipede","galar_gym_litwick"][i],true))
 	if n==6:
-		for xy:Array in s.get("revealed",[]):
-			# A revealed pit still triggers a fall when walked on; rendering it as a nonblocking object is handled by the field.
+		for xy:Array in marked_pits(m,f,s):
+			# The same tile can still collapse after the hole has been seen.
 			var hole:=actor(xy,"hole","陷坑","galar_gym_pit",true)
 			hole["pass_through"]=true
 			list.append(hole)
@@ -89,6 +89,24 @@ static func deny(g,words:String)->bool:
 	g.held_dir="";g.run_held=false
 	g._dialog([words],"道馆工作人员")
 	return true
+static func reception(g,n:int,f:Dictionary)->bool:
+	var cfg:=section(n,f)
+	var rule:String={2:"留心成对的管道。四处阀门都需要动过一次。",3:"北侧草坪左边是选手通道。捕捉得两分，击倒得一分。",4:"从左右两侧转动座椅，在南侧登车。",5:"作答会影响战斗中的能力。记住每一位对手的名字。",6:"探测器震得越厉害，就越接近陷坑。",7:"这里不能极巨化。路障后面还有人等着你。",8:"请带两只有战斗力的伙伴，准备好天气双打。"}[n]
+	var lead:="本馆馆主是%s，获胜可得%s。"%[cfg.leader,cfg.badge]
+	if f.get("g_badge_%d"%n,false):
+		return deny(g,"你已经拿到%s了。北门可直接去%s的对战场。"%[cfg.badge,cfg.leader])
+	if not ok(f,n):return deny(g,lead+"现在还不能入场，请先完成当地的挑战登记。")
+	if cleared(f,n):return deny(g,lead+"任务已完成。穿过北门，直接去对战场吧。")
+	return deny(g,lead+("北门通往道馆任务。" if n!=3 else "")+rule)
+
+static func through(g,mission:String,pitch:String,outward:bool)->bool:
+	var room:Dictionary=g.get_node("/root/Data").load_map("galar",mission)
+	for w in room.warps:
+		if (str(w.to.map)==pitch)!=outward:
+			g._do_warp(w.to)
+			return true
+	return deny(g,"选手通道暂时关闭。")
+
 static func warp(g,target:Dictionary)->bool:
 	var name:=str(target.get("map",""))
 	var here:=current_map(g)
@@ -101,7 +119,7 @@ static func warp(g,target:Dictionary)->bool:
 	if not data().gyms.has(str(n)):return false
 	if not ok(f,n):return deny(g,"尚未取得本次挑战资格。跟随当地的道馆挑战剧情，再来登记。")
 	if name==id(n,"mission") and not cleared(f,n) and not f.get(key(n,"briefed"),false):
-		var briefs={2:"转动红色、黄色和蓝色阀门。每次转动，同色管道会交换出水方向。",3:"和场内的训练家争夺五分！击倒野生宝可梦得一分，捕捉得两分。对手先将它击倒就不得分。",4:"站在旋转座椅的左侧或右侧按 A 转动，再站到南边按 A 登上座椅。对准轨道拐弯处的红色弹簧。",5:"这是舞台选拔！战斗时请回答问题，答对会提高能力，答错会降低能力。",6:"探测器距离陷坑越近，振动越强。找到安全的落脚处，穿过三段标记线。",7:"沿商店街去地下舞台。呐喊队会在沿途设下路障，这里也没有极巨化能量点。",8:"请带上至少两只有战斗力的伙伴。三位龙之训练家轮流以双打考验你对天气的运用。"}
+		var briefs={2:"转动红色、黄色和蓝色阀门。每次转动，同色管道会交换出水方向。",3:"和场内的训练家争夺五分！击倒野生宝可梦得一分，捕捉得两分。对手先将它击倒就不得分。",4:"站在旋转座椅的左侧或右侧按 A 转动，再站到南边按 A 登上座椅。对准轨道拐弯处的红色弹簧。绿色箭头是单向回程口。",5:"这是舞台选拔！战斗时请回答问题，答对会提高能力，答错会降低能力。",6:"探测器距离陷坑越近，振动越强。找到安全的落脚处，穿过三段标记线。",7:"沿商店街去地下舞台。呐喊队会在沿途设下路障，这里也没有极巨化能量点。",8:"请带上至少两只有战斗力的伙伴。三位龙之训练家轮流以双打考验你对天气的运用。"}
 		f[key(n,"briefed")]=true
 		g.held_dir="";g.run_held=false
 		g._dialog([briefs[n]],"道馆工作人员").closed.connect(func():g._do_warp(target),CONNECT_ONE_SHOT)
@@ -119,29 +137,62 @@ static func warp(g,target:Dictionary)->bool:
 		f[key(n,"mission")]=true
 		g._persist()
 	if name==id(n,"mission") and cleared(f,n):
-		if here.get("part","")=="pitch":
-			var map:Dictionary=g.get_node("/root/Data").load_map("galar",name)
-			g._do_warp(map.warps[0].to)
-		else:g._do_warp({"region":"galar","map":id(n,"pitch"),"at":[14,24]})
-		return true
+		return through(g,name,id(n,"pitch"),here.get("part","")=="pitch")
 	return false
+
+# Stored JSON, RPC and in-memory flags may not share a numeric array type.
+# Compare positions in cell space, and retire stale markers on solid ground.
+static func marked_pits(m:Dictionary,flags:Dictionary,s:Dictionary,new_pit:=Vector2i(-1,-1))->Array:
+	var holes:Array=[]
+	if not s.has("revealed") and new_pit.x<0:return holes
+	var traps:Array=m.traps_shield if flags.get("g_version","sword")=="shield" else m.traps
+	var cells:={}
+	for xy:Array in s.get("revealed",[]):cells[as_cell(xy)]=true
+	if new_pit.x>=0:cells[new_pit]=true
+	for xy:Array in traps:
+		if cells.has(as_cell(xy)):holes.append(xy.duplicate())
+	return holes
+
+static func detector(m:Dictionary,at:Vector2i,flags:Dictionary)->int:
+	var distance:=3
+	var traps:Array=m.traps_shield if flags.get("g_version","sword")=="shield" else m.traps
+	for p:Array in traps:
+		distance=mini(distance,absi(at.x-int(p[0]))+absi(at.y-int(p[1])))
+		if not distance:break
+	return distance
+
+static func hint(g)->String:
+	var m:=current_map(g)
+	var n:=int(m.number)
+	var flags:Dictionary=g._flags()
+	if cleared(flags,n):return ""
+	var s:=local(flags,n)
+	if n==3:return "争夺战　%d/5 分"%int(s.get("points",0))
+	if n==6:
+		var intensity:=detector(m,g.world.player_pos,flags)
+		return "标记 %d/3　%s"%[int(s.get("checkpoint",0)),["脚下塌陷","探测强","探测弱","探测平稳"][intensity]]
+	var count:=0
+	if n==2 or n==4:
+		var mask:=int(s.get("valves_seen" if n==2 else "rides",0))
+		for i in (4 if n==2 else 3):
+			if mask & (1<<i):count+=1
+		if n==2:return "阀门　%d/4"%count
+		return "赛道　%d/3"%count
+	for i in m.trainers.size():
+		if trained(flags,n,i):count+=1
+	return "%s　%d/%d"%[{5:"舞台",7:"路障",8:"双打"}[n],count,m.trainers.size()]
 
 static func step(g)->bool:
 	var m:=current_map(g)
 	if m.get("part","")!="mission" or int(m.get("number",0))!=6 or cleared(g._flags(),6):return false
 	var at:Vector2i=g.world.player_pos;var s:=edit(g,6)
 	for door:Dictionary in m.gates:
-		if at.y==int(door.y) and absi(at.x-int(door.x))<=1:
-			s.checkpoint=maxi(int(s.get("checkpoint",0)),int(door.checkpoint))
-			g._show_toast("记录了新的探测起点。")
+		if at.y==int(door.y) and absi(at.x-int(door.x))<=1 and int(door.checkpoint)>int(s.get("checkpoint",0)):
+			s.checkpoint=int(door.checkpoint)
 			g._persist()
-	var distance:=999
-	var traps:Array=m.traps_shield if g._flags().get("g_version","sword")=="shield" else m.traps
-	for p:Array in traps:distance=mini(distance,absi(at.x-int(p[0]))+absi(at.y-int(p[1])))
+	var distance:=detector(m,at,g._flags())
 	if distance==0:
-		var holes:Array=s.get_or_add("revealed",[])
-		var xy:=[at.x,at.y]
-		if not holes.has(xy):holes.append(xy)
+		s.revealed=marked_pits(m,g._flags(),s,at)
 		g.held_dir="";g.run_held=false
 		g.world.warp_to(as_cell(m.checkpoints[int(s.get("checkpoint",0))]))
 		g._show_toast("脚下塌了！从上一处标记重新探路。")
@@ -149,7 +200,8 @@ static func step(g)->bool:
 		return true
 	if distance<3 and at.y>7:
 		if OS.has_feature("mobile"):Input.vibrate_handheld(70 if distance==1 else 30)
-		g._show_toast("探测器强烈振动！留意四周。" if distance==1 else "探测器轻轻振动。")
+	# Update the reading on arrival even when running faster than the HUD timer.
+	if g.has_method("_refresh_hud"):g._refresh_hud()
 	return false
 
 static func cup(g,m:Dictionary,i:int)->bool:

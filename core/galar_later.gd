@@ -187,6 +187,41 @@ static func action(g,act: Dictionary)->void:
 		g._flags().g_water_bike=true
 		g._show_toast("洛托姆自行车已加装浮囊！")
 
+## A keeps fishing on the shore. Crossing requires the local bike, even
+## when a visitor carries a Surf user, another bicycle or an old water save.
+static func shore(g)->bool:
+	var w=g.world
+	var d:Vector2i=w._dir_vec()
+	var tile:Vector2i=w.player_pos+d
+	if w.map_data.id=="galar_circhester" and Rect2i(11,14,5,2).has_point(tile):
+		if w.bike:
+			g._show_toast("下车后再到池边泡脚吧。")
+		else:
+			g._pick("脚边冒着温热的水汽。要和伙伴一起泡泡脚吗？",["歇一会儿","继续赶路"],func(i):
+				if i!=0 or w.map_data.id!="galar_circhester" or w.player_pos+d!=tile:return
+				g._heal_party()
+				g._dialog(["热气顺着脚底漫了上来。伙伴们也都恢复了精神！"],"战竞镇温泉"))
+		return true
+	if not w.is_water(tile):return false
+	var unlocked:bool=g._flags().get("g_water_bike",false) and g._bag_count(BIKE)>0
+	if not unlocked:
+		if g._has_rod():g._fish()
+		else:g._show_toast(g._field_move_hint("SURF","冲浪"))
+	elif w.surfing or w.bike:
+		if g._has_rod():g._fish()
+		else:g._show_toast("骑到岸边会自动收起浮囊。" if w.surfing else "朝水面骑，浮囊会自动展开。")
+	else:
+		var opts:=["骑车下水"]
+		if g._has_rod():opts.append("钓鱼")
+		opts.append("返回")
+		g._pick("使用洛托姆自行车？",opts,func(i):
+			if i==0:
+				if w.player_pos+d!=tile or not w.is_water(tile) or not g._flags().get("g_water_bike",false):return
+				g._toggle_bike()
+				if w.water_bike_ready() and not w.step(d):g._toggle_bike()
+			elif i==1 and opts[i]=="钓鱼":g._fish())
+	return true
+
 static func use(g,nm: String)->bool:
 	if nm==BIKE:
 		if g.world.map_data.region not in ["galar","armor","crown"]:g._dialog(["把洛托姆自行车带回伽勒尔的道路或旷野骑行。"],nm)
@@ -200,7 +235,7 @@ static func use(g,nm: String)->bool:
 			g._pick("乘坐单轨列车？",["前往"+title,"留在这里"],func(i):
 				if i==0:
 					var m: Dictionary=g.get_node("/root/Data").load_map("galar",destination)
-					g._do_warp({"region":"galar","map":m.id,"at":m.spawn,"facing":"down"}))
+					g._do_warp({"region":"galar","map":m.id,"at":m.get("monorail_stop",m.spawn),"facing":"down"}))
 		else:g._dialog(["到宫门市车站或洛兹大厦入口使用钥匙，可以乘坐单轨列车往返。"],nm)
 	elif nm in ["经验糖果XS","经验糖果S","经验糖果M","经验糖果L"]:
 		var amount:=int({"经验糖果XS":100,"经验糖果S":800,"经验糖果M":3000,"经验糖果L":10000}[nm])

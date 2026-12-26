@@ -23,7 +23,17 @@ func audit() -> void:
 					push_error("Unresolved map character %s/%s %s" % [region,file,person])
 					failures += 1
 					continue
-				if texture.get_width() != 16 or texture.get_height() not in [16, 32]:
+				# The tailor sign, den silhouettes and wandering creatures
+				# use cropped art. Keep the trainer sprite contract separate.
+				var art := str(person.get("field_art",person.get("gfx","")))
+				var footprint := texture.get_size()
+				var valid := texture.get_width()==16 and texture.get_height() in [16,32]
+				if art == "galar_fitting_mark":
+					valid = footprint==Vector2(9,14) and person.get("role","")=="venue_fitting"
+				elif art.begins_with("galar_venue_") or art.begins_with("kalos_mon_"):
+					valid = footprint.x>0 and footprint.x<=32 and footprint.y>0 and footprint.y<=32
+					valid = valid and texture.resource_path == Art.DIRECTORY + art + ".png"
+				if not valid:
 					push_error("Unexpected overworld pixel size %s for %s" % [texture.get_size(), person.name])
 					failures += 1
 				var key := texture.resource_path.get_file().get_basename()

@@ -50,30 +50,44 @@ func approach(w: Dictionary, p: Vector2i) -> Array:
 	elif gate-p in DIRS:return [gate-p]
 	return []
 
+# A node must be a place where control actually returns to the player.
+# Ice yields a straight run of steps. Replay each step through the controller.
 func seek(w: Dictionary, limit: int) -> Array:
 	var start:=world.player_pos
 	var queue: Array[Vector2i]=[start]
-	var parent: Dictionary={start:Vector2i.ZERO}
+	var parent: Dictionary={start:start}
 	var tail: Array=[]
 	var cur:=start
 	var index:=0
+	var frozen:bool=world.map_data.get("frozen_floor",false)
 	while index<queue.size() and index<limit:
 		cur=queue[index]
 		index+=1
-		tail=approach(w,cur)
-		if not tail.is_empty():break
-		# Prefer the destination, but always use game movement rules to expand.
-		world.player_pos=cur
+		if not w.is_empty():
+			tail=approach(w,cur)
+			if not tail.is_empty():break
 		for d: Vector2i in DIRS:
-			if parent.has(cur+d) or blocked(d):continue
-			parent[cur+d]=d
-			queue.append(cur+d)
+			world.player_pos=cur
+			var n:=cur+d
+			if (not frozen and parent.has(n)) or blocked(d):continue
+			if frozen:
+				while world.is_ice(n):
+					world.player_pos=n
+					if not world.can_step(d):break
+					if blocked(d):
+						n=cur
+						break
+					n+=d
+			if parent.has(n):continue
+			parent[n]=cur
+			queue.append(n)
 	world.player_pos=start
-	if tail.is_empty():return []
+	if not w.is_empty() and tail.is_empty():return []
 	while cur!=start:
-		var mov: Vector2i=parent[cur]
-		tail.push_front(mov)
-		cur-=mov
+		var prev:Vector2i=parent[cur]
+		var delta:=cur-prev
+		for i in absi(delta.x)+absi(delta.y):tail.push_front(delta.sign())
+		cur=prev
 	return tail
 
 func cross(w: Dictionary, limit: int) -> bool:
@@ -101,29 +115,8 @@ func near_gate(w: Dictionary) -> bool:
 	return false
 
 func walk_floor() -> int:
-	# Traverse to the most distant tile of the connected floor. Parent links
-	# are computed with the same collision, NPC, water and passage rules as input.
-	var start:=world.player_pos
-	var size:=pos(world.map_data.size)
-	var queue: Array[Vector2i]=[start]
-	var parent: Dictionary={start:Vector2i.ZERO}
-	var index:=0
-	while index<queue.size():
-		var here:=queue[index]
-		index+=1
-		world.player_pos=here
-		for d: Vector2i in DIRS:
-			var n:=here+d
-			if parent.has(n) or n.x<0 or n.y<0 or n.x>=size.x or n.y>=size.y or blocked(d):continue
-			parent[n]=d
-			queue.append(n)
-	var cur: Vector2i=queue.back()
-	var moves: Array[Vector2i]=[]
-	while cur!=start:
-		var d: Vector2i=parent[cur]
-		moves.push_front(d)
-		cur-=d
-	world.warp_to(start)
+	var moves:=seek({},world.tile_size.x*world.tile_size.y)
+	world.warp_to(world.player_pos)
 	for d in moves:
 		if not motion(d):return -1
 	return moves.size()

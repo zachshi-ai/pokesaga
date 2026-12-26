@@ -14,8 +14,13 @@ static func character(row: Dictionary) -> String:
 	return key if records.has(key) else ""
 
 static func draw(sprite: Sprite2D, identity: String, face: String, stride := 0) -> void:
+	if records.is_empty(): records=JSON.parse_string(FileAccess.get_file_as_string(ART+"cast.json"))
+	if identity in ["cyclist_f","cyclist_m"]:
+		var suit:={"native_gfx":"OBJ_EVENT_GFX_CYCLING_TRIATHLETE_"+identity.right(1).to_upper()}
+		preload("res://core/hoenn_field.gd").draw(sprite,suit,face,stride)
+		return
 	var idx := int(DIRECTIONS.get(face,DIRECTIONS.down)[clampi(stride,0,2)])
-	var pose := identity+str(idx)
+	var pose := identity+"/"+str(idx)
 	if not frames.has(pose):
 		if not atlas: atlas=load(ART+"cast.png")
 		var rect: Array = records[identity]

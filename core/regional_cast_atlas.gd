@@ -24,7 +24,7 @@ func character(row: Dictionary) -> String:
 
 func draw(sprite: Sprite2D,identity: String,face: String,stride:=0) -> void:
 	var i:=int(FACES.get(face,FACES.down)[clampi(stride,0,2)])
-	var key:=identity+str(i)
+	var key:=identity+"/"+str(i)
 	if not textures.has(key):
 		if not atlas:atlas=load(directory+"cast.png")
 		var pos: Array=data().field[identity]

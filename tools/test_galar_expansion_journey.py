@@ -28,7 +28,24 @@ class ExpansionRoutes(GalarRoutes):
                 self.fields[path.stem] = Field(m, physics)
 
 
+        self.bank = {mid: field.grid["collision"][:] for mid,field in self.fields.items()
+                     if field.data.get("galar_water_approach")}
+        self.riding = False
+
+
 class ExpansionPlayer(GalarPlayer):
+    def field_moves(self):
+        super().field_moves()
+        riding = bool(self.state.get("bike")) and "g_water_bike" in self.state["flags"]
+        if self.routes.riding != riding:
+            self.routes.riding = riding
+            for mid, dry in self.routes.bank.items():
+                f = self.routes.fields[mid]
+                f.grid["collision"] = [0 if riding and f.grid["water"][i] else c
+                                       for i, c in enumerate(dry)]
+            self.routes.edges.cache_clear()
+        return frozenset({57}) if riding else frozenset()
+
     def room_in_party(self, limit):
         while len(self.state["party"]) > limit:
             slot=len(self.state["party"])-1
@@ -116,16 +133,23 @@ class ExpansionPlayer(GalarPlayer):
         f=self.routes.fields[mid]
         grass={(x,y) for y in range(f.h) for x in range(f.w) if f.get("grass",x,y)}
         patch=Habitat(mid,mid,grass,{},14)
-        self.go({(mid,x,y) for x,y in grass})
-        for batch in range(650):
+        for batch in range(1500):
             if cub()[2]>=target:break
             if batch%20==0:
                 self.snapshot("kubfu_training",self.options)
                 print("KUBFU LEVEL",cub()[2],flush=True)
-            if max(self.state["party"][0][6])<2:
-                self.nurse("galar_turffield")
-                self.go({(mid,x,y) for x,y in grass})
-            pace(self,patch,"train")
+            self.do("mode",value="travel")
+            lead = self.state["party"][0]
+            if lead[3] < lead[4]*.55 or sum(lead[6]) < 8 or cub()[3] == 0:
+                self.nurse("galar_motostoke")
+            self.go({(mid,x,y) for x,y in grass})
+            try:
+                pace(self,patch,"train",16)
+            except RuntimeError:
+                if self.pos[0] == mid or not any(row[6] for row in self.state["actors"]):
+                    raise
+                print("TRAINING WHITEOUT",mid,"->",self.pos,flush=True)
+                self.nurse(self.pos[0])
         assert cub()[2]>=target, cub()
         self.do("mode",value="travel")
         self.nurse("galar_turffield")
@@ -136,8 +160,10 @@ class ExpansionPlayer(GalarPlayer):
         self.enter("crown_freezington")
         a=next(a for a in self.state["actors"] if a[3])
         self.use_at(self.pos[0],a[0])
-        self.do("shop",item="精灵球",amount=150)
-        if self.state["money"]>80000:self.do("shop",item="高级球",amount=60)
+        # Top up before a long chain of captures, keeping enough for the next stop.
+        for kind,limit,price in [("高级球",60,1200),("精灵球",100,200)]:
+            count=min(limit-self.state["bag"].get(kind,0),self.state["money"]//price)
+            if count>0:self.do("shop",item=kind,amount=int(count))
         self.do("back")
 
     def station(self, target):
@@ -156,6 +182,13 @@ class ExpansionPlayer(GalarPlayer):
                 self.transfer("伽勒尔")
             else:
                 self.station(mid.split("_")[0])
+        if key == "dlc_honey":
+            self.enter("armor_challenge_beach")
+            assert "g_water_bike" in self.state["flags"]
+            if not self.state["bike"]:
+                self.do("key_item", item="洛托姆自行车")
+                self.close_menus()
+            assert self.state["bike"]
         self.enter(mid)
         actor = next((a for a in self.state["actors"] if a[1] == key), None)
         assert actor and actor[0] == e["at"], (key, self.pos, self.state["actors"])
@@ -163,7 +196,7 @@ class ExpansionPlayer(GalarPlayer):
         if key == "dlc_king_capture":
             wild = 898
         if key == "dlc_split":
-            wild = 894
+            wild, lights = (895, (0,1,2,4,5,6,8)) if self.options.giant == "dragon" else (894, (1,2,3,5,7,8,9))
         if wild:
             ball = next((k for k in ["高级球","超级球","精灵球","大师球"] if self.state["bag"].get(k,0)>=(1 if wild==79 else 10)), "大师球" if self.state["bag"].get("大师球",0) else "精灵球")
             if wild!=79:
@@ -182,38 +215,62 @@ class ExpansionPlayer(GalarPlayer):
                     mid = self.pos[0]
                     if "_fork_" in mid:
                         floor = int(mid.rsplit("_", 1)[1])
-                        mid = f"crown_adventure_{floor}_{'right' if floor == 2 else 'left'}"
+                        forks = getattr(getattr(self, "options", None), "forks", "LRL")
+                        mid = f"crown_adventure_{floor}_{'right' if forks[floor-1] == 'R' else 'left'}"
                         self.enter(mid)
                     raid = next(a for a in self.state["actors"] if a[1].startswith("venue_lair_"))
                     self.use_at(mid, raid[0])
                     continue
                 break
             if key=="dlc_split" and "检查石像" in buttons:
-                for lamp in [1,2,3,5,7,8,9]:self.do("lamp",slot=lamp)
+                for lamp in lights:self.do("lamp",slot=lamp)
                 self.click_exact("检查石像")
                 continue
             preferences = ["雷电兽","煤炭龟","美纳斯","赤面龙","保留租借伙伴",
                            "杰尼龟","恶之塔 · 一击流" if tower=="dark" else "水之塔 · 连击流",
-                           "播种","吹响口哨","电纹 · 雷吉艾勒奇","武道熊师","赫普"]
+                           "播种","吹响口哨","电纹 · 雷吉艾勒奇","武道熊师","武道熊师（连击）","赫普"]
             if key in ("dlc_lair","dlc_beast"):
                 if "换用刚才的宝可梦" in buttons:swap_round+=1
                 swap="保留租借伙伴" if key=="dlc_lair" and swap_round==3 else "换用刚才的宝可梦"
                 preferences=["巨沼怪","煤炭龟","暴雪王","赤面龙",swap]+preferences
+            if key.endswith("_scroll"):
+                preferences=["一起读卷轴"]+[name for name in reversed(buttons) if name.startswith("忘记「")]
             label = next((x for x in preferences if x in buttons), None)
             assert label, (key, buttons)
             self.click_exact(label)
         if wild:
-            for attempt in range(12):
+            for attempt in range(20):
                 if key in self.state["flags"]:break
                 print("RETRY",key,attempt+1,self.state["fights"],flush=True)
+                if self.state["bag"].get("精灵球",0)<15 and self.state["money"]>=5000:
+                    self.buy_balls()
+                    if mid.startswith("armor_"):self.station("armor")
+                    if mid.startswith("galar_"):self.transfer("伽勒尔")
                 if self.pos[0].startswith("crown"):self.nurse("crown_freezington")
                 elif self.pos[0].startswith("galar"):self.nurse("galar_motostoke")
+                elif self.pos[0].startswith("armor_"):
+                    # The dojo nurse is absent before the island story. An
+                    # exhausted party cannot retry with an empty medicine bag.
+                    if "dlc_dojo" in self.state["flags"]:
+                        self.nurse("armor_dojo")
+                    else:
+                        self.transfer("伽勒尔")
+                        self.nurse("galar_wedgehurst")
+                        self.station("armor")
                 else:league_heal(self)
                 self.enter(mid)
-                self.do("throw_with",item="高级球" if self.state["bag"].get("高级球",0)>5 else "精灵球",species=wild,soften=False)
+                self.do("throw_with",item="高级球" if self.state["bag"].get("高级球",0)>5 else "精灵球",species=wild,soften=attempt%3==2)
                 self.use_at(mid,actor[0])
                 if "吹响口哨" in self.state["buttons"]:self.click_exact("吹响口哨")
+                if key=="dlc_split" and "检查石像" in self.state["buttons"]:
+                    for lamp in lights:self.do("lamp",slot=lamp)
+                    self.click_exact("检查石像")
         assert key in self.state["flags"], (key, self.pos, self.state["fights"], self.state["dialog"])
+        if key.endswith("_scroll"):
+            evolved = next(m for m in self.saved()["party"] if m and m.get("armor_kubfu"))
+            assert int(evolved["species_id"]) == 892 and "dlc_urshifu" in self.state["flags"]
+            assert (746 if tower=="water" else 745) in evolved["moves"]
+            assert evolved.get("form","") == ("URSHIFU_RAPID_STRIKE" if tower=="water" else "")
         self.do("mode", value="travel")
         assert all(a[1] != key for a in self.state["actors"]), (key, "actor remained")
 
@@ -245,7 +302,15 @@ def run(args):
                 assert initial["flags"].get("dlc_mustard") and initial["flags"].get("dlc_report") and initial["flags"].get("g_hop_final")
                 if p.pos[0].split("_")[0]!="galar":p.transfer("伽勒尔")
                 invite=next(e for e in rows if e["id"]=="dlc_star_invite")
-                for trio in [(58,245,889),(898,245,889),(57,898,245),(889,25,898),(898,97,57)]:
+                # Use the actual roster earned in this run, including the version mascot.
+                roster=list(initial["party"])+[m for box in initial["boxes"] for m in box["mons"]]
+                caught={int(m["species_id"]):int(m["level"]) for m in roster if m}
+                preferred=[898,888,889,245,892,800,145,890,894,895]
+                ready=[s for s in preferred if s in caught]
+                ready.extend(s for s in sorted(caught,key=caught.get,reverse=True) if s not in ready)
+                assert len(ready)>=3
+                for i in range(min(len(ready),8)):
+                    trio=tuple((ready+ready)[i:i+3])
                     p.doubles_team(trio)
                     p.nurse("galar_wyndon")
                     p.enter("galar_stadium")
@@ -272,13 +337,17 @@ def run(args):
                 if k != "dlc_pass" and args.region=="armor" and not (e["map"].startswith("armor_") or k.startswith("dlc_urshifu")):continue
                 if k != "dlc_pass" and args.region=="crown" and not (e["map"].startswith("crown_") or k in ("dlc_zapdos","dlc_moltres")):continue
                 if (e.get("branch") and e["branch"][1]!=args.tower) or k=="dlc_plot_shadow":continue
+                if k.endswith("_scroll") and "dlc_urshifu" in p.state["flags"]:
+                    continue
                 if k not in p.state["flags"]:
+                    if k.endswith("_scroll"):
+                        p.retrieve(891)
                     if k in ("dlc_view1","dlc_tower_choice","dlc_dark1","dlc_water1"):
                         p.retrieve(891)
                     if k.startswith(("dlc_dark","dlc_water")) and k[-1].isdigit():
                         p.practice_kubfu()
                         league_heal(p)
-                    if k in ("dlc_king_capture","dlc_articuno","dlc_steel") and (p.state["bag"].get("精灵球",0)<125 or p.state["bag"].get("高级球",0)<5):
+                    if k in ("dlc_king_capture","dlc_articuno","dlc_zapdos","dlc_moltres","dlc_steel","dlc_rock","dlc_ice","dlc_split") and (p.state["bag"].get("精灵球",0)<50 or p.state["bag"].get("高级球",0)<15):
                         p.buy_balls()
                     if k=="dlc_rock":p.stone()
                     if k=="dlc_ice":p.find_ice()
@@ -299,6 +368,11 @@ def run(args):
                             print("RENTAL PARTY RETURNED, RETRY",k,retry+1,flush=True)
                     if k=="dlc_king_capture":p.check_reins()
                     p.snapshot(k,args)
+                    if k=="dlc_split":
+                        giant=895 if args.giant=="dragon" else 894
+                        save=read(slot)
+                        assert save["flags"]["dlc_last_giant"]==giant
+                        assert giant in {int(m[1]) for m in p.state["party"]}, ("missing giant",giant)
                 if k==args.stop_at:break
             assert args.stop_at in p.state["flags"], args.stop_at
             if args.result_save:
@@ -314,6 +388,8 @@ if __name__ == "__main__":
     parser.add_argument("--pack",type=Path)
     parser.add_argument("--resume",required=True,type=Path)
     parser.add_argument("--region",choices=["armor","crown","star"],required=True)
+    parser.add_argument("--giant", choices=["electric","dragon"], default="electric")
+    parser.add_argument("--forks", default="LRL", choices=[a+b+c for a in "LR" for b in "LR" for c in "LR"])
     parser.add_argument("--tower",choices=["dark","water"],default="dark")
     parser.add_argument("--stop-at",required=True)
     parser.add_argument("--checkpoints",type=Path)

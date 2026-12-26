@@ -96,7 +96,18 @@ func _cancel() -> void:
 		confirmation = null
 	new_button.grab_focus()
 
+func show_loading(fresh: bool) -> void:
+	if not fresh:
+		continue_button.text = "正在读取存档…"
+	elif is_instance_valid(confirmation):
+		confirm_button.text = "正在出发…"
+	else:
+		new_button.text = "正在出发…"
+
 func show_failure(message: String) -> void:
+	if continue_button:
+		continue_button.text = "继续冒险    ›"
+	new_button.text = "新的冒险"
 	if is_instance_valid(confirmation):
 		_cancel()
 	if not status_line:

@@ -228,6 +228,15 @@ def deck(doc, mid):
         _, indices = ndi.distance_transform_edt(~surface, return_indices=True)
         a, b = indices[:, y, x]
         surface |= shape((w, h), [[(x, y), (int(b), int(a))]], [(x, y, 1, 1)], 3)
+    # Flare the inner shoulder. An edge warp consumes its own step, so
+    # a corner accessible only through the warp is unreachable on foot.
+    shoulders = {"dream_sky": (1, 21), "distortion_altar": (33, 14),
+                 "distortion_threshold": (37, 14)}
+    if mid in shoulders:
+        x, y = shoulders[mid]
+        surface[y, x] = True
+    if mid == "distortion_threshold":
+        surface[8, 37] = True  # World trail on the second eastern spur.
     pic = sky_background((w * P, h * P), rng, sky)
     top = subtile(surface)
     colors = ("#9bbcce", "#eef7ef") if sky else ("#4e4c67", "#aea0b7")

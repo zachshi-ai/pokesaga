@@ -51,8 +51,17 @@ static func interact(g,r: Dictionary) -> void:
 			say(g,r,str(r.txt))
 		"mimi":
 			g._pick("小弥正偷偷看着你。",["跳舞","微笑","模仿它叫","追过去","离开"],func(i):
-				if i in [0,1,2]:say(g,r,"小弥收起警惕，轻轻碰了碰你的手。帅哥邀请它和玛琪艾儿搬进事务所。")
-				elif i==3:g._dialog(["小弥缩进黑暗里。慢一点，让它愿意自己走过来。"]))
+				if i==4:return
+				if i==0:
+					f.erase("ks_mimi_hide")
+					say(g,r,"小弥收起警惕，轻轻碰了碰你的手。帅哥邀请它和玛琪艾儿搬进事务所。")
+					return
+				var next:=posmod(int(f.get("ks_mimi_hide",0))+1,3)
+				f.ks_mimi_hide=next
+				g.world.refresh_story_actors(f)
+				g._persist()
+				var spots:=["派饼摊对面","１３号道路关口以西","火车站东北边"]
+				g._dialog(["小弥一溜烟跑到了%s的巷子里。下次试试跟着它的节奏跳舞吧。"%spots[next]]))
 		"rematch":
 			var today:=Time.get_date_dict_from_system()
 			var stamp:=Time.get_date_string_from_system()

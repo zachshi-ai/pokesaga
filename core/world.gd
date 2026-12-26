@@ -58,6 +58,8 @@ var taken: Dictionary = {}          # 已拿走的物件（存档里记的 flag�
 var _hoenn_storm_phase := -1
 var weather := ""                   # rain / snow / sandstorm / fog / ash ...
 var night := 0.0                    # 0 白天 1 深夜，只影响画面染色与遇敌
+# Sample B at launch only. Bike movement also sets running in low gear.
+var high_gear:=false
 var bike := false                   # 骑车时走路速度翻倍
 var last_event := ""
 ## 上一条 talk 事件对应的是哪个 NPC（按坐标存的，同名 NPC 不会串）
@@ -76,10 +78,18 @@ var run_dur := 8.0 / 60.0
 ## 从矮台阶跳下来：滞空比走路久一点，图上再抬几像素，看着才是「跳」不是「滑」
 var jump_dur := 0.30
 var jumping := false
+var scree_slide := false
+var spin_vector:=Vector2i.ZERO
+var spin_phase:=-1
+var riding_current := false
+var lift_pad: Sprite2D
 var jump_lift := 0.0
 var running := false
 var render_pos := Vector2.ZERO
 var anim_from := Vector2.ZERO
+var backdrop_only := false
+var seam
+var boundary_stride := Vector2.ZERO
 # 上一格没走完的时间余量：不留着的话，每格的节拍会一点点往后漂，
 # 走起来像踩在棉花上
 var walk_carry := 0.0
@@ -89,6 +99,8 @@ var _passages: Dictionary = {}
 var _directional_passages: Dictionary = {}
 var _step_duration := 16.0 / 60.0
 var pending_warp: Dictionary = {}
+var _transferring := false
+var _surf_before_step := false
 signal warp_ready(to: Dictionary)
 
 var _atlas: Texture2D
@@ -100,11 +112,15 @@ var _decal_grass: Array = []
 var _decor_nodes: Array = []
 var _decal_shade: Texture2D
 var _tile_nodes: Array = []
+var ranch_layer: Node2D
+var track_layer: Node2D
 var _player_sprite: Sprite2D
 var _ride_stone: Sprite2D
 var _player_shadow: Sprite2D
 var _shadow_tex: Texture2D
 var _npc_nodes: Array = []
+const Neighbour=preload("res://core/field_neighbours.gd")
+var _turned_neighbour: Sprite2D
 var _obj_nodes: Array = []
 var _night_tint: CanvasModulate
 var _weather_fx: CPUParticles2D
@@ -116,6 +132,7 @@ var hud: Label
 var hint: Label
 
 func _ready() -> void:
+	if backdrop_only:return
 	_atlas = load(ATLAS_PATH)
 	var cols: int = int(_atlas.get_width() / TILE)
 	var total: int = int(_atlas.get_height() / TILE) * cols
@@ -164,9 +181,11 @@ func _ready() -> void:
 ## 原版地图：由 tools/render_emerald_maps.py 从 rom 数据整张渲染好，
 ## 这里只贴图 + 读碰撞表，不再按 16 类地形去拼，房子和道路就是原版的样子。
 var terrain_phase := ""
+var sanctum_lights: Node2D
 var emerald_png_path := ""
 var emerald_collision: Array = []
 var emerald_counter: Array = []
+var service_cells: Dictionary = {}
 var emerald_ledge: Array = []
 var emerald_slide: Array = []      # 冰面：踩上去会被推着走的方向
 var emerald_current: Array = []    # 水流方向
@@ -184,6 +203,10 @@ const Z_DARK := 1600
 const Z_FX := 1700
 var emerald_elevation: Array = []  # Native FRLG height: 1 water, 3 land, 15 layered crossing.
 var last_elevation := 0
+var stone_start:=Vector2i(-1,-1)
+var overpass: Dictionary = {}
+var channel_columns := PackedInt32Array()
+var channel_cells := {}
 var emerald_water: Array = []
 ## 冲浪：站在水上时才算
 var surfing := false
@@ -199,12 +222,54 @@ var emerald_chunks: Array = []
 ## 出门是朝下走出去的，落地也是朝下。以前这里一律重置成 down，进屋会莫名转身。
 var _prev_facing := ""
 
+var seat:=preload("res://core/field_seat.gd").new()
+
 func load_map(data: Dictionary) -> void:
+	seat.offset=Vector2i.ZERO
+	service_cells.clear()
+	for at in data.get("service_counters",[]):
+		service_cells[Vector2i(int(at[0]),int(at[1]))]=true
+	if has_meta("lookout_cell"):remove_meta("lookout_cell")
+	boundary_stride=Vector2.ZERO
+	_dock_lift()
+	stone_start=Vector2i(-1,-1)
+	spin_vector=Vector2i.ZERO
+	spin_phase=-1
+	high_gear=false
+	preload("res://core/platinum_chateau.gd").enter(self,data)
+	preload("res://core/island_lap.gd").cancel(self)
+	preload("res://core/kalos_wheels.gd").cancel(self)
+	if data.get("region","")=="kalos":
+		bike=bike and map_data.get("region","")=="kalos" and preload("res://core/kalos_wheels.gd").allowed(data,taken)
+	elif map_data.get("region","")=="kalos":bike=false
+	if map_data.has("reversal_branch"):preload("res://core/unova_reversal.gd").clear(self)
 	if data.has("hgss"):data=preload("res://core/johto_safari.gd").field(data,taken)
-	if int(data.get("galar_facility",{}).get("number",0)) in [4,6] and taken.get("g_version","sword")=="shield":
+	if int(data.get("galar_facility",{}).get("number",data.get("arena_lobby",0))) in [4,6] and taken.get("g_version","sword")=="shield":
 		data=data.duplicate(true)
 		var layer:Array=data.hoenn_art.scene
 		layer[0]=str(layer[0]).trim_suffix(".png").trim_suffix("_shield")+"_shield.png"
+	# The variant belongs to this save, not to the shared cached city.
+	var elevations:Dictionary=data.get("hoenn_art",{})
+	var alternate:=""
+	if elevations.has("shield_front") and taken.get("g_version","sword")=="shield":
+		alternate="shield_front"
+	elif elevations.has("champion_front") and taken.get("g_champion",false):
+		alternate="champion_front"
+	if alternate!="":
+		data=data.duplicate(true)
+		var pair:Array=elevations[alternate]
+		for row in data.hoenn_art.p:
+			if row[0]==pair[0]:row[0]=pair[1]
+	if data.has("ultra_image") and str(taken.get("a_version","sun")).begins_with("ultra"):
+		# Both editions share the doorway and story flags, but the opening challenger changes.
+		data=data.duplicate(true)
+		data.alola_image=data.ultra_image
+		data.hoenn_art.scene[0]="res://assets/alola/maps/%s.png" % data.alola_image
+		if data.id=="alola_e4_fighting":data.name="联盟・钢之间"
+		for w in data.warps:
+			if w.to.map=="alola_e4_fighting":w.alola_label="联盟・钢之间"
+	if data.has("unova_drifts") or data.has("unova_foliage") or data.has("unova_runoff"):
+		data=preload("res://core/unova_seasons.gd").apply(data,int(Time.get_date_dict_from_system().month))
 	if data.get("unova_dynamic_exits",false):data=preload("res://core/unova_ship.gd").active_map(data,taken)
 	if data.get("platinum_flower","")=="closed" and taken.get("s_flower_path",false):
 		data=JSON.parse_string(FileAccess.get_file_as_string("res://content/platinum_native/flower/%s.json" % data.id))
@@ -230,6 +295,7 @@ func load_map(data: Dictionary) -> void:
 	_passages.clear()
 	_directional_passages.clear()
 	for w in preload("res://core/world_passages.gd").active(data):
+		if w.has("unova_until") and taken.get(w.unova_until,false):continue
 		var p := Vector2i(int(w.at[0]), int(w.at[1]))
 		if (data.has("emerald_original") or data.has("platinum_native") or data.has("unova_native") or data.has("kalos_native") or data.has("alola_native")) and WARP_DIR.has(w.get("trigger","")):
 			_directional_passages[[p,WARP_DIR[w.trigger]]]=w
@@ -238,6 +304,8 @@ func load_map(data: Dictionary) -> void:
 	pending_warp = {}
 	last_event = ""
 	jumping = false
+	scree_slide = false
+	riding_current = false
 	jump_lift = 0.0
 	walk_carry = 0.0
 	walk_timer = 0.0
@@ -250,6 +318,9 @@ func load_map(data: Dictionary) -> void:
 	# 否则 is_emerald() 还是 true，碰撞会去读上一张图的表
 	emerald_collision = []
 	emerald_elevation = []
+	overpass = {}
+	channel_columns.clear()
+	channel_cells.clear()
 	last_elevation = 0
 	emerald_grass = []
 	emerald_counter = []
@@ -297,6 +368,13 @@ func _load_emerald_map(name: String) -> void:
 	emerald_collision = meta.get("collision", [])
 	if map_data.has("platinum_cycling"):emerald_collision=map_data.platinum_cycling["deck" if taken.get("platinum_cycling_deck",false) else "ground"]
 	emerald_elevation = meta.get("elevation", [])
+	overpass = map_data.get("hoenn_art",{}).get("overpass",{})
+	# JSON coordinates can be floats. Integer membership must work on
+	# both editor-loaded and Android-packed maps.
+	channel_columns = PackedInt32Array(overpass.get("wet_columns",[]))
+	channel_cells.clear()
+	# A long span can cross a river and a different dry valley.
+	for q in overpass.get("channel_cells",[]):channel_cells[Vector2i(q[0],q[1])]=true
 	last_elevation = 0
 	emerald_grass = meta.get("grass", [])
 	emerald_wild_any = bool(meta.get("wild_any", false))
@@ -334,6 +412,8 @@ func _load_emerald_map(name: String) -> void:
 	npcs = preload("res://core/frlg_actors.gd").roster(map_data, taken)
 	if map_data.has("mechanisms"):HoennMechanisms.adjust_actors(self,npcs)
 	objects = (map_data.get("objects", []) as Array).duplicate(true)
+	if map_data.has("platinum_cycling") and taken.get("platinum_cycling_deck",false):objects=[]
+	if map_data.has("unova_native"):preload("res://core/unova_strength.gd").project(map_data,objects,taken)
 	if map_data.get("alola_native",false):objects=load("res://core/alola_routes.gd").edition_objects(map_data,taken,objects)
 	if map_data.id=="hoenn_130" and not taken.get("h_mirage_today",false):objects=objects.filter(func(o):return o.get("kind","")!="berry_tree")
 	if map_data.has("hgss") and map_data.hgss.header in ["MAP_ICE_PATH_B1F","MAP_ICE_PATH_B2F"]:
@@ -399,7 +479,7 @@ func is_blocked(p: Vector2i) -> bool:
 			return true
 		for n in npcs:
 			var at: Array = n.get("at", [0, 0])
-			if Vector2i(int(at[0]), int(at[1])) == p:
+			if Vector2i(int(at[0]), int(at[1])) == p and actor_level(p):
 				return true
 		return false
 	var t := tile_at(p)
@@ -412,39 +492,160 @@ func is_blocked(p: Vector2i) -> bool:
 			return true
 	return false
 
+## A street retrofit may replace a few occupied cells without moving
+## any entrance. Each fallback belongs to the same side of the obstacle.
+## Never move a still-usable save, or cross from a path into a pool.
+func nearby_refuge(previous: Vector2i, was_surfing: bool) -> Vector2i:
+	if not is_blocked(previous) and is_water(previous)==was_surfing:
+		return previous
+	for entry in map_data.get("street_refuges",[]):
+		if previous!=Vector2i(int(entry[0]),int(entry[1])):continue
+		var q:=Vector2i(int(entry[2]),int(entry[3]))
+		if was_surfing!=is_water(q) or not warp_at(q).is_empty():continue
+		if not _npc_at(q).is_empty() or _blocked_by_object(q):continue
+		if not was_surfing and blocked_by_terrain(q):continue
+		if was_surfing and is_waterfall(q):continue
+		return q
+	return previous
+
+# One path for resume and the migration test. Local corrections take
+# precedence over a whole-field rebuild, e.g. returning beside a moored ship.
+func resume_footing(spot: Vector2i, afloat: bool, revision: int) -> Vector2i:
+	var adjacent := spot
+	if map_data.has("street_refuges"):
+		adjacent = nearby_refuge(spot, afloat)
+	if map_data.has("unova_native"):
+		adjacent = load("res://core/unova_trainers.gd").clear_spot(self, adjacent, afloat)
+	if adjacent != spot:
+		return adjacent
+	if revision < int(map_data.get("street_plan", 0)):
+		return street_landing(spot, afloat)
+	if revision < 1 and (map_data.has("unova_native") or map_data.has("platinum_native")):
+		if afloat and not is_water(spot) and not taken.get("platinum_cycling_deck",false):
+			for row in map_data.get("street_beached", []):
+				if spot != Vector2i(int(row[0]),int(row[1])):continue
+				var bank := Vector2i(int(row[2]),int(row[3]))
+				if not is_blocked(bank) and warp_at(bank).is_empty() and not is_water(bank):
+					return bank
+		# Small changes such as a new conductor or the end of a jetty should
+		# not send the player to the beginning of an otherwise unchanged map.
+		if not afloat and (is_blocked(spot) or warp_at(spot).get("trigger","") == "step"):
+			for d in [-_dir_vec(),Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP]:
+				var q: Vector2i = spot + d
+				if is_water(q) or is_ice(q) or ledge_bits(q) or not warp_at(q).is_empty(): continue
+				if can_enter(q,d) and _dry_exit(q): return q
+	return spot
+
+# A new sandbar may have water on all four sides. The water-bike unlock
+# allows searching beyond it, but a dismounted player needs a walking exit.
+func _dry_exit(at: Vector2i) -> bool:
+	for d in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
+		var q: Vector2i = at + d
+		if not is_water(q) and not ledge_bits(q) and can_enter(q,d): return true
+	return false
+
+func street_landing(previous: Vector2i, was_surfing: bool) -> Vector2i:
+	if map_data.get("hoenn_art",{}).get("rift",{}).get("folded",false):
+		# A lift pad is a normal floor until A is pressed. Keep valid
+		# ledges and Surf positions, even on disconnected upper planes.
+		if (not is_blocked(previous) or (was_surfing and is_water(previous))) and _npc_at(previous).is_empty():
+			return previous
+		return Vector2i(int(map_data.spawn[0]),int(map_data.spawn[1]))
+	# Pre-redraw exits have a corresponding door in the new plan. Use the
+	# same rule for the player's current location and saved return tickets.
+	for pair in map_data.get("street_relocations", []):
+		if previous == Vector2i(int(pair[0][0]),int(pair[0][1])):
+			previous = Vector2i(int(pair[1][0]),int(pair[1][1]))
+			break
+	return restored_field_position(previous, was_surfing)
+
 ## Use the nearest tile in the spawn's connected walking area when a field is redrawn.
 ## A previous surf save can stay on water. Doors and occupied tiles are never fallback landings.
 func restored_field_position(previous: Vector2i, was_surfing: bool) -> Vector2i:
 	var size_cells := Vector2i(int(map_data.size[0]), int(map_data.size[1]))
 	var bounds := Rect2i(Vector2i.ZERO, size_cells)
-	if was_surfing and bounds.has_point(previous) and is_water(previous) and _npc_at(previous).is_empty() and warp_at(previous).is_empty():
+	var replanned := map_data.has("street_plan")
+	# On a new coastline a previously wet cell can be a disconnected pool.
+	# Search from the shore, with the water upgrade earned in this save.
+	var regional_bike: bool = map_data.get("region","") in ["galar","armor","crown"]
+	var cross_water := replanned and (bool(taken.get("g_water_bike",false)) if regional_bike else was_surfing)
+	var avoid := {}
+	for at in map_data.get("street_actors",[]):
+		avoid[Vector2i(int(at[0]),int(at[1]))]=true
+	if not replanned and was_surfing and bounds.has_point(previous) and is_water(previous) and _npc_at(previous).is_empty() and warp_at(previous).is_empty():
 		return previous
 	# Some Kalos rooms have separate floors joined by a lift or a puzzle teleport.
 	# Only move an old save on an actual new obstruction in those rooms.
-	if map_data.has("kalos_furniture_feet") and bounds.has_point(previous) and not is_blocked(previous) and not is_water(previous) and warp_at(previous).is_empty():
+	if (map_data.has("kalos_furniture_feet") or map_data.get("street_disjoint",false)) and bounds.has_point(previous) and not is_blocked(previous) and not is_water(previous) and warp_at(previous).is_empty():
 		return previous
 	var start := Vector2i(int(map_data.spawn[0]), int(map_data.spawn[1]))
 	var pending: Array[Vector2i] = [start]
 	var seen := {start: true}
+	if replanned and not cross_water and not map_data.get("street_shores",[]).is_empty():
+		pending.clear()
+		seen.clear()
+		for dock in map_data.street_shores:
+			var shore := Vector2i(int(dock[0]),int(dock[1]))
+			if bounds.has_point(shore) and not is_blocked(shore) and warp_at(shore).is_empty():
+				pending.append(shore)
+				seen[shore] = true
 	var best := start
 	var best_distance := 2147483647
 	var index := 0
 	while index < pending.size():
 		var cell := pending[index]
 		index += 1
-		if not is_blocked(cell) and not is_water(cell) and warp_at(cell).is_empty():
+		if cross_water and was_surfing and cell==previous and is_water(cell) and not avoid.has(cell):
+			if not is_waterfall(cell) and _npc_at(cell).is_empty() and warp_at(cell).is_empty():
+				return cell
+		if not avoid.has(cell) and not is_blocked(cell) and not is_water(cell) and warp_at(cell).is_empty():
 			var distance := cell.distance_squared_to(previous)
-			if distance < best_distance:
+			if distance < best_distance and not _blocked_by_object(cell) and (not cross_water or _dry_exit(cell)):
 				best = cell
 				best_distance = distance
-			if distance == 0: break
+				if distance == 0: break
 		for direction in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
 			var next: Vector2i = cell + direction
 			if seen.has(next) or not bounds.has_point(next): continue
+			if not warp_at(next).is_empty(): continue
+			if is_water(next):
+				if not cross_water or not _npc_at(next).is_empty() or is_waterfall(next): continue
+			elif not can_enter(next, direction): continue
+			# A one-way ledge rejected from the north may be legal from below.
 			seen[next] = true
-			if not can_enter(next, direction) or is_water(next) or not warp_at(next).is_empty(): continue
 			pending.append(next)
+	# A second entrance may lead to the opposite side of a Strength puzzle.
+	# Keep the existing square only when that side has a walkable exit of
+	# its own. Never use another section as a fallback for an invalid save.
+	if best!=previous and map_data.has("footpaths") and not was_surfing and not avoid.has(previous):
+		if bounds.has_point(previous) and _independent_exit(previous):
+			return previous
 	return best
+
+func _independent_exit(origin:Vector2i)->bool:
+	if is_water(origin) or is_ice(origin) or ledge_bits(origin) or not warp_at(origin).is_empty():
+		return false
+	if is_blocked(origin) or _blocked_by_object(origin) or not can_enter(origin,Vector2i.ZERO,true):
+		return false
+	var visited:={origin:true}
+	var path:Array[Vector2i]=[origin]
+	for at in path:
+		for dir:Vector2i in [Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]:
+			var outgoing:=_warp_from(at,dir)
+			if not outgoing.is_empty() and outgoing.to.map!=map_data.id:
+				return true
+			var q:=at+dir
+			if visited.has(q) or is_water(q) or is_ice(q) or ledge_bits(q) or not can_enter(q,dir):
+				continue
+			var gate:=warp_at(q)
+			if not gate.is_empty():
+				var trigger:String=gate.get("trigger","step")
+				if gate.to.map!=map_data.id and (trigger=="step" or trigger in WARP_DIR):
+					return true
+				continue
+			visited[q]=true
+			path.append(q)
+	return false
 
 ## 方向阻挡：1 北 / 2 南 / 4 东 / 8 西，表示"从这个方向进不来"
 func dir_mask(p: Vector2i) -> int:
@@ -482,6 +683,11 @@ func _dir_bit(dir: Vector2i) -> int:
 
 ## 从 dir 方向走进 p 这一格行不行（方向性阻挡只挡对应方向）
 func can_enter(p: Vector2i, dir: Vector2i, ignore_mask: bool = false) -> bool:
+	if map_data.has("platinum_lift") and not preload("res://core/platinum_lift.gd").allows(map_data.platinum_lift,p,dir,taken):return false
+	if map_data.has("unova_panels") and not preload("res://core/unova_gyms.gd").open_gallery(map_data.unova_panels,p,dir,taken):return false
+	if map_data.get("id","")=="unova_bw_gym_striaton" and not preload("res://core/unova_gyms.gd").open_curtain(p,dir,taken):return false
+	if map_data.has("rollers") and not preload("res://core/kalos_conveyor.gd").board(map_data,p,dir,taken):return false
+	if map_data.get("id","")=="kalos_gym_shalour" and not preload("res://core/kalos_gyms.gd").skate_gate(p,taken):return false
 	if map_data.get("id","")=="kalos_gym_snowbelle" and not preload("res://core/kalos_gyms.gd").ice_gate(p,taken):return false
 	if not preload("res://core/hoenn_base_effects.gd").allows(self,p,dir):return false
 	if map_data.has("emerald_original") and not preload("res://core/hoenn_items.gd").can_enter(self,p,dir): return false
@@ -494,9 +700,17 @@ func can_enter(p: Vector2i, dir: Vector2i, ignore_mask: bool = false) -> bool:
 		if p.x < 0 or p.x >= trow.size():
 			return false
 		var tv := int(trow[p.x])
-		if tv in [1, 6, 7] or (tv == 2 and not surfing and not water_bike_ready()):
-			return false
+		if tv in [1, 6, 7]:return false
+		if tv==2:
+			if map_data.get("region","") in ["galar","armor","crown"]:
+				if not water_bike_ready():return false
+			elif not surfing:return false
+		if map_data.get("id","")=="galar_gym_4_mission" and dir!=Vector2i.DOWN:
+			for xy in map_data.galar_facility.get("returns",[]):
+				var flight:=Vector2i(int(xy[0]),int(xy[1]))
+				if p==flight or p-dir==flight:return false
 		for n in npcs:
+			if n.get("pass_through",false):continue
 			var nat: Array = n.get("at", [0, 0])
 			if Vector2i(int(nat[0]), int(nat[1])) == p:
 				return false
@@ -524,9 +738,9 @@ func can_enter(p: Vector2i, dir: Vector2i, ignore_mask: bool = false) -> bool:
 		# 坑洞挡人，但原版那种「跳下去到下一层」的坑本身就是传送门，不能挡
 		if is_hole(p) and not hole_filled(p) and not _warp_cells.has(p):
 			return false
-		if not ignore_mask and not emerald_elevation.is_empty():
+		if not ignore_mask and (not emerald_elevation.is_empty() or map_data.get("platinum_gym",{}).get("kind","")=="snow"):
 			var origin := p - dir
-			if _mask_blocks(origin, -dir) or not _heights_connect(origin, p):
+			if _mask_blocks(origin, -dir) or (not emerald_elevation.is_empty() and not _heights_connect(origin, p)):
 				return false
 		if map_data.has("mechanisms") and not HoennMechanisms.gate(self,p,dir,false): return false
 		if not ignore_mask and _mask_blocks(p, dir):
@@ -536,7 +750,7 @@ func can_enter(p: Vector2i, dir: Vector2i, ignore_mask: bool = false) -> bool:
 	for n in npcs:
 		if n.get("pass_through",false):continue
 		var at: Array = n.get("at", [0, 0])
-		if Vector2i(int(at[0]), int(at[1])) == p:
+		if Vector2i(int(at[0]), int(at[1])) == p and actor_level(p):
 			return false
 	return true
 
@@ -612,6 +826,12 @@ func is_water(p: Vector2i) -> bool:
 	var row: Array = emerald_water[p.y]
 	if p.x < 0 or p.x >= row.size():
 		return false
+	# A suspended road can have a navigable channel under its dry deck.
+	# On entry, use the level of the approach. During load the position
+	# may still be the spawn, but the saved level has already been read.
+	if channel_cells.has(p) or (not channel_columns.is_empty() and p.x in channel_columns and elevation_at(p)==15):
+		if (p-player_pos).length_squared()==1:return below_deck()
+		return last_elevation==int(overpass.lower)
 	return int(row[p.x]) == 1
 
 const LEDGE_BITS := {
@@ -711,7 +931,7 @@ func is_ice(p: Vector2i) -> bool:
 
 ## 坑洞填平之后就是普通地面
 func _hole_key(p: Vector2i) -> String:
-	return "hole:%s:%d,%d" % [String(map_data.get("id", "")), p.x, p.y]
+	return "hole:%s:%d,%d" % [preload("res://core/unova_strength.gd").board(map_data), p.x, p.y]
 
 
 func hole_filled(p: Vector2i) -> bool:
@@ -755,6 +975,11 @@ func clear_whirl(p: Vector2i) -> void:
 
 ## 站定之后要不要被地形带着再走一步（冰面打滑 / 洋流）
 func auto_step_dir() -> Vector2i:
+	if spin_vector!=Vector2i.ZERO:return spin_vector
+	if map_data.has("platinum_lift"):return preload("res://core/platinum_lift.gd").drive(self)
+	if map_data.has("rollers"):
+		var belt:=preload("res://core/kalos_conveyor.gd").direction(map_data,player_pos,taken)
+		if belt!=Vector2i.ZERO and can_step(belt):return belt
 	if map_data.get("mechanisms",{}).has("base") and preload("res://core/hoenn_base_effects.gd").at(self,player_pos).get("surface")==71 and can_step(Vector2i.DOWN):return Vector2i.DOWN
 	if is_ice(player_pos):
 		if map_data.has("platinum_gym"):preload("res://core/platinum_gym.gd").break_snow(self,last_dir)
@@ -767,9 +992,30 @@ func auto_step_dir() -> Vector2i:
 		return d
 	return Vector2i.ZERO
 
+## Explicit cycle ramps bridge a gap wider than a normal jump. The ramp
+## has only one approach, and a blocked landing must never extend the jump.
+func ramp_landing(dir: Vector2i) -> Vector2i:
+	for ramp in map_data.get("platinum_ramps",map_data.get("kalos_ramps",[])):
+		if player_pos!=Vector2i(int(ramp[0]),int(ramp[1])):continue
+		var landing:=Vector2i(int(ramp[2]),int(ramp[3]))
+		if (landing-player_pos).sign()!=dir:continue
+		if ramp.size()==6 and high_gear:return Vector2i(int(ramp[4]),int(ramp[5]))
+		return landing
+	return Vector2i(-1,-1)
+
+func can_ride_ramp(landing:Vector2i,dir:Vector2i)->bool:
+	var equipped:bool=(running and not bike and taken.get("k_skates",false)) if map_data.has("kalos_ramps") else (bike and taken.get("s_bike",false))
+	if int(map_data.get("kalos_ride",0))==672:
+		var rides=preload("res://core/kalos_rides.gd")
+		equipped=running and not bike and rides.at(map_data,player_pos)==672 and rides.at(map_data,landing)==672
+	return equipped and not surfing and not is_water(landing) and can_enter(landing,dir,true) and warp_at(landing).is_empty()
+
 ## 土坡落点：越过坡沿，落到前方最近的可行格（最多 3 格）
 ## 原版是固定跨两格；关都那批坡只有一格宽，按固定两格算会掉进墙里
 func jump_landing(dir: Vector2i) -> Vector2i:
+	if (map_data.has("platinum_ramps") or map_data.has("kalos_ramps")):
+		var pad:=ramp_landing(dir)
+		if pad.x>=0:return pad if can_ride_ramp(pad,dir) else Vector2i(-1,-1)
 	var here := player_pos
 	var target := here + dir
 	if not emerald_elevation.is_empty():
@@ -799,6 +1045,7 @@ func jump_landing(dir: Vector2i) -> Vector2i:
 
 ## 该不该跳：坡沿在前面一格（丰缘），或坡沿就在脚下（关都）
 func hop_wanted(dir: Vector2i) -> bool:
+	if (map_data.has("platinum_ramps") or map_data.has("kalos_ramps")) and ramp_landing(dir).x>=0:return jump_landing(dir).x>=0
 	var target := player_pos + dir
 	if ledge_bits(target) != 0 and _ledge_allows(target, dir):
 		return true
@@ -808,10 +1055,26 @@ func hop_wanted(dir: Vector2i) -> bool:
 
 
 func water_bike_ready() -> bool:
-	return bike and map_data.get("region","") in ["galar","armor","crown"] and taken.get("g_water_bike",false)
+	return bike and map_data.get("region","") in ["galar","armor","crown"] and taken.get("g_water_bike",false) and map_data.get("biome","")!="interior"
+
+const FLOATING_MOVES := ["distortion_jump","floating_jump","floating_ride"]
+
+func _clear_plate(row:Dictionary,dir:Vector2i)->bool:
+	var at:Array=row.to.at
+	var tile:=Vector2i(int(at[0]),int(at[1]))
+	return not is_water(tile) and can_enter(tile,dir,true)
 
 func can_step(dir: Vector2i) -> bool:
-	if not _warp_from(player_pos, dir).is_empty():
+	if dir != Vector2i.DOWN and (is_waterfall(player_pos + dir) or is_waterfall(player_pos)):
+		return false
+	if (map_data.has("platinum_ramps") or map_data.has("kalos_ramps")):
+		var pad:=ramp_landing(dir)
+		if pad.x>=0:return can_ride_ramp(pad,dir)
+	var crossing:=_warp_from(player_pos,dir)
+	if not crossing.is_empty():
+		if crossing.get("mechanism","") in FLOATING_MOVES:return _clear_plate(crossing,dir)
+		if crossing.get("water_current",false):
+			return surfing and is_water(player_pos) and can_enter(Vector2i(int(crossing.to.at[0]),int(crossing.to.at[1])),dir,true)
 		return true
 	var target := player_pos + dir
 	if target.x < 0 or target.y < 0 or target.x >= tile_size.x or target.y >= tile_size.y:
@@ -832,7 +1095,14 @@ func can_step(dir: Vector2i) -> bool:
 
 
 func warp_at(cell: Vector2i) -> Dictionary:
-	return _passages.get(cell, {})
+	var row:Dictionary=_passages.get(cell,{})
+	if not row.is_empty() and row.to.has("unova_phase_exit"):
+		# Resolve when the player reaches the threshold. Both catching
+		# the guardian and leaving the hall can happen on the same visit.
+		var stage:Dictionary=row.to.unova_phase_exit
+		if taken.get(stage.flag,false) and not taken.get(stage.get("until",""),false):
+			return row.merged({"to":row.to.merged(stage.target,true)},true)
+	return row
 
 # FRLG checks arrows and lateral stairs underfoot on a direction press,
 # animated house doors ahead when facing north, and other warps on arrival.
@@ -852,9 +1122,19 @@ func _warp_from(cell: Vector2i, dir: Vector2i) -> Dictionary:
 	return {}
 
 func step(dir: Vector2i) -> bool:
+	if seat.offset!=Vector2i.ZERO:seat.stand(self)
 	if walking or hoenn_local.get("decor_busy",false):
 		return false
-	if map_data.has("platinum_gym"): preload("res://core/platinum_gym.gd").break_snow(self,dir)
+	if spin_vector!=Vector2i.ZERO and dir!=spin_vector:return false
+	if map_data.has("platinum_lift"):
+		var forced:=auto_step_dir()
+		if forced!=Vector2i.ZERO and dir!=forced:return false
+	# A direction pressed on the frame between two ice cells must not
+	# cancel the glide. A crate, a trainer or a dry pad releases control.
+	if map_data.get("platinum_gym",{}).get("kind","")=="snow" and last_dir!=Vector2i.ZERO:
+		preload("res://core/platinum_gym.gd").break_snow(self,last_dir)
+	if (map_data.get("unova_cold_floor",false) or map_data.get("frozen_floor",false)) and is_ice(player_pos) and last_dir!=Vector2i.ZERO and dir!=last_dir and can_step(last_dir):
+		return false
 	if map_data.has("emerald_original") and not emerald_current.is_empty():
 		var current := _push_dir_of(emerald_current,player_pos)
 		if current!=Vector2i.ZERO and dir!=current and can_step(current): return false
@@ -869,6 +1149,11 @@ func step(dir: Vector2i) -> bool:
 		return false
 	var passage := _warp_from(player_pos, dir)
 	var unova_ledge: bool=map_data.has("unova_native") and str(passage.get("source_warp","")).begins_with("ledge_")
+	var rift_move:bool=passage.get("mechanism","") in FLOATING_MOVES
+	if rift_move and not _clear_plate(passage,dir):
+		_sync_player()
+		return false
+	if passage.get("water_current",false) and (not surfing or not is_water(player_pos)):return false
 	if unova_ledge and not can_enter(Vector2i(int(passage.to.at[0]),int(passage.to.at[1])),dir,true):
 		_sync_player()
 		return false
@@ -876,18 +1161,23 @@ func step(dir: Vector2i) -> bool:
 		# 撞墙也要转身：原版顶着墙走，人是会转过脸来的
 		_sync_player()
 		return false
+	_resume_neighbour()
+	if track_layer:track_layer.begin_step(self)
 	if map_data.has("mechanisms") and passage.is_empty(): HoennMechanisms.gate(self,player_pos+dir,dir,true)
 	if not emerald_elevation.is_empty() and elevation_at(player_pos) != 15:
 		last_elevation = elevation_at(player_pos)
 	var skate_factor:=preload("res://core/kalos_skate_appearance.gd").speed(self,last_dir,dir)
 	last_dir = dir
 	anim_from = Vector2(player_pos)
+	boundary_stride=Vector2.ZERO
+	_surf_before_step = surfing
 	var target := player_pos + dir
 	var is_jump := false
-	var rift_move: bool=passage.get("mechanism","") in ["distortion_jump","floating_jump","floating_ride"]
+	riding_current = unova_ledge and passage.get("water_current",false)
+	scree_slide = unova_ledge and passage.get("source_warp","")=="ledge_scree"
 	if rift_move or unova_ledge:
 		player_pos=Vector2i(int(passage.to.at[0]),int(passage.to.at[1]))
-		is_jump=unova_ledge or passage.mechanism!="floating_ride"
+		is_jump=not (scree_slide or riding_current) and (unova_ledge or passage.mechanism!="floating_ride")
 	elif not passage.is_empty():
 		player_pos = Vector2i(int(passage.at[0]), int(passage.at[1]))
 	elif hop_wanted(dir):
@@ -903,6 +1193,25 @@ func step(dir: Vector2i) -> bool:
 		surfing = false
 	jumping = is_jump
 	_step_duration = jump_dur if jumping else (run_dur * skate_factor if running and passage.is_empty() else walk_dur)
+	if jumping and (map_data.has("platinum_ramps") or map_data.has("kalos_ramps")) and anim_from.distance_to(Vector2(player_pos))>3.0:
+		_step_duration=0.37
+	if map_data.has("spin_tiles"):
+		var previous:=spin_vector
+		spin_vector=spin_on(player_pos,previous)
+		if spin_vector!=Vector2i.ZERO or previous!=Vector2i.ZERO:
+			spin_phase=(spin_phase+1)%4
+			_step_duration=0.095
+			walk_carry=0.0
+		else:spin_phase=-1
+	if on_lift():
+		_step_duration=0.105 if map_data.platinum_lift.has("stops") else 0.19
+		walk_carry=0.0
+	if riding_current:
+		_step_duration=0.20
+		walk_carry=0.0
+	if scree_slide:
+		_step_duration=clampf(sqrt(anim_from.distance_to(Vector2(player_pos)))*0.21,0.38,0.8)
+		walk_carry=0.0
 	if rift_move:
 		_step_duration=clampf(sqrt(anim_from.distance_to(Vector2(player_pos)))*0.16,0.24,0.95)
 		if not is_jump:
@@ -916,14 +1225,22 @@ func step(dir: Vector2i) -> bool:
 				add_child(_ride_stone)
 			_ride_stone.visible=true
 	walking = true
-	walk_timer = walk_carry
+	# A slow frame can leave half a walking stride in reserve. That
+	# amounts to an entire run stride on a newly pressed B or bicycle.
+	walk_timer = minf(walk_carry,_step_duration*0.5)
 	walk_carry = 0.0
-	frame_col = 1
+	frame_col = 0 if scree_slide or riding_current or on_lift() else 1
 	render_pos = anim_from
 	_sync_player()
 	# 走路时只认门；对话必须按 A，否则贴着 NPC 走过去会自动开口
 	if not passage.is_empty():
-		if not rift_move and not unova_ledge:_queue_passage(passage)
+		if not rift_move and not unova_ledge:
+			_queue_passage(passage)
+			if seam and seam.permits(self,dir):
+				boundary_stride=Vector2(dir)
+				if running:
+					_step_duration=run_dur
+					walk_timer=minf(walk_timer,_step_duration*0.5)
 	else:
 		_check_warp()
 	return true
@@ -989,6 +1306,7 @@ func climb_up() -> bool:
 
 ## 朝水面按 A 上水；已经在海上按 A 下岸
 func toggle_surf() -> String:
+	if map_data.get("region","") in ["galar","armor","crown"]:return "这里要骑加装了浮囊的洛托姆自行车。"
 	var face := player_pos + _dir_vec()
 	if not surfing:
 		if not is_water(face):
@@ -997,6 +1315,9 @@ func toggle_surf() -> String:
 		if not can_enter(face, _dir_vec()) or not step(_dir_vec()):
 			surfing = false
 			return "这里不能下水。"
+		if map_data.region=="kalos":
+			bike=false
+			preload("res://core/kalos_wheels.gd").cancel(self)
 		return "用冲浪下水了。"
 	if is_water(player_pos):
 		if is_water(face) or not can_enter(face, _dir_vec()) or not step(_dir_vec()):
@@ -1006,15 +1327,21 @@ func toggle_surf() -> String:
 
 ## 立刻结束当前这一步（传送、自检时用，避免卡在半格）
 func finish_walk() -> void:
+	boundary_stride=Vector2.ZERO
+	_dock_lift()
+	if is_instance_valid(_ride_stone):_ride_stone.visible=false
 	pending_warp = {}
 	walk_carry = 0.0
 	walking = false
 	jumping = false
+	scree_slide = false
+	riding_current = false
 	jump_lift = 0.0
 	walk_timer = 0.0
 	frame_col = 0
 	render_pos = Vector2(player_pos)
 	_sync_player()
+	if map_data.has("reversal_branch"):preload("res://core/unova_reversal.gd").follow(self,player_pos)
 
 ## 原地按 A：不移动，只检查正前方有没有可交互对象
 func step_interact() -> void:
@@ -1065,6 +1392,10 @@ func _check_talk() -> void:
 		var index := npcs.find(npc)
 		if index>=0 and index*2+1<_npc_nodes.size():
 			var sprite: Sprite2D = _npc_nodes[index*2+1]
+			_resume_neighbour()
+			if sprite.has_meta("neighbour_job"):
+				_turned_neighbour=sprite
+				Neighbour.face(sprite,sprite.get_meta("neighbour_job"),{"left":"right","right":"left","up":"down","down":"up"}[facing])
 			var atlas_identity := str(sprite.get_meta("atlas_identity",""))
 			if not atlas_identity.is_empty():
 				REGIONAL_CASTS[map_data.region].draw(sprite,atlas_identity,{"left":"right","right":"left","up":"down","down":"up"}[facing])
@@ -1088,6 +1419,10 @@ func _check_talk() -> void:
 	var o := object_at(face)
 	if not o.is_empty():
 		last_obj = o
+		if o.has("unova_seal_index"):
+			last_obj=o.merged({"text":preload("res://core/unova_league.gd").gallery(int(o.unova_seal_index),terrain_phase)},true)
+		elif o.get("street_notice",false) and map_data.get("hoenn_art",{}).get("league_lamps",{}).has("shauntal"):
+			last_obj = o.merged({"text":preload("res://core/unova_league.gd").guide(terrain_phase)},true)
 		last_event = "obj:" + String(o.get("kind", ""))
 		return
 	# 脚下踩着的隐藏道具（原版用探宝器，这里站着按 A 也能翻出来）
@@ -1120,7 +1455,19 @@ func display_name() -> String:
 		return "关都·" + sub
 	return full
 
+## A trainer on the bridge cannot stop a swimmer underneath, call down
+## through masonry or be addressed through the bridge from the valley.
+func actor_level(p:Vector2i)->bool:
+	if not overpass.get("stacked_actors",false):return true
+	var height:=elevation_at(p)
+	if height==0:return true
+	if height==15:
+		return (last_elevation!=int(overpass.lower) if (player_pos-p).length_squared()!=1 else not below_deck())
+	if elevation_at(player_pos)==0:return true
+	return (height==int(overpass.lower))==below_deck()
+
 func _npc_at(p: Vector2i) -> Dictionary:
+	if not actor_level(p):return {}
 	for n in npcs:
 		if n.get("pass_through",false):continue
 		var at: Array = n.get("at", [0, 0])
@@ -1136,11 +1483,19 @@ func is_desk(p: Vector2i) -> bool:
 		return false
 	if is_counter(p):
 		return true
+	# In the planned streets a low fence, seat or narrow tree trunk
+	# has the same footprint as a desk. Only a marked counter serves.
+	if map_data.has("walkways") and not map_data.hoenn_art.get("indoor_light",false):return false
+	# A new room enumerates its service desks. Do not talk through a
+	# bookshelf, exhibit or thin partition to a person in the next bay.
+	if map_data.has("service_counters") or map_data.get("physics",{}).get("authored_counters",false):return false
 	# 只按地形判：NPC 站在柜台后面属于正常情况，不能因为那儿站着人就不把它当柜台
 	return not blocked_by_terrain(p + Vector2i(0, -1)) and not blocked_by_terrain(p + Vector2i(0, 1))
 
 ## 柜台格：能挡人，但可以隔着一张柜台跟后面的人说话
 func is_counter(p: Vector2i) -> bool:
+	if map_data.has("service_counters"):
+		return service_cells.has(p)
 	if p.y < 0 or p.y >= emerald_counter.size():
 		return false
 	var row: Array = emerald_counter[p.y]
@@ -1165,6 +1520,8 @@ func _apply_cam_limits() -> void:
 	if cam == null:
 		return
 	cam.zoom = Vector2(3,3) if map_data.get("region","") == "johto" and tile_size.x <= 6 and tile_size.y <= 6 else Vector2(2,2)
+	var framing:Dictionary=map_data.get("hoenn_art",{}).get("field_framing",{})
+	if framing.has("zoom"):cam.zoom=Vector2.ONE*clampf(float(framing.zoom),1.,3.)
 	var viewport_size := Vector2i(Vector2(480, 320) / cam.zoom)
 	var bounds := preload("res://core/hgss_field.gd").camera_bounds(map_data, tile_size * TILE, viewport_size)
 	cam.limit_left = bounds.position.x
@@ -1186,15 +1543,71 @@ func debug_sprite() -> Dictionary:
 ## 操作区占了下半屏，镜头要往人物下方看一点，人物才会落在上半屏中间
 var view_shift := 0.0
 
+func below_deck() -> bool:
+	if overpass.is_empty(): return false
+	var height := elevation_at(player_pos)
+	return (last_elevation if height == 15 else height) == int(overpass.lower)
+
+func _deck_lift(tile: Vector2i) -> float:
+	if not Rect2i(Vector2i.ZERO,tile_size).has_point(tile): return 0.0
+	if not overpass.has("lift"):return 0.0
+	return float(overpass.lift[tile.y][tile.x])
+
+func _project_ramp(pos: Vector2) -> float:
+	if overpass.is_empty() or below_deck(): return 0.0
+	var tile := Vector2i(pos.floor())
+	var delta := pos - Vector2(tile)
+	var rise := _deck_lift(tile)
+	if delta.x > 0.0: return roundf(lerpf(rise,_deck_lift(tile+Vector2i.RIGHT),delta.x))
+	if delta.y > 0.0: return roundf(lerpf(rise,_deck_lift(tile+Vector2i.DOWN),delta.y))
+	return rise
+
+## The layer and cast must agree on which opening the player is using.
+## An east-west waterway opens a north-south bridge, and vice versa.
+func open_arch()->Rect2i:
+	if not overpass.has("underlay") or not below_deck():return Rect2i()
+	var deck:Array=overpass.deck
+	for i in overpass.arches.size():
+		var arch:Array=overpass.arches[i]
+		var t:int=int(arch[2]) if arch.size()>2 else int(deck[1])/TILE
+		var end:int=int(arch[3])+1 if arch.size()>2 else int(deck[1]+deck[3])/TILE
+		var area:=Rect2i(int(arch[0]),t,int(arch[1])-int(arch[0])+1,end-t)
+		var sideways:bool=arch.size()>4 and arch[4]
+		var mouth:=area.grow_individual(1,0,1,0) if sideways else area.grow_individual(0,1,0,1)
+		if overpass.has("aprons") and not sideways:
+			# The back rail covers the second tile north of the pavement.
+			mouth=mouth.grow_individual(0,1,0,0)
+		if mouth.has_point(player_pos):
+			var pixels:=Rect2i(area.position*TILE,area.size*TILE)
+			if overpass.has("aprons"):
+				var pad:Array=overpass.aprons[i]
+				return pixels.grow_individual(int(pad[0]),int(pad[1]),int(pad[2]),int(pad[3]))
+			return pixels.grow_individual(0,4,0,4) if sideways else pixels.grow_individual(4,0,4,0)
+	return Rect2i()
+
+func _open_span() -> void:
+	if not overpass.get("stacked_actors",false):return
+	var active:=open_arch()
+	for i in mini(npcs.size(),_npc_nodes.size()>>1):
+		var at:Array=npcs[i].at
+		var tile:=Vector2i(int(at[0]),int(at[1]))
+		if elevation_at(tile)!=15:continue
+		var show_here:=not active.has_point(tile*TILE+Vector2i.ONE*(TILE/2))
+		_npc_nodes[i*2].visible=show_here and _npc_nodes[i*2].get_meta("on_deck",true)
+		_npc_nodes[i*2+1].visible=show_here
+
 func _sync_player() -> void:
 	if _player_sprite == null:
 		return
+	if not overpass.is_empty():_open_span()
 	var f: int = int(FACE_FRAME.get(facing, 0))
 	var afloat := surfing and is_water(player_pos)
-	var riding:bool=bike and map_data.get("region","") in ["galar","armor","crown"]
+	var saddle:=preload("res://core/kalos_rides.gd").at(map_data,player_pos) if not afloat else 0
+	var riding:bool=bike and map_data.get("region","") in ["galar","armor","crown","kalos","sinnoh"]
 	var water_ride:bool=riding and afloat and water_bike_ready()
 	var sheet: Texture2D = PLAYER_SURF if afloat else PLAYER_WALK
-	if riding and (not afloat or water_ride):
+	if riding and not afloat and map_data.region=="kalos":sheet=preload("res://core/kalos_wheels.gd").sheet(taken)
+	elif riding and (not afloat or water_ride):
 		sheet=preload("res://assets/galar/rotom_bike_water.png") if water_ride else preload("res://assets/galar/rotom_bike_land.png")
 	elif not str(taken.get("g_gym_uniform","")).is_empty():
 		sheet=preload("res://core/galar_league_gyms.gd").uniform_texture(str(taken.g_gym_uniform),afloat,sheet)
@@ -1203,6 +1616,7 @@ func _sync_player() -> void:
 	elif taken.has("ks_cap"):sheet=preload("res://core/kalos_skate_appearance.gd").sheet(sheet,taken.ks_cap,afloat)
 	if not riding and (not str(taken.get("g_fashion_worn","")).is_empty() or not str(taken.get("g_fashion_hair","")).is_empty()):
 		sheet=preload("res://core/galar_fashion.gd").sheet(sheet,taken,afloat)
+	if saddle:sheet=preload("res://core/kalos_rides.gd").sheet(saddle,PLAYER_WALK)
 	if _player_sprite.texture != sheet:
 		_player_sprite.texture = sheet
 		_player_sprite.hframes = 3 if afloat else 9
@@ -1210,35 +1624,57 @@ func _sync_player() -> void:
 		f = int(WALK_A.get(facing, 0))
 	elif not afloat and frame_col == 2:
 		f = int(WALK_B.get(facing, 0))
+	var pose:=facing
+	if walking and spin_phase>=0:
+		pose=["down","left","up","right"][spin_phase]
+		f=FACE_FRAME[pose]
 	_player_sprite.frame = f
-	_player_sprite.flip_h = facing == "right"
+	_player_sprite.flip_h = pose == "right"
 	preload("res://core/kalos_skate_appearance.gd").pose(self,_player_sprite)
 	# 取整到物理像素：不取整的话像素图会每帧落在半像素上，
 	# 描边时粗时细、看着像在抖
 	var px: float = round(render_pos.x * TILE)
 	var py: float = round(render_pos.y * TILE)
-	var lift: float = round(jump_lift)
+	var ramp := _project_ramp(render_pos)
+	var lift: float = round(jump_lift) + ramp
 	# 16x32 的人物图要「脚踩格子下沿」，不是「身子居中」：
 	# 居中会让脚多踩下半格，看起来就像站在下面那张桌子上
 	var actor_scale := _field_actor_scale()
 	_player_sprite.scale = Vector2.ONE * actor_scale
 	_player_shadow.scale = _player_sprite.scale
 	_player_sprite.position = Vector2(px + TILE / 2, py + TILE * (1.0 - actor_scale) - lift)
-	_player_sprite.offset = Vector2(0, 4 if afloat and not water_ride else 0)
+	_player_sprite.offset = Vector2(0, -4 if saddle else 4 if afloat and not water_ride else 0)
 	_player_shadow.visible = not afloat
 	_player_sprite.z_index = Z_ACTOR + int(render_pos.y) * 2
 	if is_instance_valid(_ride_stone) and _ride_stone.visible:
 		_ride_stone.position=render_pos*TILE+Vector2(TILE/2.0,TILE/2.0)
 		_ride_stone.z_index=_player_sprite.z_index-2
-	_player_shadow.position = Vector2(px + TILE / 2, py + TILE - 2)
+	_player_shadow.position = Vector2(px + TILE / 2, py + TILE - 2 - ramp)
 	_player_shadow.z_index = Z_ACTOR + int(render_pos.y) * 2 - 1
+	seat.pose(self,_player_sprite)
 	if cam:
 		# 相机按屏幕像素取整（zoom=2 时 1 屏幕像素 = 0.5 世界像素），
 		# 否则背景每帧落在半像素上，整幅画面在轻微地抖
+		var layout:Dictionary=map_data.get("hoenn_art",{})
+		if layout.has("compartments"):
+			var window:=preload("res://core/field_compartments.gd").room(layout.compartments,Vector2(px+8.,py+8.))
+			if window.has_area():
+				cam.zoom=Vector2.ONE*2.2
+				cam.position=Vector2(window.get_center())
+				return
+			cam.zoom=Vector2.ONE*float(layout.field_framing.zoom)
+		# Look toward the roofline only as a plaza comes into view. The
+		# height envelope is continuous across overlapping approaches.
+		var rise:=0.
+		for q in map_data.get("hoenn_art",{}).get("field_framing",{}).get("views",[]):
+			var dx:=absf(render_pos.x-float(q[0]))/float(q[2])
+			var dy:=absf(render_pos.y-float(q[1]))/float(q[3])
+			rise=maxf(rise,float(q[4])*(1.-smoothstep(.18,1.,maxf(dx,dy))))
+		if seam and seam.frame(self,layout,Vector2(px+8.,py+8.),view_shift-rise):return
 		var z: float = maxf(cam.zoom.x, 0.001)
 		cam.position = Vector2(
 			round((px + TILE / 2) * z) / z,
-			round((py + TILE / 2 + view_shift) * z) / z)
+			round((py + TILE / 2 + view_shift - rise) * z) / z)
 
 func _mask_at(p: Vector2i, kind: int) -> int:
 	var mask := 0
@@ -1311,9 +1747,15 @@ func set_mansion_switch(active: bool) -> void:
 	_rebuild()
 
 func _rebuild(story_flags: Variant = null) -> void:
+	if seam:
+		seam.clear(self)
+		seam=null
 	for n in _tile_nodes:
 		n.queue_free()
 	_tile_nodes.clear()
+	track_layer=null
+	ranch_layer=null
+	sanctum_lights=null
 
 	if map_data.has("hgss"):
 		mansion_switches.clear()
@@ -1326,6 +1768,23 @@ func _rebuild(story_flags: Variant = null) -> void:
 		apply_light()
 		return
 	var plan := EmeraldField.plan_for(map_data)
+	terrain_phase = ""
+	if plan.has("story_scenery"):
+		var state_flags:Dictionary=taken if story_flags==null else story_flags
+		var scenery:Array=plan.story_scenery
+		if state_flags.get(scenery[0],false):
+			terrain_phase=scenery[0]
+			plan=plan.duplicate(true)
+			for prop in plan.p:
+				if prop[0]==scenery[1]:prop[0]=scenery[2]
+	if plan.has("plant_gate"):
+		plan=preload("res://core/kalos_geometry.gd").plant(self,plan,taken if story_flags==null else story_flags)
+	if plan.has("prism_tower"):
+		plan=preload("res://core/kalos_geometry.gd").tower(self,plan,taken if story_flags==null else story_flags)
+	if plan.has("league_lamps"):
+		terrain_phase = preload("res://core/unova_league.gd").seals(taken if story_flags==null else story_flags)
+	if plan.has("siege_layer"):
+		terrain_phase = preload("res://core/unova_seasons.gd").siege_phase(taken if story_flags==null else story_flags)
 	if map_data.get("id","") in ["kalos_geosenge","kalos_crystals"]:
 		plan=preload("res://core/kalos_geometry.gd").town(self,plan,taken if story_flags==null else story_flags)
 	var mansion: Dictionary = plan.get("mansion",{})
@@ -1370,8 +1829,25 @@ func _rebuild(story_flags: Variant = null) -> void:
 		var field := EmeraldField.new()
 		add_child(field)
 		field.setup(self, plan, overrides)
-		if map_data.has("kalos_native") or map_data.has("alola_native"):
+		if map_data.has("ranch_pens"):
+			ranch_layer=load("res://core/ranch_stock.gd").new()
+			field.add_child(ranch_layer)
+			ranch_layer.populate(self)
+		if cam and plan.has("neighbours"):seam=preload("res://core/field_seam.gd").new()
+		if plan.has("snow_path") or plan.has("sand_path"):
+			track_layer=preload("res://core/field_tracks.gd").new()
+			field.add_child(track_layer)
+			track_layer.setup(tile_size,plan)
+		if plan.has("sanctum"):
+			sanctum_lights=preload("res://core/platinum_inlay.gd").new()
+			field.add_child(sanctum_lights)
+		if map_data.has("rollers"):
+			var machinery:=preload("res://core/kalos_conveyor.gd").new()
+			machinery.world=self
+			field.add_child(machinery)
+		if map_data.has("kalos_native") or map_data.has("alola_native") or plan.has("street_doors"):
 			var exits:=preload("res://core/kalos_exit_signs.gd").new()
+			exits.name="ExitSigns"
 			field.add_child(exits)
 			exits.setup(self,map_data.warps)
 		if map_data.has("mechanisms"): HoennMechanisms.draw(field,self)
@@ -1395,6 +1871,7 @@ func _rebuild(story_flags: Variant = null) -> void:
 	apply_light()
 
 func refresh_story_actors(flags: Dictionary) -> void:
+	if seam:seam.refresh(self,flags)
 	if map_data.get("platinum_flower","")=="closed" and flags.get("s_flower_path",false):
 		var here:=player_pos
 		load_map(map_data)
@@ -1403,6 +1880,22 @@ func refresh_story_actors(flags: Dictionary) -> void:
 	for row in npcs:
 		if row.get("form_items",false): updated.append(row)
 	npcs = updated
+	var scenery:Array=map_data.get("hoenn_art",{}).get("story_scenery",[])
+	if scenery and (terrain_phase==scenery[0])!=bool(flags.get(scenery[0],false)):
+		_rebuild(flags)
+		return
+	if map_data.get("hoenn_art",{}).has("plant_gate") and terrain_phase!=preload("res://core/kalos_geometry.gd").grid_state(flags):
+		_rebuild(flags)
+		return
+	if map_data.get("hoenn_art",{}).has("prism_tower") and terrain_phase!=preload("res://core/kalos_geometry.gd").lights(flags):
+		_rebuild(flags)
+		return
+	if map_data.get("hoenn_art",{}).has("league_lamps") and terrain_phase!=preload("res://core/unova_league.gd").seals(flags):
+		_rebuild(flags)
+		return
+	if map_data.get("hoenn_art",{}).has("siege_layer") and terrain_phase!=preload("res://core/unova_seasons.gd").siege_phase(flags):
+		_rebuild(flags)
+		return
 	if map_data.get("id","") in ["kalos_geosenge","kalos_crystals"] and terrain_phase!=preload("res://core/kalos_geometry.gd").phase(flags):
 		_rebuild(flags)
 		return
@@ -1419,8 +1912,41 @@ func refresh_story_actors(flags: Dictionary) -> void:
 		_rebuild(flags)
 	else:
 		_draw_npcs()
+		if map_data.has("reversal_branch"):preload("res://core/unova_reversal.gd").follow(self,player_pos)
+
+var _orchards := {}
+var _next_crop := 0
+var _crop_clock := 0.0
+
+func refresh_orchards() -> void:
+	_next_crop=0
+	if _orchards.is_empty():return
+	var game=get_parent()
+	var kalos:bool=map_data.has("kalos_trellis")
+	var beds: Dictionary=game.save_data.get("kalos_garden" if kalos else "sinnoh_berries",{}) if game and game.has_method("_flags") else {}
+	var now:=int(Time.get_unix_time_from_system())
+	for key in _orchards:
+		var s: Sprite2D=_orchards[key]
+		var ready:int
+		if kalos:
+			var crop:=preload("res://core/kalos_side_orchard.gd").view(beds.get(key,{}),now)
+			s.texture=EmeraldField.prop_texture(crop.art)
+			s.modulate=Color(0.73,0.88,1.12) if crop.wet else Color.WHITE
+			ready=int(crop.next)
+		else:
+			var prop:=preload("res://core/sinnoh_field.gd").orchard_art(beds,key,now)
+			s.texture=EmeraldField.prop_texture(prop)
+			ready=int(beds.get(key,{}).get("ready",0))
+		if ready>now and (_next_crop==0 or ready<_next_crop):_next_crop=ready
+
+func _resume_neighbour() -> void:
+	if is_instance_valid(_turned_neighbour):
+		Neighbour.face(_turned_neighbour,_turned_neighbour.get_meta("neighbour_job"),_turned_neighbour.get_meta("neighbour_facing"))
+	_turned_neighbour=null
 
 func _draw_npcs() -> void:
+	_turned_neighbour=null
+	_orchards.clear()
 	for node in _npc_nodes:
 		node.hide()
 		node.queue_free()
@@ -1459,30 +1985,56 @@ func _draw_npcs() -> void:
 		elif johto and (n.get("name","")=="道具球" or n.has("gives_mon")):
 			tex = EmeraldField.prop_texture("pickup")
 		elif not n.has("starter_balls"):
-			tex = NpcAppearance.texture_for(n)
+			var job:=Neighbour.job(n,str(map_data.get("region","")))
+			if job!="":
+				s.set_meta("neighbour_job",job)
+				s.set_meta("neighbour_facing",n.get("facing","down"))
+				Neighbour.face(s,job,s.get_meta("neighbour_facing"))
+				tex=s.texture
+			if tex==null:tex = NpcAppearance.texture_for(n)
 		if tex == null and not n.has("starter_balls"):
 			var gfx := String(n.get("gfx", ""))
 			var legacy := "res://assets/npc/%s.png" % gfx
 			tex = load(legacy) if gfx != "" and ResourceLoader.exists(legacy) else _npc_texture(str(n.get("name", "")))
 		s.texture = tex
 		s.scale = Vector2.ONE * _field_actor_scale()
+		if n.has("kalos_trainer") and n.get("in_water_pose",false):s.flip_h=n.get("facing","")=="right"
 		s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		var sh := Sprite2D.new()
 		sh.scale = s.scale
+		s.scale *= float(n.get("field_zoom",1.0))
 		sh.texture = _shadow_tex
 		sh.visible = field_prop.is_empty() and not n.get("in_water_pose",false) and tex!=null and not (n.has("apricorn") or n.has("gives_mon") or n.get("name","")=="道具球")
+		if n.get("apparition",false) or n.get("unova_side","")=="b2_lunar":
+			s.modulate=Color(0.78,0.91,1.0,0.68)
+			sh.visible=false
 		var nz: int = Z_ACTOR + int(at[1]) * 2
 		if n.get("source_gfx","")=="OBJ_EVENT_GFX_TRUCK": nz-=1
+		if map_data.get("hoenn_art",{}).get("funfair","")=="wheel":
+			var rider:String=n.get("unova_side",n.get("role",""))
+			s.set_meta("fair_rider",rider)
+			sh.set_meta("fair_rider",rider)
+		if n.get("lake_ripple",false):
+			sh.texture=null
+			sh.visible=true
+			sh.add_child(preload("res://core/lake_ring.gd").new())
 		sh.z_index = nz - 1
 		sh.position = Vector2(int(at[0]) * TILE + TILE / 2, int(at[1]) * TILE + TILE - 2)
 		add_child(sh)
+		if overpass.get("stacked_actors",false):sh.set_meta("on_deck",sh.visible)
 		_npc_nodes.append(sh)
 		# 同上：脚底对齐格子下沿
 		var foot := Vector2(int(at[0]) * TILE + TILE / 2, (int(at[1]) + 1) * TILE)
+		if not overpass.is_empty():
+			foot.y -= _deck_lift(Vector2i(int(at[0]),int(at[1])))
+			sh.position.y = foot.y - 2
 		s.position = foot
 		if tex: s.position.y -= tex.get_height()*s.scale.y*0.5
 		if map_data.get("source_id","")=="MAP_INSIDE_OF_TRUCK" and n.get("source_gfx","")=="OBJ_EVENT_GFX_MOVING_BOX":
 			s.position+=preload("res://core/hoenn_truck.gd").REST[int(n.local_id)-1]
+			sh.visible=false
+		if n.has("display_lift"):
+			s.position.y-=float(n.display_lift)
 			sh.visible=false
 		if n.has("starter_balls"):
 			var offsets := [Vector2(-6,-23),Vector2(6,-23),Vector2(0,-18)]
@@ -1491,9 +2043,15 @@ func _draw_npcs() -> void:
 				ball.texture=EmeraldField.prop_texture("pickup")
 				ball.position=offsets[i]
 				s.add_child(ball)
+		if n.get("native_fixture",false):
+			s.visible=false
+			sh.visible=false
 		s.z_index = nz
 		add_child(s)
 		_npc_nodes.append(s)
+		if n.has("orchard"):_orchards[n.orchard]=s
+	_open_span()
+	refresh_orchards()
 
 ## NPC and player move on the same clock so the following player stays one step behind.
 func play_actor_paths(role: String, npc_path: String, player_path: String) -> void:
@@ -1518,6 +2076,7 @@ func play_actor_paths(role: String, npc_path: String, player_path: String) -> vo
 		var tween := create_tween().set_parallel()
 		if i<npc_path.length():
 			var delta: Vector2i = directions[npc_path[i]]
+			if track_layer:track_layer.mark(npc_position,delta)
 			npc_position+=delta
 			actor_face = faces[npc_path[i]]
 			if not atlas_identity.is_empty():REGIONAL_CASTS[map_data.region].draw(sprite,atlas_identity,actor_face,1+i%2)
@@ -1593,6 +2152,10 @@ func _build_legacy_ground() -> void:
 func _object_texture(o: Dictionary) -> Texture2D:
 	var kind := String(o.get("kind", ""))
 	var name := kind
+	if kind=="league_relief":
+		var mark:=int(o.mark)
+		if not taken.get("s_badge_%d"%mark,false):return null
+		return load("res://assets/street_layers/architecture/summit_gem%d.png"%mark)
 	if kind=="hotel_work":
 		return load("res://assets/npc/kalos_mega_glint.png")
 	match kind:
@@ -1622,12 +2185,36 @@ const FIELD_INTERACTIVE := {
 	"berry_tree": "berry_tree", "soil": "soil"
 }
 
+const FIELD_STONE_ART := "res://assets/street_layers/architecture/stone_"
+
+## Render from the same footprint used by collision. The old scene had
+## a permanent hole even after a successful push, and no movable rock.
+func _draw_pits() -> void:
+	for group in map_data.physics.get("strength_pits",[]):
+		if group.is_empty():continue
+		var anchor:=Vector2i(int(group[0][0]),int(group[0][1]))
+		var patch:=Sprite2D.new()
+		var closed:=hole_filled(anchor)
+		patch.texture=load(FIELD_STONE_ART+("set.png" if closed else "socket.png"))
+		patch.centered=false
+		patch.position=anchor*TILE
+		if group.size()==1:patch.scale=Vector2(.5,.5)
+		patch.z_index=2
+		patch.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		patch.set_meta("pit",anchor)
+		add_child(patch)
+		_obj_nodes.append(patch)
+
 func _draw_objects() -> void:
 	for n in _obj_nodes:
 		n.queue_free()
 	_obj_nodes.clear()
+	if map_data.get("unova_native",false) or map_data.has("kalos_sockets"):_draw_pits()
 	var has_emerald := map_data.has("hgss") or not EmeraldField.plan_for(map_data).is_empty()
 	for o in objects:
+		# A one-shot find can share a cell with an ordinary bed, shelf
+		# or sign. Once collected it no longer eats that fixture's A press.
+		if o.has("hidden_item") and map_data.has("platinum_native") and taken.get("s_pick_"+str(o.hidden_item),false):continue
 		if o.get("kind","")=="hotel_work" and not preload("res://core/kalos_hotel.gd").visible(map_data,o,taken):continue
 		var flag := String(o.get("flag", ""))
 		var key := _object_key(o)
@@ -1640,13 +2227,17 @@ func _draw_objects() -> void:
 		var at: Array = o.get("at", [0, 0])
 		var base := Vector2(int(at[0]) * TILE, int(at[1]) * TILE)
 		var art_kind := str(FIELD_INTERACTIVE.get(kind, "")) if has_emerald else ""
-		var texture := EmeraldField.prop_texture(art_kind) if not art_kind.is_empty() else _object_texture(o)
+		var strength:bool=kind=="boulder" and (map_data.get("unova_native",false) or map_data.has("kalos_sockets"))
+		var texture:Texture2D
+		if strength:texture=load(FIELD_STONE_ART+"round.png")
+		else:texture=EmeraldField.prop_texture(art_kind) if not art_kind.is_empty() else _object_texture(o)
 		if texture == null:
 			continue
 		var sprite := Sprite2D.new()
 		sprite.texture = texture
 		sprite.centered = false
 		sprite.position = base
+		if strength:sprite.set_meta("movable_rock",Vector2i(int(at[0]),int(at[1])))
 		if not art_kind.is_empty():
 			var size := texture.get_size()
 			sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -1672,6 +2263,9 @@ func object_at(p: Vector2i) -> Dictionary:
 	if p in mansion_switches:
 		return {"kind":"mansion_switch","at":[p.x,p.y]}
 	for o in objects:
+		# A one-shot find can share a cell with an ordinary bed, shelf
+		# or sign. Once collected it no longer eats that fixture's A press.
+		if o.has("hidden_item") and map_data.has("platinum_native") and taken.get("s_pick_"+str(o.hidden_item),false):continue
 		if o.get("kind","")=="hotel_work" and not preload("res://core/kalos_hotel.gd").visible(map_data,o,taken):continue
 		var at: Array = o.get("at", [0, 0])
 		if Vector2i(int(at[0]), int(at[1])) == p:
@@ -1690,6 +2284,12 @@ func object_ref(p: Vector2i) -> Dictionary:
 	for o in objects:
 		var at: Array = o.get("at", [0, 0])
 		if Vector2i(int(at[0]), int(at[1])) == p:
+			# A second stone may need the first one's origin after the
+			# socket has been filled. Do not target an invisible old row.
+			# In Oreburgh Gate this is also a previously smashed rock.
+			if map_data.get("unova_native",false) or map_data.has("platinum_native"):
+				var flag:=str(o.get("flag",""))
+				if taken.get(_object_key(o),false) or (not flag.is_empty() and taken.get(flag,false)):continue
 			return o
 	return {}
 
@@ -1727,8 +2327,11 @@ func push_object(o: Dictionary, dir: Vector2i) -> bool:
 		taken[_object_key(o)] = true
 		_draw_objects()
 		return true
+	if (map_data.get("unova_native",false) or map_data.has("platinum_native")) and not warp_at(to).is_empty():return false
 	# 推水里就沉底：石头没了，水面还是水面（原版就是这么处理的）
 	if is_water(to):
+		# Do not let an unrepeatable puzzle stone sink into the marsh.
+		if map_data.get("unova_native",false) and map_data.physics.has("strength_pits"):return false
 		o["sunk"] = true
 		taken[_object_key(o)] = true
 		_draw_objects()
@@ -1738,6 +2341,8 @@ func push_object(o: Dictionary, dir: Vector2i) -> bool:
 		return false
 	if not object_ref(to).is_empty():
 		return false
+	if map_data.has("platinum_native") and o.get("platinum_obstacle",false) and stone_start.x<0:
+		stone_start=player_pos
 	o["at"] = [to.x, to.y]
 	# 原来那格已经不是障碍了，重画一遍物件层
 	_draw_objects()
@@ -1763,11 +2368,13 @@ func apply_light() -> void:
 		add_child(_night_tint)
 	var base := Color(1, 1, 1)
 	# FireRed maps use the palette assigned to their tileset throughout the day.
-	var lit_room: bool = map_data.get("hgss",{}).get("art",{}).get("indoors",false)
-	if night > 0.01 and not lit_room and EmeraldField.plan_for(map_data).get("source","") != "pokefirered":
+	var plan:=EmeraldField.plan_for(map_data)
+	var under_roof:bool=plan.get("indoor_light",false)
+	var lit_room: bool = under_roof or map_data.get("hgss",{}).get("art",{}).get("indoors",false)
+	if night > 0.01 and not lit_room and plan.get("source","") != "pokefirered":
 		var t: float = clampf(night, 0.0, 1.0)
 		base = Color(1.0 - 0.30 * t, 1.0 - 0.28 * t, 1.0 - 0.12 * t)
-	match weather:
+	match "" if under_roof else weather:
 		"harsh_sun": base=base.lerp(Color(1,0.83,0.59),0.48)
 		"rain", "thunderstorm":
 			base = base.darkened(0.18).lerp(Color(0.78, 0.86, 1.0), 0.25)
@@ -1782,7 +2389,7 @@ func apply_light() -> void:
 		"shade":
 			base = base.darkened(0.12)
 	_night_tint.color = base
-	_sync_weather_fx()
+	_sync_weather_fx(under_roof)
 	_sync_dark()
 
 
@@ -1801,10 +2408,10 @@ func _sync_dark() -> void:
 	_dark_rect.visible = dark
 
 
-func _sync_weather_fx() -> void:
+func _sync_weather_fx(under_roof:=false) -> void:
 	if not is_inside_tree():
 		return
-	var want := weather in ["rain", "thunderstorm", "snow", "sandstorm", "volcanic_ash"]
+	var want := not under_roof and weather in ["rain", "thunderstorm", "snow", "sandstorm", "volcanic_ash"]
 	if _weather_fx == null:
 		_weather_fx = CPUParticles2D.new()
 		_weather_fx.emitting = false
@@ -1984,6 +2591,11 @@ func _is_tree(x: int, y: int) -> bool:
 		return true
 	return int(row[x]) == 1
 
+func _dock_lift() -> void:
+	if is_instance_valid(lift_pad):
+		lift_pad.position=Vector2(player_pos)*TILE
+	lift_pad=null
+
 ## 走一格的时间由这里推进。放在输入轮询之前调用，
 ## 走完的当帧就能接上下一步，不会每格都顿一帧。
 func tick_walk(delta: float) -> void:
@@ -1991,37 +2603,72 @@ func tick_walk(delta: float) -> void:
 		return
 	var dur := _step_duration
 	walk_timer += delta
+	if is_instance_valid(lift_pad):
+		# The shuttle and passenger share the same pixel-rounded position.
+		# Don't run the arrival switch twice or carry sprint input over a pit.
+		if walk_timer>=dur:
+			finish_walk()
+		else:
+			var t:=smoothstep(0.,dur,walk_timer)
+			render_pos=(anim_from.lerp(Vector2(player_pos),t)*TILE).round()/TILE
+			lift_pad.position=render_pos*TILE
+			_sync_player()
+		return
 	if walk_timer >= dur:
-		walk_carry = 0.0 if jumping else minf(walk_timer - dur, dur * 0.5)
+		var unused:=walk_timer-dur
+		if track_layer:
+			track_layer.finish_step(Vector2i(anim_from),player_pos-Vector2i(anim_from),
+				jumping or riding_current or _surf_before_step or boundary_stride!=Vector2.ZERO)
+		boundary_stride=Vector2.ZERO
+		walk_carry = 0.0 if jumping or scree_slide or riding_current else minf(walk_timer - dur, dur * 0.5)
 		walking = false
 		if is_instance_valid(_ride_stone):_ride_stone.visible=false
 		jumping = false
+		scree_slide = false
+		riding_current = false
 		jump_lift = 0.0
 		walk_timer = 0.0
 		frame_col = 0
 		render_pos = Vector2(player_pos)
 		_sync_player()
-		if map_data.has("platinum_gym") and pending_warp.is_empty(): preload("res://core/platinum_gym.gd").landed(self)
+		if map_data.has("reversal_branch") and pending_warp.is_empty():
+			preload("res://core/unova_reversal.gd").follow(self,Vector2i(anim_from))
+		if map_data.has("platinum_gym") and pending_warp.is_empty():
+			preload("res://core/platinum_gym.gd").landed(self)
+			if is_instance_valid(lift_pad):
+				tick_walk(unused)
+				return
 		if map_data.has("mechanisms") and pending_warp.is_empty():HoennMechanisms.landed(self)
 		if not pending_warp.is_empty():
 			var to: Dictionary = pending_warp
 			pending_warp = {}
+			_transferring=true
 			warp_ready.emit(to)
+			_transferring=false
 		return
 	var t: float = walk_timer / dur
 	# 位移量化成整格内的整数像素步进：一格 16 像素，一格 16 帧，
 	# 正好 1 像素/帧。不量化的话浮点位置会在两帧之间来回凑整，
 	# 出现"这一帧不动、下一帧跳两下"的抖动，看着就是打滑。
-	var span: Vector2 = Vector2(player_pos) - anim_from
+	var span: Vector2 = Vector2(player_pos) - anim_from + boundary_stride
 	var pix: int = int(floor(t * 16.0 + 0.0001))
 	if pix > 16:
 		pix = 16
-	render_pos = anim_from + span * (float(pix) / 16.0)
+	if riding_current:
+		# The water carries the rider horizontally. Ease into the eddy
+		# and slow on the far side, without a land hop or a running step.
+		render_pos=anim_from+(span*(16.0*t*(1.0+0.3*(1.0-t)))).round()/16.0
+	elif scree_slide:
+		# 斜坡越来越陡，沿山面逐像素加速，脚不离地。
+		t = t * (0.48 + 0.52 * t)
+		render_pos = anim_from + (span * (16.0 * t)).round() / 16.0
+	else:
+		render_pos = anim_from + span * (float(pix) / 16.0)
 	# 跳跃：整格位移之外再抬一段弧线，落地时归零
 	jump_lift = sin(PI * t) * 6.0 if jumping else 0.0
 	# 原版一步之内是四拍：抬这只腿 → 并腿 → 抬那只腿 → 并腿（3,0,4,0）。
 	# 之前整格只有一个中间帧，脚不动人却平移，看着就是贴纸在滑。
-	if jumping:
+	if jumping or scree_slide or riding_current or on_lift():
 		frame_col = 0
 	elif t < 0.25:
 		frame_col = 1
@@ -2033,16 +2680,37 @@ func tick_walk(delta: float) -> void:
 		frame_col = 0
 	_sync_player()
 
-## 传送落点：先把渲染位置和状态一起对齐，否则会先看到人在旧位置闪一下
+func refuse_passage() -> void:
+	# Only a live walk can be undone. Menu travel, old saved positions
+	# and scripted departures have no threshold step to restore.
+	if not _transferring:return
+	var back:=Vector2i(anim_from)
+	if back.distance_squared_to(player_pos)>1:return
+	surfing=_surf_before_step
+	warp_to(back)
+
+## 传送落点与渲染位置同步，避免旧图坐标闪过一帧。
 func warp_to(pos: Vector2i) -> void:
+	preload("res://core/island_lap.gd").cancel(self)
+	seat.offset=Vector2i.ZERO
+	_dock_lift()
+	if is_instance_valid(_ride_stone):_ride_stone.visible=false
 	if elevation_at(pos) not in [0, 15]:
 		last_elevation = elevation_at(pos)
+	elif elevation_at(pos)==15 and not overpass.is_empty() and last_elevation!=int(overpass.lower):
+		# Old saves in this crossing had no layer. Start safely on the deck.
+		last_elevation = int(overpass.upper)
 	player_pos = pos
 	render_pos = Vector2(pos)
 	anim_from = Vector2(pos)
+	boundary_stride=Vector2.ZERO
 	jumping = false
+	scree_slide = false
+	riding_current = false
 	jump_lift = 0.0
 	last_dir = Vector2i.ZERO
+	spin_vector=Vector2i.ZERO
+	spin_phase=-1
 	last_event = ""
 	walking = false
 	walk_timer = 0.0
@@ -2050,14 +2718,32 @@ func warp_to(pos: Vector2i) -> void:
 	frame_col = 0
 	pending_warp = {}
 	_sync_player()
+	if map_data.has("reversal_branch"):preload("res://core/unova_reversal.gd").follow(self,pos)
 
 func arrive(target: Dictionary) -> void:
+	# Reopen the gym from street level. Saving upstairs or returning
+	# from a side trip to that floor must leave the lift puzzle intact.
+	if map_data.get("platinum_gym",{}).get("kind","")=="lift" and not target.has("return_revision"):
+		var gate:=Vector2i(int(target.at[0]),int(target.at[1]))
+		if gate==Vector2i(16,27):
+			preload("res://core/platinum_gym.gd").state(self).clear()
+			refresh_story_actors(taken)
 	if map_data.has("platinum_cycling"):
 		taken.platinum_cycling_deck=target.get("cycling_deck",false)
 		emerald_collision=map_data.platinum_cycling["deck" if taken.platinum_cycling_deck else "ground"]
+		objects=[] if taken.platinum_cycling_deck else map_data.get("objects",[]).duplicate(true)
+		# load_map reads the last visited level. The gate's destination
+		# selects this crossing, including pickups, the deck and the bike.
+		bike=taken.platinum_cycling_deck
+		for node in _tile_nodes:
+			if node is EmeraldField and node.cycleway:
+				node.cycleway.visible=taken.platinum_cycling_deck
+		_draw_objects()
 		refresh_story_actors(taken)
 	if map_data.has("platinum_native"):preload("res://core/platinum_maze.gd").arrive(self,target)
 	var pos := Vector2i(int(target.at[0]), int(target.at[1]))
+	if target.has("return_revision") and int(target.return_revision)<int(map_data.get("street_plan",0)):
+		pos=street_landing(pos,target.get("surf_arrival",false))
 	if map_data.has("emerald_original") and not target.get("hoenn_native",false) and map_data.has("legacy_size"):
 		pos=preload("res://core/hoenn_field.gd").saved_position(self,pos)
 	if map_data.has("kalos_native") and (target.get("regional_travel",false) or not target.get("kalos_native",false)):
@@ -2066,9 +2752,18 @@ func arrive(target: Dictionary) -> void:
 		pos=Vector2i(int(map_data.spawn[0]),int(map_data.spawn[1]))
 	if map_data.has("platinum_native") and (target.get("regional_travel",false) or not target.get("platinum_native",false)):
 		pos=Vector2i(int(map_data.spawn[0]),int(map_data.spawn[1]))
+	if target.get("regional_travel",false) and map_data.has("atlas_landing"):
+		# Only the return trip uses the road guide. Normal doors, home
+		# spawns and the first-visit bedroom retain their separate entries.
+		pos=Vector2i(int(map_data.atlas_landing[0]),int(map_data.atlas_landing[1]))
 	if map_data.has("hgss") and not target.get("hgss",false):
 		pos=preload("res://core/hgss_field.gd").position(map_data,pos)
 	facing = str(target.get("facing", facing))
+	if not target.has("facing") and not target.has("return_revision"):
+		for turn in map_data.get("street_arrivals",[]):
+			if pos==Vector2i(int(turn[0]),int(turn[1])):
+				facing=str(turn[2])
+				break
 	if target.get("surf_arrival",false) and is_water(pos): surfing=true
 	if not is_water(pos):
 		surfing = false
@@ -2076,8 +2771,24 @@ func arrive(target: Dictionary) -> void:
 	if map_data.has("emerald_original"):
 		diving=preload("res://core/hoenn_items.gd").underwater(map_data)
 		surfing=not diving and is_water(pos)
+	if map_data.has("unova_native"):
+		diving=map_data.has("unova_shaft") and is_water(pos)
+		if diving:surfing=true
+	if map_data.has("unova_drifts"):pos=preload("res://core/unova_seasons.gd").thaw(map_data,pos)
+	var animate_exit:=target.has("arrival_from")
+	if animate_exit and map_data.has("platinum_native"):
+		# Some doorsteps are shared with a story actor. The precomputed
+		# second cell is safe for every phase, but an empty step needs
+		# just one stride. Never interpolate through a person or a prop.
+		var sill:=Vector2i(int(target.arrival_from[0]),int(target.arrival_from[1]))
+		if pos==sill+2*Vector2i.DOWN:
+			var front:=sill+Vector2i.DOWN
+			if _npc_at(front).is_empty() and warp_at(front).is_empty() and can_enter(front,Vector2i.DOWN,true):
+				pos=front
+			else:
+				animate_exit=false
 	warp_to(pos)
-	if target.has("arrival_from"):
+	if animate_exit:
 		anim_from = Vector2(target.arrival_from[0], target.arrival_from[1])
 		render_pos = anim_from
 		_step_duration = walk_dur * maxf(1.0, anim_from.distance_to(Vector2(pos)))
@@ -2085,6 +2796,11 @@ func arrive(target: Dictionary) -> void:
 		_sync_player()
 
 func _process(_delta: float) -> void:
+	if _next_crop>0:
+		_crop_clock+=_delta
+		if _crop_clock>=1.0:
+			_crop_clock=0.0
+			if int(Time.get_unix_time_from_system())>=_next_crop:refresh_orchards()
 	if map_data.get("source_id","")=="MAP_SOOTOPOLIS_CITY" and taken.get("h_kyogre",false) and not taken.get("h_peace",false):
 		var phase := int(Time.get_ticks_msec()/3400.0)%2
 		if phase!=_hoenn_storm_phase:
@@ -2098,3 +2814,15 @@ func _process(_delta: float) -> void:
 	# 这个 HUD 只在调试时用，正常游戏里是空的；避免每帧拼字符串
 	if hud and hud.visible:
 		hud.text = "%s  (%d,%d)" % [String(map_data.get("name", "")), player_pos.x, player_pos.y]
+
+func on_lift()->bool:
+	return map_data.has("platinum_lift") and preload("res://core/platinum_lift.gd").on_track(map_data.platinum_lift,player_pos)
+
+
+## Resolve the arrow at each arrival. Plain floor continues the previous
+## direction until a wall, an actor or a still-uncollected item stops us.
+func spin_on(pos:Vector2i,previous:=Vector2i.ZERO)->Vector2i:
+	var key:=str(pos.y*tile_size.x+pos.x)
+	var d:Vector2i=WARP_DIR.get(map_data.spin_tiles.get(key,""),previous)
+	if d==Vector2i.ZERO or not can_enter(pos+d,d) or not warp_at(pos+d).is_empty():return Vector2i.ZERO
+	return d

@@ -9,7 +9,7 @@ const TOWNS := {
 	"unova_opelucid":"双龙市","unova_league":"宝可梦联盟","unova_aspertia":"桧扇市",
 	"unova_floccesy":"算木镇","unova_virbank":"立涌市","unova_lentimas":"山路镇",
 	"unova_lacunosa":"笼目镇","unova_undella":"涟漪镇","unova_humilau":"青海波市",
-	"unova_black_city":"黑色市",
+	"unova_black_city":"黑色市","unova_white_forest":"白色森林",
 }
 const LAND_WEIGHTS := [20,20,10,10,10,10,5,5,4,4,1,1]
 const WATER_WEIGHTS := [60,30,5,4,1]
@@ -42,7 +42,7 @@ static func moves_for(species: int, level: int, flags: Dictionary) -> Array:
 	return Encounter.moves_for(species,level,learnset(species,flags))
 
 static func season(month: int) -> int:
-	return posmod(month-1,4)
+	return preload("res://core/unova_seasons.gd").season(month)
 
 static func habitat(map: Dictionary, flags: Dictionary, method: String, month: int) -> Dictionary:
 	var period := era(flags)

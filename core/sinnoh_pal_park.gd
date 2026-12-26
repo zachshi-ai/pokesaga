@@ -88,7 +88,7 @@ static func area(g) -> int:
 static func step(g,side) -> bool:
 	var run: Dictionary=g.save_data.get("s_park_show",{})
 	if run.is_empty():
-		side.go(g,"PAL_PARK_LOBBY",[7,7])
+		side.go(g,"PAL_PARK_LOBBY",[7,12])
 		return true
 	if run.order.size()==6:
 		finish_menu(g,side)
@@ -135,7 +135,7 @@ static func encounter(g,side,i: int) -> void:
 			g._persist()
 			if run.order.size()==6:
 				run.finished=int(Time.get_unix_time_from_system())
-				side.go(g,"PAL_PARK_LOBBY",[7,7])
+				side.go(g,"PAL_PARK_LOBBY",[7,12])
 				g._persist()
 				finish_menu(g,side)
 			else:g._show_toast("找回了%s！剩余 %d 只。"%[mon.name,6-run.order.size()]))
@@ -150,7 +150,7 @@ static func retire(g,side) -> void:
 			hints.append("%s · %s"%[run.mons[i].name,ZONES[int(row[0])]])
 	g._pick("已找回 %d / 6 只"%run.order.size(),["查看剩余栖息地","返回大厅","继续寻找"],func(i):
 		if i==0:g._dialog(hints,"园区向导")
-		elif i==1:side.go(g,"PAL_PARK_LOBBY",[7,7]))
+		elif i==1:side.go(g,"PAL_PARK_LOBBY",[7,12]))
 
 static func score(side,run: Dictionary) -> Array:
 	var points:=0

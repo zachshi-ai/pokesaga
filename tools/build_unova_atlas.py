@@ -25,16 +25,16 @@ POSITIONS = {
     "marine_tube": (93,28), "humilau": (96,18), "seaside_cave": (94,33),
     "21": (97,24), "22": (91,15), "23": (73,11), "pass_blueberry_academy": (97,43),
     "pass_galar_wedgehurst": (32,14), "pass_alola_hauoli": (39,87),
-    "pass_dream_village": (95,73),
+    "pass_dream_village": (95,73), "white_forest":(75,46), "ns_castle":(69,5),
 }
 COMMON_NAMES = {
-    "wellspring":"地下水脉之穴", "cold_storage":"冷冻仓库", "tubeline_bridge":"圆筒桥",
+    "ns_castle":"Ｎ的城堡", "wellspring":"地下水脉之穴", "cold_storage":"冷冻仓库", "tubeline_bridge":"圆筒桥",
     "driftveil_bridge":"帆巴吊桥", "pwt":"宝可梦世界锦标赛", "marine_tube":"海底隧道",
     "castelia_sewers":"飞云下水道", "seaside_cave":"海边洞穴",
 }
 
 LANDMARKS = {
-    "liberty_garden":("自由庭园岛",(41,93)), "royal_unova":("皇家合众号",(55,88)),
+    "undella_bay":("涟漪湾",(96,37)), "liberty_garden":("自由庭园岛",(41,93)), "royal_unova":("皇家合众号",(55,88)),
     "p2_laboratory":("P2 实验室",(65,85)), "lostlorn_forest":("迷幻森林",(61,48)),
     "gear_station":("对战地铁",(50,61)), "anville_town":("金轮镇",(8,16)),
     "marvelous_bridge":("奇幻桥",(64,53)), "abundant_shrine":("丰收之祠",(78,44)),
@@ -46,6 +46,42 @@ LANDMARKS = {
     "relic_passage":("古代秘道",(42,72)), "cave_of_being":("心之空洞",(23,86)),
     "pledge_grove":("誓约之林",(20,89)), "virbank_complex":("立涌联合工业区",(32,84)),
 }
+
+def submaps(maps,ids):
+    """Locate players upstairs, in split caves and on the far banks.
+    Prefer the whole named complex over a shorter exit into another
+    town. For plain gates, follow real return doors to the nearest pin.
+    """
+    from collections import defaultdict
+    active={k:m for k,m in maps.items() if not m.get("unova_technical")}
+    zones={active[k]["unova_zone"]:k for k in sorted(ids) if active[k].get("unova_zone")}
+    zones.update(victory_road="unova_victory",celestial_tower="unova_celestial",
+                 ns_castle="unova_ns_castle")
+    zones={k:v for k,v in zones.items() if v in ids}
+    zones=sorted(zones.items(),key=lambda row:-len(row[0]))
+    labels={k:k for k in ids}
+    neighbours=defaultdict(set)
+    for k,m in active.items():
+        area=m.get("unova_zone","")
+        for zone,parent in zones:
+            if area==zone or area.startswith(zone+"_"):
+                labels.setdefault(k,parent)
+                break
+        for warp in m.get("warps",[]):
+            dest=warp["to"]
+            if dest.get("region")=="unova" and dest["map"] in active:
+                neighbours[dest["map"]].add(k)
+        for dest in m.get("unova_script_links",[]):
+            if dest in active:neighbours[dest].add(k)
+    pending=deque(sorted(labels))
+    while pending:
+        here=pending.popleft()
+        for source in sorted(neighbours[here]):
+            if source in labels:continue
+            labels[source]=labels[here]
+            pending.append(source)
+    return {k:labels[k] for k in sorted(labels) if k not in ids}
+
 
 def build(era, legacy):
     maps = {p.stem: json.loads(p.read_text()) for p in (ROOT/"unova_native"/era).glob("*.json")}
@@ -91,9 +127,12 @@ def build(era, legacy):
                 if target in ids: edges.add(tuple(sorted((start,target))))
                 else: pending.append(target)
     hub = maps["unova_nuvema" if era=="bw" else "unova_aspertia"]["unova_hub"]
-    return {"locations": places, "connections":sorted(edges), "hub": hub}
+    return {"locations": places, "connections":sorted(edges), "hub": hub, "indoor":submaps(maps,ids)}
 
-if __name__ == "__main__":
+def publish():
     legacy = json.loads((ROOT/"world_destinations.json").read_text())["regions"]["unova"]
     output = {era:build(era, legacy) for era in ("bw","b2")}
     (ROOT/"unova_atlas.json").write_text(json.dumps(output, ensure_ascii=False, separators=(",",":"))+"\n")
+
+if __name__ == "__main__":
+    publish()

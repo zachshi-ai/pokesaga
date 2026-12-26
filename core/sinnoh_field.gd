@@ -56,18 +56,97 @@ static func partner(save: Dictionary) -> Dictionary:
 const OBSTACLES := {"FieldMoves_CutTree":"cut","FieldMoves_Rock":"rock","FieldMoves_Boulder":"boulder"}
 static var people: Dictionary = {}
 
+# These are physical interaction points in the source event list, even
+# though they use the very same entries as people. Keep their IDs and
+# scripted activation. Props never turn towards the player or cast feet.
+const INTERACTIVE := {
+	"SIGNBOARD":["sign","告示牌"], "GYM_SIGNPOST":["sign","道馆告示牌"],
+	"MAP_SIGNPOST":["sign","城镇地图"], "ARROW_SIGNPOST":["sign","路牌"],
+	"TRAINER_TIPS_SIGNPOST":["sign","训练家提示"], "MAILBOX":["field_mailbox","信箱"],
+	"BOLLARD":["field_bollard","系船柱"], "BOOK":["field_book","书本"], "SNOWBALL":["field_snowball","雪球"],
+	"CAVE_PAINTING_SHARDS_LEFT":["field_fragment","碎片"], "CAVE_PAINTING_SHARDS_RIGHT":["field_fragment","碎片"],
+	"CAVE_PAINTING":["field_relief","壁画"], "WALL_BLOCKING_ROTOMS_ROOM":["field_wall","墙面"],
+	"ELITE_FOUR_ROOM_DOOR":["field_gate","门"], "BERRY_SOIL":["field_berry_ripe","树果田"]
+}
+
+static func orchard_key(map: Dictionary, actor: Dictionary) -> String:
+	return str(map.get("source_id","")).trim_prefix("MAP_HEADER_")+"/"+str(actor.get("local_id",""))
+
+static func orchard_art(beds: Dictionary, key: String, now: int) -> String:
+	# An absent entry means the initial crop. Harvest leaves an explicit
+	# empty dictionary in the same save, and planting records a ready time.
+	if not beds.has(key):return "field_berry_ripe"
+	var bed: Dictionary=beds[key]
+	if bed.is_empty():return "field_berry_soil"
+	return "field_berry_seed" if int(bed.get("ready",0))>now else "field_berry_ripe"
+
+# The pedestrian and the challenger share one world position. Resolve
+# their duty on the local clock, without writing either face into the save.
+static var watch:Callable
+
+static func shift()->String:
+	var hour:int=int(watch.call()) if watch.is_valid() else int(Time.get_time_dict_from_system().hour)
+	if hour>=4 and hour<10:return "JOGGER"
+	if hour>=20 or hour<4:return "POLICEMAN"
+	return "DAY"
+
+static func inside(map:Dictionary,row:Dictionary)->bool:
+	if not row.has("at"):return true
+	return Rect2i(0,0,int(map.size[0]),int(map.size[1])).has_point(Vector2i(int(row.at[0]),int(row.at[1])))
+
+static func local_roster(map:Dictionary,rows:Array,flags:Dictionary)->Array:
+	var duty:="" if not map.has("platinum_shift") else shift()
+	if duty!="":map.platinum_shift=duty
+	var deck:bool=flags.get("platinum_cycling_deck",false)
+	var active:=[]
+	for actor in rows:
+		# Neighbouring cells contribute a halo of actors to the source
+		# matrix. Retain their actual placement in their own map only.
+		if not inside(map,actor):continue
+		if actor.get("local_id","")=="LOCALID_WALL_BLOCKING_ROTOMS_ROOM" and flags.get("s_secret_key",false):continue
+		if actor.has("road_duty") and ((duty==actor.road_duty)==str(actor.local_id).ends_with("_NO_BATTLE")):continue
+		if map.has("platinum_cycling"):
+			var elevated:bool=str(actor.get("platinum_gfx","")).begins_with("OBJ_EVENT_GFX_CYCLIST") or actor.get("local_id","")=="LOCALID_ARROW_SIGNPOST_ETERNA_CITY"
+			if elevated!=deck:continue
+		active.append(actor)
+	return active
+
+static func refresh_shift(g)->void:
+	var m:Dictionary=g.world.map_data
+	if not m.has("platinum_shift") or m.platinum_shift==shift():return
+	g.world.refresh_story_actors(g._flags())
+	g._apply_defeated()
+
 static func populate(map: Dictionary) -> void:
 	if people.is_empty(): people=JSON.parse_string(FileAccess.get_file_as_string("res://content/platinum_native/people.json"))
+	var shifts:={}
+	for n in map.get("npcs",[]):
+		var id:=str(n.get("local_id",""))
+		if id.ends_with("_NO_BATTLE") and (id.begins_with("LOCALID_JOGGER_") or id.begins_with("LOCALID_POLICEMAN_")):
+			shifts[id.trim_suffix("_NO_BATTLE")]=id.get_slice("_",1)
+			map.platinum_shift=shift()
+	if map.has("objects"):
+		map.objects=map.objects.filter(func(o):return inside(map,o))
 	for actor in map.get("npcs",[]).duplicate():
+		var origin:=str(actor.get("local_id","")).trim_suffix("_NO_BATTLE")
+		if shifts.has(origin):
+			actor.road_duty=shifts[origin]
+			if str(actor.local_id).ends_with("_NO_BATTLE"):
+				actor.name="慢跑者" if actor.road_duty=="JOGGER" else "警察"
 		var script := str(actor.get("source_script",""))
 		if OBSTACLES.has(script):
 			map.get_or_add("objects",[]).append({"at":actor.at,"legacy_at":actor.at.duplicate(),"kind":OBSTACLES[script],"platinum_obstacle":true})
 			map.npcs.erase(actor)
 			continue
 		var gfx := str(actor.get("platinum_gfx",""))
-		if gfx in ["OBJ_EVENT_GFX_SIGNBOARD","OBJ_EVENT_GFX_GYM_SIGNPOST","OBJ_EVENT_GFX_MAP_SIGNPOST"]:
-			actor.field_prop="sign"
-			actor.name="告示牌"
+		var feature: Array=INTERACTIVE.get(gfx.trim_prefix("OBJ_EVENT_GFX_"),[])
+		if gfx=="OBJ_EVENT_GFX_GALACTIC_HQ_DOOR":
+			actor.field_prop="shutter_w" if str(actor.local_id).ends_with("_WEST") else "shutter_e"
+			actor.name="电子门"
+		elif not feature.is_empty():
+			actor.field_prop=feature[0]
+			if str(actor.get("name","")).is_empty():actor.name=feature[1]
+			if gfx=="OBJ_EVENT_GFX_BERRY_SOIL":actor.orchard=orchard_key(map,actor)
 		elif gfx=="OBJ_EVENT_GFX_POKECENTER_NURSE" and ("Pokecenter" in script or "Nurse" in script):
 			actor.name="护士"
 			actor.heal=true

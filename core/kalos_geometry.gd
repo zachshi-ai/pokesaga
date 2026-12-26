@@ -7,10 +7,20 @@ static func phase(flags:Dictionary) -> String:
 	return "stones"
 
 static func town(world,plan:Dictionary,flags:Dictionary) -> Dictionary:
+	var stage:=phase(flags)
+	world.terrain_phase=stage
+	if plan.has("monument"):
+		var active:Dictionary=plan.monument[stage]
+		var current:=plan.duplicate()
+		var floors:Array=plan.get("street_pages",[]).duplicate()
+		floors.append(active.overlay)
+		current.street_pages=floors
+		world.emerald_collision=world.map_data.physics.collision.duplicate(true)
+		for q in active.blocked:world.emerald_collision[int(q[1])][int(q[0])]=1
+		return current
 	if variants.is_empty():
 		variants=JSON.parse_string(FileAccess.get_file_as_string("res://content/kalos_geosenge.json"))
-	var state:Dictionary=variants[phase(flags)]
-	world.terrain_phase=phase(flags)
+	var state:Dictionary=variants[stage]
 	world.emerald_collision=state.collision
 	var art:=plan.duplicate()
 	art.scene=["res://assets/kalos/maps/%s.png"%state.art,0,0]
@@ -50,3 +60,30 @@ static func opening_position(world, legacy: Vector2i) -> Vector2i:
 			visited[next] = true
 			pending.append(next)
 	return best
+
+static func lights(flags:Dictionary)->String:
+	return "lit" if flags.get("k_prism",false) else "unlit"
+
+static func tower(world,plan:Dictionary,flags:Dictionary)->Dictionary:
+	world.terrain_phase=lights(flags)
+	if world.terrain_phase=="unlit":return plan
+	var lit:=plan.duplicate()
+	var pair:Array=plan.prism_tower
+	lit.street_props=plan.street_props.duplicate(true)
+	for prop in lit.street_props:
+		if prop[0]==pair[0]:prop[0]=pair[1]
+	return lit
+
+static func grid_state(flags:Dictionary)->String:
+	if not flags.get("k_power_pass",false):return "locked"
+	return "online" if flags.get("k_plant",false) else "access"
+
+static func plant(world,plan:Dictionary,flags:Dictionary)->Dictionary:
+	world.terrain_phase=grid_state(flags)
+	if world.terrain_phase=="locked":return plan
+	var view:=plan.duplicate()
+	var skins:Array=plan.plant_gate
+	view.street_props=plan.street_props.duplicate(true)
+	for prop in view.street_props:
+		if prop[0]==skins[0]:prop[0]=skins[2 if world.terrain_phase=="online" else 1]
+	return view

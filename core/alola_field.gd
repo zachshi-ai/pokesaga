@@ -25,7 +25,18 @@ static func learnset(species: int,flags: Dictionary,form := "") -> Array:
 static func moves_for(species: int,level: int,flags: Dictionary,form := "") -> Array:
 	return load("res://core/encounter.gd").moves_for(species,level,learnset(species,flags,form))
 
-static func habitat(map: Dictionary,flags: Dictionary,method: String) -> Array:
+static func habitat(map: Dictionary,flags: Dictionary,method: String,pos:Vector2i=Vector2i(-1,-1)) -> Array:
+	if map.has("light_groves"):
+		var local:Array=[]
+		if method!="walk" or not flags.get("a_ultra_necrozma",false) or group(flags)!="18":return local
+		var nearest:=INF
+		for site in map.light_groves:
+			var distance:float=0. if pos.x<0 else pos.distance_squared_to(Vector2i(site.at[0],site.at[1]))
+			if distance>nearest:continue
+			if distance<nearest:local.clear()
+			nearest=distance
+			for sid in site.species:local.append({"species":int(sid),"form":"","min":60,"max":60,"weight":1})
+		return local
 	var location:String=map.get("alola_location","")
 	var table:Dictionary=data().wild.get(flags.get("a_version","sun"),{})
 	var night:=hour(flags)<6 or hour(flags)>=18
@@ -131,3 +142,68 @@ static func ride_menu(g) -> void:
 				g._show_toast("这里没有闻到气味。" if best==999 else "脚下有气味！" if best==0 else "气味来自"+("东边" if delta.x>0 else "西边" if delta.x<0 else "南边" if delta.y>0 else "北边"))
 			"mudsdale":g._show_toast("重泥挽马准备好了，可以穿过崎岖的岩路。")
 		g._persist())
+
+## Both directions use the destination's own stop, never a saved doorstep.
+static func shuttle(g,destination:String)->void:
+	var line:={"alola_10":"alola_hokulani","alola_hokulani":"alola_10"}
+	if line.get(g.world.map_data.id,"")!=destination:return
+	var label:="上山去天文台" if destination=="alola_hokulani" else "下山到10号道路"
+	_transfer(g,destination,"bus_stop","登山巴士",label)
+
+static func ropeway(g,destination:String)->void:
+	var line:={"alola_lanakila":"alola_lanakila_119","alola_lanakila_119":"alola_lanakila"}
+	if line.get(g.world.map_data.id,"")!=destination:return
+	_transfer(g,destination,"lift_stop","雪山缆车","去山顶" if destination=="alola_lanakila_119" else "回山脚")
+
+static func _transfer(g,destination:String,stop:String,service:String,label:String)->void:
+	g._pick(service+"　免费往返",[label,"我想步行"],func(i:int):
+		if i!=0:return
+		var station:Dictionary=g.get_node("/root/Data").load_map("alola",destination)
+		var target:={"region":"alola","map":destination,"at":station[stop],"facing":"down"}
+		var denied:String=load("res://core/alola_campaign.gd").gate(target,g._flags(),g.world.map_data)
+		if denied.is_empty() and destination=="alola_lanakila_119" and not g._flags().get("a_visited_"+destination,false):
+			denied="初次登山请沿红白杆步行。到过山顶的雪原后，就可以从这里坐缆车了。"
+		if not denied.is_empty():
+			g._dialog([denied],service)
+			return
+		g._guard_warp_input()
+		g.run_held=false
+		g.world.bike=false
+		g._do_warp(target))
+
+
+static func observe(g,sign:Dictionary)->void:
+	var flags:Dictionary=g._flags()
+	var area:Dictionary=g.world.map_data
+	if not area.has("light_groves") or not flags.get("a_ultra_necrozma",false) or group(flags)!="18":return
+	var reading:String=sign.light_survey
+	var label:=""
+	var missing:=PackedStringArray()
+	var lines:Array=[]
+	for site in area.light_groves:
+		var key:String="as_grove_seen_"+site.key
+		if reading==site.key:
+			label=site.label
+			if not flags.get(key,false):
+				flags[key]=true
+				g._persist()
+		if not flags.get(key,false):missing.append(site.label)
+	var total:int=area.light_groves.size()
+	if not label.is_empty():
+		lines.append(sign.text)
+		lines.append("观测记录　%d／%d　%s"%[total-missing.size(),total,
+			"回到中央石台领取补给。" if missing.is_empty() and not flags.get("as_grove_survey",false) else label+"已记录。"])
+	elif not missing.is_empty():
+		label="零地带考察日志"
+		lines.append("读完四处草场的观测牌，就能在这里领取５个究极球。")
+		lines.append("还要去"+"、".join(missing)+"。")
+	else:
+		label="零地带考察日志"
+		if not flags.get("as_grove_survey",false):
+			flags.as_grove_survey=true
+			g._give_item("究极球",5,"ball")
+			g._persist()
+			g.snd.play_sfx("item")
+			lines.append("四处观测都完成了！收到考察队的补给，究极球 ×5。")
+		else:lines.append("四处草场的记录都已经存档。每片草场里都有不同的野生宝可梦。")
+	g._dialog(lines,label)

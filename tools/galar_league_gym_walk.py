@@ -5,11 +5,13 @@ from campaign_route import VECTORS
 def _paths(p,avoid=()):
     mid,x,y=p.pos;field=p.routes.fields[mid]
     blocked={tuple(a[0]) for a in p.state["actors"]}|set(avoid)
+    down_only={tuple(a) for a in field.data.get("galar_facility",{}).get("returns",[])}
     start=(x,y);paths={start:[]};q=deque([start])
     while q:
         pos=q.popleft()
         for k,(dx,dy,*_) in VECTORS.items():
             dest=pos[0]+dx,pos[1]+dy
+            if k!="d" and (dest in down_only or pos in down_only):continue
             if dest in paths or dest in blocked or dest in field.doors:continue
             if not (0<=dest[0]<field.w and 0<=dest[1]<field.h) or field.get("collision",*dest):continue
             paths[dest]=paths[pos]+[[k,[mid,*dest]]];q.append(dest)

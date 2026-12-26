@@ -16,12 +16,12 @@ func clear() -> void:
 		g._on_back()
 		g._close_all_dialogs()
 
-func invoke(id: String) -> void:
+func invoke(id: String,room:="") -> void:
 	clear()
 	var row: Dictionary=Side.by_id[id]
 	for flag in row.requires:
 		if not g._flags().has(flag):g._flags()[flag]=true
-	var m: Dictionary=g.get_node("/root/Data").load_map("kalos",row.map)
+	var m: Dictionary=g.get_node("/root/Data").load_map("kalos",row.map if room.is_empty() else room)
 	g.world.load_map(m);g.world.refresh_story_actors(g._flags())
 	var npc: Dictionary={}
 	for n in g.world.npcs:
@@ -93,7 +93,8 @@ func gifts() -> void:
 	check(not Side.eligible(Side.by_id.case1,g._flags()),"Looker moved on")
 	invoke("mimi");button("追过去")
 	check(not g._flags().get("ks_mimi",false),"Mimi escapes the chase")
-	invoke("mimi");button("跳舞")
+	check(int(g._flags().get("ks_mimi_hide",0))==1 and g.world.npcs.all(func(n):return n.get("kalos_side","")!="mimi"),"Mimi left Galette Alley")
+	invoke("mimi","kalos_zone_154");button("跳舞")
 	check(g._flags().get("ks_mimi",false),"Mimi trusts a gentle gesture")
 
 func facility() -> void:
@@ -104,6 +105,8 @@ func facility() -> void:
 	for group in d.rosters:
 		var squad=Maison.fill(g,group[1],6)
 		check(squad.size()==6 and squad.all(func(m):return m.level==50 and not m.moves.is_empty()),"legal six from roster "+str(group[0][0]))
+	# The BP assertions need predictable matchups, independent of the roster sweep above.
+	seed(469)
 	var first: Dictionary=Party.make(445,90,[89,337]);first.held="LIFE_ORB"
 	var same_item: Dictionary=Party.make(9,90,[57]);same_item.held="LIFE_ORB"
 	check(not Maison.allowed(first,[first]) and not Maison.allowed(same_item,[first]),"species and item clauses")
@@ -113,12 +116,29 @@ func facility() -> void:
 	check(g.save_data.has("kalos_maison"),"registered temporary squad")
 	if not g.save_data.has("kalos_maison"):return
 	check(g.save_data.kalos_maison.team.all(func(m):return m.level==50),"Maison team level ceiling")
+	g.rng.seed=469
 	button("开始下一场")
 	check(is_instance_valid(g.active_battle),"Maison opens battle")
 	if is_instance_valid(g.active_battle):
+		g.active_battle.battle.rng.seed=469
 		var w=play_battle()
 		check(w=="a" and g._flags().get("ks_maison_played",false) and g.save_data.get("kalos_bp",0)==1,"played first Maison fight and earned BP")
 	check(g.save_data.party[0].level==90 and g.save_data.party[0].held=="LIFE_ORB","real partner data retained")
+	if not g.save_data.has("kalos_maison"):return
+	button("结束挑战");button("留下记录")
+	var original: Array=g.save_data.party
+	g.save_data.party=[Party.make(10,2,[33]),Party.make(13,2,[40]),Party.make(19,2,[33])]
+	invoke("maison");button("单打")
+	for m in g.save_data.party:button(m.name)
+	g.rng.seed=469
+	button("开始下一场")
+	check(is_instance_valid(g.active_battle),"Maison opens second run")
+	if is_instance_valid(g.active_battle):
+		g.active_battle.battle.rng.seed=469
+		var loss=play_battle()
+		check(loss=="b" and not g.save_data.has("kalos_maison"),"defeat closes Maison run")
+		check(g.save_data.get("kalos_bp",0)==1 and g.save_data.get("kalos_maison_best",{}).get("0",0)==1,"defeat keeps BP and best record without awarding another point")
+	g.save_data.party=original
 
 func extra() -> void:
 	check(Explore.data().safari.size()==18,"all Safari types")

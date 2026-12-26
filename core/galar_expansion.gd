@@ -33,6 +33,7 @@ static func roster(m: Dictionary,f: Dictionary,base: Array) -> Array:
 		var name:=who(row.who,f)
 		var actor={"name":name,"at":row.at,"gfx":"expert_m","role":row.id,"local_id":row.id,
 			"galar_actor":name,"lines":row.steps[0].say,"facing":"down"}
+		if row.has("field_prop"):actor.field_prop=row.field_prop
 		result.append(actor)
 	if m.id=="galar_stadium" and f.get("dlc_star_invite",false):
 		result.append({"name":"丹帝","at":[13,9],"role":"dlc_star","galar_actor":"丹帝","gfx":"expert_m","lines":["明星赛又开幕了！"]})
@@ -124,6 +125,49 @@ static func catch_battle(g,sid: int,lv: int,form: String="") -> void:
 		return
 	g._story_battle({"wild":true,"must_catch":true,"name":"野生宝可梦","team":[{"species":sid,"level":lv,"form":form}]})
 
+# The master and the scroll have separate completion flags. Backing out
+# before choosing a move leaves the original party and the scroll intact.
+static func read_scroll(g,style:String)->void:
+	var f:Dictionary=g._flags()
+	var slot:=member(g,891,"armor_kubfu")
+	if f.get("dlc_tower","")!=style or not f.get("dlc_"+style+"5",false) or f.get("dlc_urshifu",false):
+		stop(g,"先完成塔顶的修行。")
+		return
+	if slot<0:
+		stop(g,"请把马士德送的熊徒弟带回塔顶，一起读卷轴。")
+		return
+	var pupil:Dictionary=g.save_data.party[slot]
+	var move_id:=746 if style=="water" else 745
+	var data=g.get_node("/root/Data")
+	var move_name:String=data.move_of(move_id).get("name","")
+	var target:="连击流" if style=="water" else "一击流"
+	var finish:=func(index:int):
+		if not Party.evolve(pupil,892,"URSHIFU_RAPID_STRIKE" if style=="water" else ""):
+			stop(g,"熊徒弟还没有准备好。")
+			return
+		if index>=0:
+			if index==pupil.moves.size():pupil.moves.append(move_id)
+			else:pupil.moves[index]=move_id
+			while pupil.pp.size()<pupil.moves.size():pupil.pp.append(0)
+			pupil.pp[index]=int(data.move_of(move_id).get("pp",5))
+		Dex.record(g.save_data,pupil,true)
+		f.dlc_urshifu=true
+		say(g,"熊徒弟进化成了%s的武道熊师！它学会了「%s」。"%[target,move_name])
+	choose(g,"一起读卷轴，修成%s？"%target,["一起读卷轴","稍后再读"],func(i):
+		if i!=0:
+			Hoenn.abort_event(g)
+		elif pupil.moves.any(func(m):return int(m)==move_id):
+			finish.call(-1)
+		elif pupil.moves.size()<4:
+			finish.call(pupil.moves.size())
+		else:
+			var options:Array=[]
+			for id in pupil.moves:options.append("忘记「%s」"%data.move_of(int(id)).get("name",""))
+			options.append("稍后再读")
+			choose(g,"学会「%s」要替换哪一招？"%move_name,options,func(j):
+				if j>=0 and j<pupil.moves.size():finish.call(j)
+				else:Hoenn.abort_event(g)))
+
 static func prompt(g,a: Dictionary) -> bool:
 	if a.has("exp_gift"):
 		grant(g,a.exp_gift)
@@ -172,18 +216,7 @@ static func prompt(g,a: Dictionary) -> bool:
 			var slot:=member(g,891,"armor_kubfu")
 			if slot<0 or int(g.save_data.party[slot].hp)<=0:stop(g,"这是熊徒弟独自接受的考验。带上恢复体力的熊徒弟。")
 			else:battle(g,"马士德" if int(a.floor)==5 else "塔中门生",[[int(a.foe),(65 if scaled else 23)+int(a.floor)]],{"exp_kubfu":slot})
-		"scroll":
-			var slot:=member(g,891,"armor_kubfu")
-			if slot<0:stop(g,"请带熊徒弟回来阅读卷轴。")
-			else:
-				var pupil: Dictionary=g.save_data.party[slot]
-				Party.evolve(pupil,892,"URSHIFU_RAPID_STRIKE" if a.style=="water" else "")
-				var move_id:=746 if a.style=="water" else 745
-				pupil.moves[0]=move_id
-				pupil.pp[0]=int(g.get_node("/root/Data").move_of(move_id).get("pp",5))
-				Dex.record(g.save_data,pupil,true)
-				f.dlc_urshifu=true
-				say(g,"读完卷轴，熊徒弟进化成了%s的武道熊师！"%("连击流" if a.style=="water" else "一击流"))
+		"scroll":read_scroll(g,a.style)
 		"forage":
 			var steps:=int(f.get("dlc_mush_steps",0))
 			if f.has("dlc_last_pick") and steps-int(f.dlc_last_pick)<80:stop(g,"菌柄还没有长好。在岛上再走一段路吧。")
@@ -312,18 +345,49 @@ static func _star(g,choice: int,round_no: int) -> void:
 			say(g,"小悠与%s赢得了明星赛！奖金已到账。"%["赫普","玛俐"][choice]))
 
 static func _adventure(g,beast: bool,replay: bool=false) -> void:
+	if preload("res://core/galar_adventure_rooms.gd").resume(g):return
 	var choices:=[260,310,282]
 	choose(g,"极巨大冒险 · 租借一只宝可梦",["巨沼怪","雷电兽","沙奈朵"],func(i):
 		preload("res://core/galar_adventure_rooms.gd").start(g,beast,replay,mon(choices[i],65)))
+
+static func progress(f:Dictionary)->Array:
+	var result:=[]
+	for clue in [["丰饶之王",["dlc_king_capture"]],["遗迹的巨人",["dlc_split"]],["大树的传说鸟",["dlc_articuno","dlc_zapdos","dlc_moltres"]]]:
+		result.append("%s　%d / %d"%[clue[0],clue[1].filter(func(k):return f.get(k,false)).size(),clue[1].size()])
+	return result
+
+static func desk(f:Dictionary,which:String)->Array:
+	if which=="carving":
+		return ["桌边只剩一块磨得发亮的木板。"] if f.get("dlc_crown",false) else ["一幅褪了色的画。广场上的雕像头顶还戴着一块木雕。"]
+	if which=="reins":
+		return ["一小段编绳留在织机上。村长用它试过松紧。"] if f.get("dlc_reins",false) else ["织带机上绷着细线。旧书里画着白色花瓣和一束鬃毛。"]
+	if not f.get("dlc_clues",false):return ["纸张还卷着。先和皮欧尼聊聊这次调查吧。" if f.get("dlc_lair",false) else "调查队还在北边的极巨巢穴，桌上铺着一张空白地图。"]
+	if f.get("dlc_beast",false):return ["三张笔记和巢穴记录都已装进档案夹。"]
+	if f.get("dlc_report",false):return ["档案袋底下还夹着一份目击报告。下一站，极巨巢穴。"]
+	var hint:=[]
+	if not f.get("dlc_king_capture",false):
+		for clue in [["dlc_crown","去村长家找找失落的雕刻。"],["dlc_king","仔细看广场的雕像。"],["dlc_seeds","村里有人留着萝卜种子。"],["dlc_horse","雪中溪谷或远古墓地，只能选一处播种。"],["dlc_steed","爱马已赶往冻凝村。"],["dlc_reins","去村长家请教编绳。"],["g_champion","先成为伽勒尔冠军，再去王冠神殿。"],["dlc_king_capture","带上缰绳去王冠神殿。"]]:
+			if not f.get(clue[0],false):
+				hint.append("村庄调查　"+str(clue[1]))
+				break
+	if not f.get("dlc_split",false):
+		var ruins:=missing(f,{"dlc_steel":"黑金遗迹","dlc_rock":"岩山遗迹","dlc_ice":"冰山遗迹"})
+		hint.append("遗迹调查　"+("、".join(ruins) if ruins else "三位巨人已集齐。去抉择遗迹。"))
+	var birds:=missing(f,{"dlc_articuno":"雪中溪谷","dlc_zapdos":"煦丽草原","dlc_moltres":"揖礼原野"})
+	if birds:hint.append("飞鸟调查　"+("、".join(birds) if f.get("dlc_tree",false) else "先去巨树丘陵的大树下。"))
+	return hint if hint else ["所有调查都有了结果。把记录交给皮欧尼吧。"]
+
+static func missing(f:Dictionary,places:Dictionary)->Array:
+	var result:=[]
+	for k in places:
+		if not f.get(k,false):result.append(places[k])
+	return result
 
 static func use(g,name: String) -> bool:
 	if name not in PRIZES or g._bag_count(name)<1:return false
 	var f: Dictionary=g._flags()
 	if name=="传说笔记":
-		var progress: Array=[]
-		for clue in [["丰饶之王",["dlc_king_capture"]],["遗迹的巨人",["dlc_split"]],["大树的传说鸟",["dlc_articuno","dlc_zapdos","dlc_moltres"]]]:
-			progress.append("%s　%d / %d"%[clue[0],clue[1].filter(func(k):return f.get(k,false)).size(),clue[1].size()])
-		g._dialog(progress,"传说笔记")
+		g._dialog(progress(f)+desk(f,"reports"),"传说笔记")
 	elif name=="牵绊缰绳":
 		var party: Array=g.save_data.party
 		var king:=member(g,898)

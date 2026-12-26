@@ -51,13 +51,17 @@ static func enter(g,index: int) -> void:
 		g._persist()
 	var slot: Dictionary=table(g).get(str(index),{})
 	g._flags().us_grotto_display=int(slot.mon.species_id) if slot.has("mon") else -1 if slot.has("item") and not slot.get("hidden",false) else 0
-	g.save_data.unova_grotto_visit={"index":index,"map":g.world.map_data.id,"at":[g.world.player_pos.x,g.world.player_pos.y]}
+	var back: String={"up":"down","left":"right","right":"left","down":"up"}.get(g.world.facing,"down")
+	g.save_data.unova_grotto_visit={"index":index,"map":g.world.map_data.id,"at":[g.world.player_pos.x,g.world.player_pos.y],
+		"face":back,"surf":g.world.surfing,"revision":int(g.world.map_data.get("street_plan",0))}
 	g._persist()
-	g._do_warp({"region":"unova","map":"unova_b2_zone_518","at":[15,23]})
+	g._do_warp({"region":"unova","map":"unova_b2_zone_518","at":[15,23],"facing":"up","unova_native":true})
 
 static func leave(g) -> void:
 	var visit: Dictionary=g.save_data.get("unova_grotto_visit",{})
-	var target: Dictionary={"region":"unova","map":visit.get("map","unova_5"),"at":visit.get("at",[4,6])}
+	var target: Dictionary={"region":"unova","map":visit.get("map","unova_5"),"at":visit.get("at",[53,9]),
+		"unova_native":true,"facing":visit.get("face","down"),"surf_arrival":visit.get("surf",false),
+		"return_revision":int(visit.get("revision",0))}
 	g._do_warp(target)
 
 static func open(g,index: int) -> void:
@@ -87,9 +91,12 @@ static func open(g,index: int) -> void:
 		g._dialog(["%s%s。"%["在草丛深处摸到了" if place.hidden else "在树洞里捡到了",service.item_name(key)]],"隐藏洞穴")
 
 static func step(g) -> bool:
-	if g.world.map_data.get("unova_zone","")=="hidden_grotto" and g.world.player_pos==Vector2i(15,26):
-		leave(g)
-		return true
+	if g.world.map_data.get("unova_zone","")=="hidden_grotto":
+		if g.world.player_pos==Vector2i(15,26):
+			leave(g)
+			return true
+		# Do not replace an empty patch under the player's feet.
+		return false
 	if g._flags().get("us_grotto_unlocked",false) and Field.era(g._flags())=="b2":
 		var count:=int(g.save_data.get("unova_grotto_steps",0))+1
 		g.save_data.unova_grotto_steps=count%256

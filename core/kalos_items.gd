@@ -36,10 +36,13 @@ static func entering(g,next: Dictionary) -> void:
 	var cave:bool=next.get("physics",{}).has("wild_any") if region=="kalos" else str(next.get("alola_location","")).contains("cave") or next.id in ["alola_sandy_cave","alola_hill","alola_canyon","alola_diglett_tunnel","alola_lanakila"]
 	if not g.world.map_data.get("allow_fly",false) or not cave:return
 	var spot: Vector2i=g.world.player_pos
-	for offset in [-g.world._dir_vec(),Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT]:
+	# Door warps leave us on the doorstep. Step warps put us on the
+	# trigger. Either way, save the first safe cell on the entry side.
+	for offset in [Vector2i.ZERO,-g.world._dir_vec(),Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT]:
 		var cell: Vector2i=spot+Vector2i(offset)
 		if not g.world.is_blocked(cell) and not g.world.is_water(cell) and g.world.warp_at(cell).is_empty():
-			g.save_data[slot]={"region":region,"map":g.world.map_data.id,"at":[cell.x,cell.y],"facing":"down"}
+			g.save_data[slot]={"region":region,"map":g.world.map_data.id,"at":[cell.x,cell.y],
+				"return_revision":g.world.map_data.get("street_plan",0),"facing":"down"}
 			break
 
 static func use(g,name: String) -> bool:
@@ -57,7 +60,11 @@ static func use(g,name: String) -> bool:
 	if exit.is_empty():g._dialog(["这处场地没有通往洞外的绳索落点。"])
 	else:g._pick("用离洞绳回到进洞处？",["离开洞窟","继续探索"],func(i):
 		if i!=0:return
-		g._do_warp(exit)
+		# Ropes keep the exact mouth, including saves made before a redraw.
+		# An unmarked Kalos warp would instead drop the player at town spawn.
+		var target:=exit.merged({"return_revision":0})
+		target[str(exit.region)+"_native"]=true
+		g._do_warp(target)
 		if g.world.map_data.id==exit.map:
 			g._consume_item(name)
 			g._persist())

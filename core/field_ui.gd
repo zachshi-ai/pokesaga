@@ -83,6 +83,30 @@ static func art(path: String) -> TextureRect:
 		t.texture = load(path)
 	return t
 
+const STOCK := ["美味之水","劲爽汽水","柠檬汁","元气粉","万能粉","元气根"]
+
+const SUPPLY_ICONS:=["伽勒豆蔻手环","伽勒豆蔻花环","破裂的茶壶","存储碟（一般）","碧草面具",
+	"命中强化","防御强化","特攻强化","速度强化","要害攻击","能力防守"]
+
+static func inventory_icon(key: String, names: Dictionary) -> TextureRect:
+	var v := art("")
+	v.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var i := STOCK.find(key)
+	var slot := int(names.get(key,-1))
+	var region := AtlasTexture.new()
+	if i>=0:
+		region.atlas = preload("res://assets/street_layers/furnishings/stock.png")
+		region.region = Rect2(i*24,0,24,24)
+	elif slot>=0:
+		region.atlas = preload("res://assets/ui/field/bag_icons.png")
+		region.region = Rect2((slot%16)*24,floori(slot/16.0)*24,24,24)
+	elif key in SUPPLY_ICONS:
+		region.atlas=preload("res://assets/street_layers/furnishings/galar_stock.png")
+		region.region=Rect2(SUPPLY_ICONS.find(key)*24,0,24,24)
+	else:return v
+	v.texture = region
+	return v
+
 static func portrait(id: int, form := "") -> TextureRect:
 	var t := art("")
 	t.texture = DexArt.texture(id, form, false)

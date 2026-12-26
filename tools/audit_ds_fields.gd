@@ -63,7 +63,22 @@ func traverse():
 		if visits.size()<5 and count>=16:break
 	return [count,visits.size()]
 
+# Cross-region ramps land on their actual return tile. The atlas
+# fallback coordinates predate the native street grid. Check the
+# inverse route independently of World._queue_passage.
+func endpoint(w) -> Dictionary:
+	if w.get("atlas","")!="world" or w.to.region not in ["sinnoh","unova"]:return w.to
+	var target:Dictionary=preload("res://core/world_passages.gd").unova_terminus(world.map_data,w.to,db.unova_era)
+	var dest:Dictionary=db.load_map(target.region,target.map)
+	if not dest.has("platinum_native") and not dest.has("unova_native"):return target
+	for back in dest.warps:
+		if back.get("atlas","")=="world" and back.to.region==world.map_data.region and back.to.map==world.map_data.id:
+			return target.merged({"at":back.at},true)
+	return {}
+
 func gate(w):
+	var expected:=endpoint(w)
+	if expected.is_empty():return "missing_return"
 	var at: Vector2i=point(w.at)
 	var dirs: Array=DIRS
 	var direction: Vector2i=world.WARP_DIR.get(w.get("trigger","step"),Vector2i.ZERO)
@@ -89,8 +104,8 @@ func gate(w):
 		elif not move(d):continue
 		var local_move: bool=w.get("mechanism","") in ["distortion_jump","floating_jump","floating_ride"] or str(w.get("source_warp","")).begins_with("ledge_")
 		if local_move and world.player_pos==point(w.to.at):return "local"
-		if arrival.get("map","")==w.to.map and arrival.get("region","")==w.to.region:
-			if point(arrival.at)==point(w.to.at):return "pass"
+		if arrival.get("map","")==expected.map and arrival.get("region","")==expected.region:
+			if point(arrival.at)==point(expected.at):return "pass"
 			observed="arrival_adjusted"
 		elif not arrival.is_empty():
 			observed="dynamic" if w.get("turnback_maze",false) or world.map_data.has("platinum_gym") else "redirect"

@@ -65,6 +65,17 @@ def audit():
                     assert rgb[:, :, 3].min() == 255 and rgb[:, :, :3].max(2).min() > 24, name
                 if folder.startswith("unova") and name in OPENING[path.parent.name]:
                     assert "/landmarks/" in uri
+            elif name in ("unova_ranch_lodge", "unova_trail_hut", "unova_windmill_home"):
+                assert folder == "unova_native/b2" and art["street_backdrop"]
+                uri, ox, oy = art["street_layer"]
+                painted = image(uri)
+                assert (ox, oy) == (0, 0) and painted.size == (w*16, h*16)
+                assert painted.getchannel("A").getextrema() == (255, 255)
+                assert len(set(painted.getdata())) >= 32 and doc["npcs"]
+                assert sorted(row["at"] for row in doc["warps"]) == [[6,9],[7,9],[8,9]]
+                for u, v in [(6,9),(7,9),(8,9),tuple(doc["spawn"])]:
+                    assert not doc["physics"]["collision"][v][u]
+                counts["painted annexes"] += 1
             elif folder.startswith("unova"):
                 assert name in PLACES, (folder, name, "missing scene")
                 walk = np.asarray(doc["physics"]["collision"]) == 0
@@ -78,7 +89,8 @@ def audit():
                     or doc.get("platinum_gym")
                     or doc.get("platinum_ride_tile")
                 ), (folder, name, "missing scene")
-            for p in art["p"]:
+            props = art["p"] + art.get("street_props", [])
+            for p in props:
                 if p[0].startswith("res://"):
                     assert (ROOT / p[0][6:]).is_file() and len(p) == 4, (name, p)
             if name == "sinnoh_canalave":
@@ -132,14 +144,29 @@ def audit():
 
                 door, view = ROUTE_GATES[name]
                 assert any(w["at"] == list(door) for w in doc["warps"]), (folder, name)
-                assert any(p[1:3] == list(door) and p[0].endswith("route_gate_"+view+".png")
-                           for p in art["p"]), (folder, name)
+                if name == "unova_12":
+                    # This gate now sits on the pedestrian layer. Check
+                    # its aperture, lintel, two posts and actual approach.
+                    uri, dx, dy = art["street_layer"]
+                    layer = image(uri)
+                    left, top = door[0]*16+8-dx-85, door[1]*16+8-dy-78
+                    def sample(box):
+                        return list(layer.crop((left+box[0], top+box[1], left+box[2], top+box[3])).getdata())
+                    assert sample((67, 53, 86, 83)).count((23, 41, 64, 255)) > 425, (folder, name, "door")
+                    for column in (57, 87):
+                        # The blue approach arrow overlays the right foot.
+                        assert sample((column, 53, column+6, 67)).count((255, 222, 151, 255)) == 56
+                    assert sample((57, 45, 92, 53)).count((68, 100, 75, 255)) > 95
+                    assert not any(doc["physics"]["collision"][14][x] for x in (7, 8))
+                else:
+                    assert any(p[1:3] == list(door) and p[0].endswith("route_gate_"+view+".png")
+                               for p in art["p"]), (folder, name)
             if name == "unova_black_city":
                 # The DS cloud texture used to fill four opaque white patches.
                 for pos in ((120,246), (628,246), (120,704), (628,704)):
                     assert min(img.getpixel(pos)[:3]) < 225, (folder, name, pos)
                 if folder == "unova_native/b2":
-                    tower = next(p for p in art["p"] if p[1:3] == [9,13])
+                    tower = next(p for p in props if p[1:3] == [9,13])
                     assert image(tower[0]).height <= 96, (folder, name, "blocked street view")
             if name == "unova_mistralton":
                 # The Pokémon Center and its DS door remain at the native entrance.
@@ -169,7 +196,8 @@ def audit():
     assert [
         counts[x]
         for x in ("platinum_native/maps", "platinum_native/flower", "unova_native/bw", "unova_native/b2")
-    ] == [551, 3, 426, 616], counts
+    ] == [551, 3, 426, 619], counts
+    assert counts["painted annexes"] == 3
     print("DS REGISTRY PASS", dict(counts))
 
 
@@ -221,6 +249,7 @@ def migration(godot, pack):
             "platinum_native/maps/sinnoh_contest_hall_lobby",
             "platinum_native/maps/sinnoh_library",
             "platinum_native/maps/sinnoh_old_chateau_dining_area",
+            "platinum_native/maps/sinnoh_trophy_garden",
             "unova_native/bw/unova_bw_zone_92",
         ):
             doc = json.loads((ROOT / "content" / (file + ".json")).read_bytes())
@@ -267,7 +296,7 @@ def migration(godot, pack):
                         assert json.loads(save.read_bytes())["party"] == fixture["party"]
                     finally:
                         close(p)
-        print("DS OLD SAVE PASS four scenery arrivals and six stranded Abyssal records "
+        print("DS OLD SAVE PASS five scenery arrivals and six stranded Abyssal records "
               "reloaded twice; position and party retained")
 
 

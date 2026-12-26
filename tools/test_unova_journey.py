@@ -43,16 +43,24 @@ class UnovaRoutes(Routes):
                 field.holes={(x,y) for y,row in enumerate(data["physics"].get("hole",[])) for x,v in enumerate(row) if int(v)}
                 self.fields[p.stem]=field
 
+    def pit_key(self, mid, x, y):
+        if mid in {"unova_2","unova_13","unova_15","unova_16","unova_18","unova_dreamyard"}:
+            mid += "@" + self.era
+        return f"hole:{mid}:{x},{y}"
+
     @lru_cache(maxsize=200000)
     def edges(self, loc):
         def passable(dest):
             if isinstance(dest,dict):return True
             mid,x,y=dest
-            return dest not in self.avoid and ((x,y) not in self.fields[mid].holes or f"hole:{mid}:{x},{y}" in self.flags)
+            return dest not in self.avoid and ((x,y) not in self.fields[mid].holes or self.pit_key(mid,x,y) in self.flags)
         return [(key,dest) for key,dest in Routes.edges.__wrapped__(self,loc) if passable(dest)]
 
     def projection(self, dest):
         phase=3 if "u2_champion" in self.flags else 2 if "u2_ship_ice" in self.flags else 1 if "u2_mchn" in self.flags else 0
+        variant=dest.get("unova_phase_exit",{})
+        if variant.get("flag") in self.flags and variant.get("until") not in self.flags:
+            dest={**dest,**variant["target"]}
         if dest.get("unova_dock_returns"):
             dest={**dest,**dest["unova_dock_returns"].get(str(phase),{})}
         docks=("unova_frigate_driftveil","unova_frigate_seaside","unova_frigate_giant","unova_frigate_p2")
@@ -65,25 +73,54 @@ class UnovaRoutes(Routes):
         return super().projection(dest)
 
     def local_path(self, start, goals):
-        pending = deque([start])
-        prev = {start: None}
+        # A bridge cell may be visited twice, once on each level. Preserve
+        # the entry height through the shared section, like World.step().
+        field = self.fields[start[0]]
+        layered = "elevation" in field.grid
+        level = self.elevation if layered and field.get("elevation", *start[1:]) == 15 else 0
+        pending = deque([(start, level)])
+        prev = {(start, level): None}
         while pending:
-            node = pending.popleft()
+            state = pending.popleft()
+            node, level = state
             if node in goals:
                 steps = []
-                while prev[node]:
-                    previous, key = prev[node]
-                    steps.append((previous, key, node))
-                    node = previous
+                while prev[state]:
+                    previous, key = prev[state]
+                    steps.append((previous[0], key, state[0]))
+                    state = previous
                 return steps[::-1]
             for key, dest in self.edges(node):
-                if (node,key) in self.denied:continue
+                if (node, key) in self.denied:
+                    continue
                 if isinstance(dest, dict):
                     dest = self.projection(dest)
-                    if not dest or (dest[0]!=node[0] and dest not in goals):continue
-                if dest[1:] in self.occupied.get(dest[0],()) or dest in prev:continue
-                prev[dest]=(node,key)
-                pending.append(dest)
+                    if not dest or (dest[0] != node[0] and dest not in goals):
+                        continue
+                # A press across the freezer ends on the braking strip,
+                # or on the last slippery cell before a stationary crate.
+                if (field.data.get("unova_cold_floor") or field.data.get("frozen_floor")) and dest[0] == node[0]:
+                    dx, dy, *_ = VECTORS[key]
+                    while field.get("slide", *dest[1:]) == 255:
+                        nx, ny = dest[1] + dx, dest[2] + dy
+                        if field.get("collision", nx, ny) or (nx, ny) in self.occupied.get(node[0], ()):
+                            break
+                        dest = (node[0], nx, ny)
+                next_level = 0
+                if layered and dest[0] == node[0]:
+                    origin = field.get("elevation", *node[1:])
+                    target = field.get("elevation", *dest[1:])
+                    if origin == 15:
+                        origin = level
+                    if origin and target not in (0, 15, origin):
+                        continue
+                    if target == 15:
+                        next_level = origin
+                destination = (dest, next_level)
+                if dest[1:] in self.occupied.get(dest[0], ()) or destination in prev:
+                    continue
+                prev[destination] = (state, key)
+                pending.append(destination)
         return None
 
     def path(self, start, goals):
@@ -105,7 +142,7 @@ class UnovaRoutes(Routes):
                 if f.holes:
                     blocked=blocked.copy()
                     for x,y in f.holes:
-                        if f"hole:{mid}:{x},{y}" not in filled:blocked[y,x]=True
+                        if self.pit_key(mid,x,y) not in filled:blocked[y,x]=True
                 grids[mid]=label(~blocked)[0]
             self.components[component_state]=grids
         grids=self.components[component_state]
@@ -486,7 +523,11 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot",default="godot")
     parser.add_argument("--pack",type=Path)
-    parser.add_argument("--resume",type=Path)
+    source=parser.add_mutually_exclusive_group()
+    source.add_argument("--resume",type=Path)
+    source.add_argument("--legacy",type=Path,help="visit Nuvema for the first time from another completed region")
+    parser.add_argument("--entry-transfer",choices=("boxed","carried"),default="boxed",
+                        help="Nuvema choice. --transfer controls the two-year transition")
     parser.add_argument("--result-save",type=Path)
     parser.add_argument("--checkpoints",type=Path)
     parser.add_argument("--with-alder",action="store_true")
@@ -496,12 +537,16 @@ def main():
     args=parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="pokesaga-unova-") as folder_name:
         folder=Path(folder_name)
-        if args.resume:(folder/"save.json").write_bytes(args.resume.read_bytes())
+        if args.resume or args.legacy:
+            (folder/"save.json").write_bytes((args.resume or args.legacy).read_bytes())
         godot=[args.godot,"--headless","--fixed-fps","60"]
         godot+=["--main-pack",str(args.pack.resolve())] if args.pack else ["--path",str(ROOT)]
-        p=UnovaPlayer(UnovaRoutes(),godot,dict(os.environ,POKESAGA_CHAPTER_TEST_DIR=folder_name),folder,
-                      [] if args.resume else ["--","new-unova","unova-boxed"])
-        try:p.run(folder,args)
+        startup=[] if args.resume else ["--",*(() if args.legacy else ("new-unova",)),"unova-"+args.entry_transfer]
+        p=UnovaPlayer(UnovaRoutes(),godot,dict(os.environ,POKESAGA_CHAPTER_TEST_DIR=folder_name),folder,startup)
+        try:
+            p.run(folder,args)
+            if not args.resume:
+                assert read(folder/"save.json")["chapters"]["unova"]==args.entry_transfer
         finally:p.finish()
     print("UNOVA JOURNEY PASS",args.stop_at)
 

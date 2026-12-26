@@ -192,11 +192,11 @@ def black():
     event("bianca_gate","castelia_gate_north","白露","在连接四号道路的北门过一招吧！这次我想靠自己的力量再试试。",rival("白露",507))
     event("cheren_4","4","黑连","沙暴会改变对战的节奏，能让我看看你的应对吗？",rival("黑连",403))
     event("bike","nimbasa","培育屋爷爷","他们想从培育屋夺走宝可梦！",fight("等离子队队员",81),say("培育屋爷爷","这辆自行车给你，终于可以安心回去照顾孩子们了。"),item("自行车"))
-    event("musical","bw_zone_77","白露","我也想试着在舞台上找到自己的长处。你看，馆长给我们准备了道具盒！",item("装饰物盒"))
+    event("musical","bw_zone_77","白露","我也想试着在舞台上找到自己的长处。你看，团长给我们准备了物品箱！",item("物品箱"))
     event("father","nimbasa","白露的爸爸","白露，跟我回家吧。外出旅行总是让我担心。",
           say("小菊儿","请也听听她自己的想法。她正在寻找想做的事情。"),
           say("白露","爸爸，我想再走走。等我回家，我有很多想讲给你听的故事。"),guests=["白露","小菊儿"])
-    event("ferris","nimbasa","N","坐摩天轮吧。从最高处能把这座城市看得很清楚。我是等离子队的王。",fight("N",89),guests=["等离子队队员"])
+    event("ferris","nimbasa","N","一起坐一圈吧。从上面能看见他们去了哪儿。",{"unova_ferris":True},say("N","刚才在车厢里，我一直在想该怎么告诉你。我是等离子队的王。"),fight("N",89),guests=["等离子队队员"])
     gym(4,"nimbasa","小菊儿","伏特徽章",72,23,"聚光灯亮了！能跟上我们伏特替换的节奏吗？","你们的闪耀不输给聚光灯。收好伏特徽章。")
     event("bridge","5","黑连","过桥之前，先检验你我之间的距离吧。",rival("黑连",90),
           say("阿戴克","成为最强之后呢？来，跟这两个孩子打一场，多想想你为什么和宝可梦在一起。"),fight("莎拉与比利",401,other=402,ally=[90,91,92]),say("小菊儿","吊桥已经可以通行了。"),guests=["阿戴克","小菊儿"])
@@ -207,7 +207,7 @@ def black():
     event("bianca_fly","driftveil","白露","让我看看道馆挑战后的你吧！",rival("白露",491),say("白露","我从家里带了两份飞翔学习器。你也拿一份吧。"),machine(2,True))
     event("web","chargestone","菊老大","这团丝是电蜘蛛留下的。龙头地鼠，把它劈开！我答应过你的重踏也给你。",machine(78))
     event("cave_n","chargestone","N","这些电气石聚在一起，宝可梦却有各自的声音。小悠，我要知道你的答案。",fight("N",218),guests=["红豆杉博士","白露"])
-    event("tower","celestial","风露","受伤的宝可梦已经好些了。登上塔顶吧，让天堂之塔的钟声为它送行。")
+    event("tower","celestial","风露","你看，它已经能迎着风飞起来了。我们一起敲响这口钟，送它回家吧。",{"unova_bell":True},say("风露","它听见了！我也得回吹寄道馆了。在那里等你。"))
     gym(6,"mistralton","风露","喷射徽章",62,25,"钟声把你的心意传到了这里。现在，要飞得比谁都高！","喷射徽章和杂技交给你了。七号道路北边通往罗斯山。")
     event("surf","7","黑连","我一直追求强大。阿戴克先生，你说过的答案，我还在找。",rival("黑连",539),
           say("阿戴克","这个是冲浪。山有山路，河有水路。你们的路也该自己去找。"),machine(3,True),guests=["阿戴克"])
@@ -267,11 +267,12 @@ def sequel():
     event("port","virbank","阿修","那些黑衣人是等离子队！霍米加对付一个，另一个就拜托你了。",fight("等离子队队员",690),
           say("霍米加","别让他们跑了。这个居合斩送你，去二十号道路找找！"),machine(1,True),guests=["霍米加","等离子队队员"])
     event("pursuit","20","等离子队队员","怎么连这儿都让你找到了！",fight("等离子队队员",763),say("阿修","他们打算坐船去飞云。我们也回立涌的码头！"))
-    event("ferry","virbank","船长","去飞云港的乘客上船了！多谢你们帮我找回掌舵的劲头。",warp("unova_castelia"),guests=["阿修"])
+    event("ferry","virbank","船长","去飞云港的乘客上船了！多谢你们帮我找回掌舵的劲头。",warp("unova_castelia",[20,32]),guests=["阿修"])
     event("iris_port","castelia","艾莉丝","亚堤去追一伙可疑的人了。你要找他？跟我来，飞云下水道的入口在码头旁。",guests=["阿修"])
     event("sewers","castelia_sewers","阿修","这里果然有等离子队！我来照顾队伍的体力，你和我一起上！",
-          fight("等离子队队员",342,other=356,ally=[588,589,590]),say("亚堤","谢谢你们！我得回道馆了。"),
-          say("阿修","这个怪力给你。只要想到我妹妹的扒手猫，我就不能停。"),machine(4,True),guests=["亚堤","阿克罗玛"])
+          fight("等离子队队员",342,other=356,ally=[588,589,590]),{**say("亚堤","谢谢你们！我得回道馆了。"),"sewer_clear":True},
+          {**say("阿修","这个怪力给你。只要想到我妹妹的扒手猫，我就不能停。"),"sewer_clear":True},machine(4,True),
+          {**say("阿克罗玛","刚才在岔路那头，我听见你们两个同时发出了指令。原来，能把伙伴的力量引出来的，还有默契啊。"),"sewer_clear":True},guests=["亚堤","阿克罗玛"])
     gym(3,"castelia","亚堤","甲虫徽章",76,154,"丝线把画室连在一起，虫宝可梦的变化让我画也画不完。轮到我们对战了！","甲虫徽章，送给从茧里走出来的伙伴。")
     event("dowsing","castelia_gate_north","白露","终于赶上你了！这台探宝器能指出附近藏着道具的方向。去四号道路的路上试试吧！",item("探宝器"))
     event("colress_4","4","阿克罗玛","堵住道路的岩殿居蟹，并非用蛮力才能赶走。我想知道，什么能让宝可梦发挥力量。请和我交手。",fight("阿克罗玛",358))
@@ -289,7 +290,7 @@ def sequel():
     event("surf","6","黑连","十一度的异常低温已经在各处出现过。我会继续调查。这个冲浪学习器会帮你渡过阻路的水面。",machine(3,True))
     event("professor","mistralton","红豆杉博士","我一直想见见白露挑的训练家。这颗大师球交给你，我先去天堂之塔研究。",item("大师球",1,"ball"),guests=["风露"])
     gym(6,"mistralton","风露","喷射徽章",62,155,"站稳了吗？接下来迎着劲风和我对战！","有了喷射徽章，你可以骄傲地和伙伴一起飞越群山。")
-    event("flight","mistralton","风露","窗外山脊的另一侧就是山路镇。博士和白露都准备好了，上飞机吧！",warp("unova_lentimas"),guests=["红豆杉博士","白露"])
+    event("flight","mistralton","风露","窗外山脊的另一侧就是山路镇。博士和白露都准备好了，上飞机吧！",warp("unova_lentimas",[6,18],"right"),guests=["红豆杉博士","白露"])
     event("reverse","reverse","白露","反转山深处的洞，看起来像是什么宝可梦住过的地方。我们一起走吧，我会帮队员恢复体力。",{"heal":True})
     event("undella","undella","阿修","等离子队的船还在附近。你和伙伴有没有变得更强？让我试一试！",rival("阿修",378))
     event("lacunosa","lacunosa","红豆杉博士","相传巨人洞窟有一只随陨石而来的宝可梦。镇上的奶奶知道那个故事。",guests=["白露"])
@@ -353,9 +354,9 @@ def gates():
     gate("dragons","bw_gym_opelucid","先听夏卡和艾莉丝讲述两条龙。")
     gate("badge_8","10","先获得双龙道馆的徽章。")
     gate("last_rival","victory league","十号道路的徽章检查站尚未放行。")
-    gate("league","e4_shauntal e4_grimsley e4_caitlin e4_marshal","请先在联盟入口接受徽章检查。")
-    gate("shauntal grimsley caitlin marshal","champion_room","四位天王全部战胜后，大殿才会开放。")
-    gate("castle_rises","ns_castle","N 的城堡尚未出现在联盟。")
+    gate("league","e4_shauntal e4_grimsley e4_caitlin e4_marshal bw_zone_137","请先在联盟入口接受徽章检查。")
+    gate("shauntal grimsley caitlin marshal","champion_room bw_zone_138","四位天王全部战胜后，大殿才会开放。")
+    gate("castle_rises","ns_castle bw_zone_139 ns_castle_entry","N 的城堡尚未出现在联盟。")
     gate("ghetsis","black_city 11 12 13 14 15 lacunosa undella village giant","这条通往东合众的道路在等离子队事件平息之后开放。")
     era=2
     gate("home","aspertia_lookout","先在家里和妈妈谈谈。")
@@ -390,8 +391,8 @@ def gates():
     gate("lab","b2_zone_557","另一侧的传送装置仍被封锁，先找到阿克罗玛。")
     gate("purrloin","giant_chamber","黑暗铁三角还在守着通往洞窟核心的路。")
     gate("ghetsis","23 victory league","巨人洞窟里的危机尚未解除。")
-    gate("league","e4_shauntal e4_grimsley e4_caitlin e4_marshal","请先在联盟入口接受徽章检查。")
-    gate("shauntal grimsley caitlin marshal","champion_room","集齐本轮四场胜利才能向冠军挑战。")
+    gate("league","e4_shauntal e4_grimsley e4_caitlin e4_marshal b2_zone_137","请先在联盟入口接受徽章检查。")
+    gate("shauntal grimsley caitlin marshal","champion_room b2_zone_138","集齐本轮四场胜利才能向冠军挑战。")
     gate("champion","nuvema bw_home_1f bw_home_2f striaton 1 2 3 nacrene icirrus black_city","这个时代的东南合众在联盟之后开放。")
 
 

@@ -405,7 +405,12 @@
     {
      "sinnoh_walk": {
       "actor": "LOCALID_RIVAL",
-      "path": "LLLLULLL"
+      "path": "LLLLULL",
+      "make_room": [
+       3,
+       4,
+       "D"
+      ]
      }
     },
     {
@@ -757,7 +762,7 @@
     "kind": "talk",
     "actor": "LOCALID_RIVAL",
     "at": [
-     6,
+     7,
      3
     ],
     "source_script": "TrainersSchool_Rival"
@@ -1035,7 +1040,16 @@
     {
      "sinnoh_walk": {
       "actor": "LOCALID_ROARK",
-      "path": "RRRRRRRRRR"
+      "path": "RRRRRRRRRUURUUUUUUU",
+      "demonstrate": [
+       19,
+       28
+      ],
+      "make_room": [
+       19,
+       28,
+       "D"
+      ]
      }
     },
     {
@@ -1763,7 +1777,12 @@
     {
      "sinnoh_walk": {
       "actor": "LOCALID_COUNTERPART",
-      "path": "LLLLLLLL"
+      "path": "LLLLLLLL",
+      "make_room": [
+       52,
+       10,
+       "U"
+      ]
      }
     },
     {
@@ -1821,10 +1840,16 @@
    },
    "steps": [
     {
+     "sinnoh_pair": "arrive"
+    },
+    {
      "who": "美棠",
      "say": [
       "卷卷耳！谢谢你帮我拦住它。有空来华丽大赛会场坐坐吧！"
      ]
+    },
+    {
+     "sinnoh_pair": "leave"
     },
     {
      "flag": "s_keira"
@@ -2808,6 +2833,47 @@
    ]
   },
   {
+   "id": "s_snow_run",
+   "map": "MAP_HEADER_ROUTE_217",
+   "require": [
+    "s_verity_mars"
+   ],
+   "trigger": {
+    "kind": "step",
+    "areas": [
+     [
+      302,
+      376,
+      2,
+      1
+     ]
+    ],
+    "source_script": "Route217_CoordEvent_Maylene"
+   },
+   "steps": [
+    {
+     "sinnoh_track": "arrive"
+    },
+    {
+     "who": "阿李",
+     "say": [
+      "雪很深吧？跟着我踩出的脚印走，到前面那棵松树再往北拐。西边的小屋背后，我看见雪里露出了一点亮光。"
+     ]
+    },
+    {
+     "sinnoh_track": "depart"
+    },
+    {
+     "flag": "s_snow_run"
+    }
+   ],
+   "until": [
+    "s_acuity_ledge",
+    "s_badge_7",
+    "s_champion"
+   ]
+  },
+  {
    "id": "s_acuity_ledge",
    "map": "MAP_HEADER_ACUITY_LAKEFRONT",
    "require": [
@@ -3382,7 +3448,13 @@
     {
      "who": "竹兰",
      "say": [
-      "这里的方向和重力都与现实不同。沿着石台继续向下，跟着湖之宝可梦走。"
+      "重力变了。沿金色刻痕起跳，跟着青色光点坐浮台。紫色刻痕能让我们翻到墙上。"
+     ]
+    },
+    {
+     "who": "竹兰",
+     "say": [
+      "站在双箭头上按 A，金色向下，青色向上。跟着湖之宝可梦走，我在下面等你。"
      ]
     },
     {
@@ -3828,7 +3900,12 @@
     {
      "sinnoh_walk": {
       "actor": "LOCALID_VOLKNER",
-      "path": "RRRDDDDDDLLLU"
+      "path": "RRRDDDDDDLLLU",
+      "make_room": [
+       7,
+       4,
+       "D"
+      ]
      }
     },
     {
@@ -4882,7 +4959,7 @@
      ],
      "name": "阿驯",
      "at": [
-      6,
+      7,
       3
      ]
     }
@@ -5521,13 +5598,26 @@
       "s_chase_west"
      ],
      "until": [
-      "s_secret"
+      "s_chase_east"
      ],
      "name": "帅哥",
      "at": [
       684,
       832
      ]
+    }
+   ]
+  },
+  "MAP_HEADER_GRAND_LAKE_ROUTE_213_LOBBY": {
+   "LOCALID_LOOKER": [
+    {
+     "require": [
+      "s_chase_east"
+     ],
+     "until": [
+      "s_secret"
+     ],
+     "name": "帅哥"
     }
    ]
   },
@@ -6901,7 +6991,7 @@
      ],
      "name": "美棠",
      "at": [
-      469,
+      472,
       725
      ]
     }
@@ -7034,6 +7124,24 @@
       "s_library"
      ],
      "name": "阿驯"
+    }
+   ]
+  },
+  "MAP_HEADER_SNOWPOINT_CITY_POKECENTER_1F": {
+   "LOCALID_SNOWPOINT_MAYLENE": [
+    {
+     "require": [
+      "s_snow_run"
+     ],
+     "until": [
+      "s_badge_7",
+      "s_champion"
+     ],
+     "name": "阿李",
+     "at": [
+      11,
+      6
+     ]
     }
    ]
   },
@@ -11207,12 +11315,6 @@
    ],
    "message": "先到立志湖空洞阻止镇星。"
   },
-  "sinnoh_mt_coronet_1f_north_room_1": {
-   "require": [
-    "s_verity_mars"
-   ],
-   "message": "心齐湖的博士和小光还需要帮助。"
-  },
   "sinnoh_mt_coronet_1f_north_room_2": {
    "require": [
     "s_verity_mars"
@@ -11377,9 +11479,9 @@
   },
   "sinnoh_mt_coronet_2f": {
    "require": [
-    "s_lakes_freed"
+    "s_badge_7"
    ],
-   "message": "先在银河队总部释放三只湖之宝可梦。"
+   "message": "上层岩壁要用冰河徽章和攀岩。"
   },
   "sinnoh_mt_coronet_3f": {
    "require": [
@@ -12164,7 +12266,8 @@
   },
   "s_badge_3": {
    "FLAG_HIDE_HEARTHOME_CITY_ROUTE_209_BLOCKADE": true,
-   "FLAG_HIDE_HEARTHOME_CITY_ROUTE_209_GATE_RIVAL": false
+   "FLAG_HIDE_HEARTHOME_CITY_ROUTE_209_GATE_RIVAL": false,
+   "FLAG_HIDE_HEARTHOME_CITY_GYM_BOLLARDS": true
   },
   "s_badge_4": {
    "FLAG_HIDE_GAME_CORNER_LOOKER": true,
@@ -12201,7 +12304,8 @@
    "FLAG_HIDE_TEAM_GALACTIC_ETERNA_BUILDING_1F_GRUNT_M_LOOKER": true,
    "FLAG_HIDE_CYCLE_SHOP_POKEFAN_M": false,
    "FLAG_HIDE_CYCLE_SHOP_CLEFAIRY": false,
-   "FLAG_HIDE_ETERNA_CITY_POKECENTER_1F_BUNEARY": false
+   "FLAG_HIDE_ETERNA_CITY_POKECENTER_1F_BUNEARY": false,
+   "FLAG_HIDE_TEAM_GALACTIC_ETERNA_BUILDING_4F_HOSTAGES": true
   },
   "s_library": {
    "FLAG_HIDE_VALOR_LAKEFRONT_CAMERAMEN": true,

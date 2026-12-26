@@ -26,24 +26,28 @@ func interact(from: Vector2i, dir: Vector2i, service: String) -> bool:
 	return world.last_npc.get(service, false) or fail("unreachable %s in %s" % [service, current])
 
 func houses() -> bool:
-	for rug_x in [3, 4]:
-		if not cross(Vector2i(12,14), "player_home", Vector2i(3,6)): return false
-		if not interact(Vector2i(6,5), Vector2i.UP, "heal"): return false
-		if not cross(Vector2i(rug_x,7), "postwick", Vector2i(12,15)): return false
+	for rug_x in [5, 6]:
+		if not cross(Vector2i(12,14), "player_home", Vector2i(6,13)): return false
+		if not interact(Vector2i(12,5), Vector2i.RIGHT, "heal"): return false
+		if not cross(Vector2i(rug_x,14), "postwick", Vector2i(12,15)): return false
 	for rug_x in [8, 9]:
-		if not cross(Vector2i(30,9), "hop_home", Vector2i(9,7)): return false
-		if not interact(Vector2i(4,5), Vector2i.DOWN, "shop"): return false
-		if not cross(Vector2i(8,2), "hop_upstairs", Vector2i(7,2)): return false
-		if not cross(Vector2i(7,1), "hop_home", Vector2i(8,3)): return false
-		if not cross(Vector2i(rug_x,8), "postwick", Vector2i(30,10)): return false
+		if not cross(Vector2i(30,9), "hop_home", Vector2i(9,13)): return false
+		if not walk(Vector2i(13,7)): return false
+		world.facing = "right"
+		world.step_interact()
+		if world.last_npc.get("name","")!="赫普的妈妈" or world.last_npc.has("shop"):
+			return fail("Hop's mother should have dialogue in the living room")
+		if not cross(Vector2i(17,4), "hop_upstairs", Vector2i(16,5)): return false
+		if not cross(Vector2i(16,4), "hop_home", Vector2i(17,5)): return false
+		if not cross(Vector2i(rug_x,14), "postwick", Vector2i(30,10)): return false
 	return true
 
 func route_one() -> bool:
 	# Walk every column of the south entrance in both directions while holding run.
 	world.running = true
 	for offset in [-1, 0, 1]:
-		if not cross(Vector2i(21+offset,0), "1", Vector2i(17+offset,29)): return false
-		if not cross(Vector2i(17+offset,30), "postwick", Vector2i(21+offset,1)): return false
+		if not cross(Vector2i(21+offset,0), "1", Vector2i(17,29)): return false
+		if not cross(Vector2i(17+offset,30), "postwick", Vector2i(21,1)): return false
 	if not cross(Vector2i(21,0), "1", Vector2i(17,29)): return false
 	var before: int = world.grass_steps
 	for p in [Vector2i(17,22), Vector2i(19,16), Vector2i(23,11), Vector2i(26,6)]:
@@ -51,7 +55,7 @@ func route_one() -> bool:
 	# A clear trail reaches town even before the player has their first partner.
 	for offset in [-1, 0, 1]:
 		if not cross(Vector2i(26+offset,0), "wedgehurst", Vector2i(17,25)): return false
-		if not cross(Vector2i(17,26), "1", Vector2i(26,1)): return false
+		if not cross(Vector2i(17+offset,26), "1", Vector2i(26,1)): return false
 	if world.grass_steps != before: return fail("the east trail forced a grass encounter tile")
 	# Return by the western fork and walk through the encounter field itself.
 	for p in [Vector2i(23,8), Vector2i(16,8), Vector2i(12,13), Vector2i(10,15), Vector2i(10,20), Vector2i(12,23), Vector2i(17,26)]:
@@ -60,8 +64,8 @@ func route_one() -> bool:
 	return cross(Vector2i(17,30), "postwick", Vector2i(21,1))
 
 func forest() -> bool:
-	if not cross(Vector2i(12,14), "player_home", Vector2i(3,6)): return false
-	if not cross(Vector2i(3,7), "postwick", Vector2i(12,15)): return false
+	if not cross(Vector2i(12,14), "player_home", Vector2i(6,13)): return false
+	if not cross(Vector2i(5,14), "postwick", Vector2i(12,15)): return false
 	for y in [17, 16, 18]:
 		var gate := Vector2i(0,y)
 		if y != 17 and world.is_blocked(gate): continue
@@ -79,6 +83,6 @@ func run() -> void:
 		places["galar/"+mid] = db.load_map("galar",mid)
 	world.warp_ready.connect(load_at)
 	load_at(atlas.regions.galar.hub)
-	var ok := check_navigator() and houses() and route_one() and forest()
+	var ok := check_navigator() and houses() and route_one() and forest() and houses()
 	print("POSTWICK ", "PASS" if ok else "FAIL", " steps=", steps, " crossings=", transitions-1, " tall_grass_steps=", world.grass_steps)
 	quit(0 if ok else 1)

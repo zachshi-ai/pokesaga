@@ -58,6 +58,32 @@ static func grant(data: Dictionary, region: String, badge: String) -> void:
 	if badge not in local: local.append(badge)
 	if badge not in data.badges: data.badges.append(badge)
 
+static func galar_box_lock(m:Dictionary,flags:Dictionary)->String:
+	if not flags.get("g_starter",0):return "和伽勒尔的第一位伙伴见面后再打开宝可梦盒吧。"
+	if m.has("galar_facility") or m.id in ["galar_turffield_pitch","galar_turffield_mission"]:
+		return "道馆挑战进行中，走回大厅再打开宝可梦盒。"
+	if m.id=="galar_battle_tower_field":return "回到对战塔大厅再打开宝可梦盒。"
+	return ""
+
+## Shared by START, room terminals and the portable box. A save that
+## predates the per-region opening choice keeps its original permissions.
+static func storage_lock(m:Dictionary,save:Dictionary)->String:
+	var f:Dictionary=save.get("flags",{})
+	var region:=str(m.get("region",""))
+	if region in ["galar","armor","crown"]:
+		return galar_box_lock(m,f)
+	if region=="alola" and m.id=="alola_home" and not f.get("a_starter",0):
+		return "领到第一位阿罗拉伙伴后，就可以在这里整理队伍。"
+	var stage:=str({"sinnoh":"s","unova":"u1","kalos":"k","alola":"a"}.get(region,""))
+	if stage=="":return ""
+	var choice:=str(save.get("chapters",{}).get(region,""))
+	if region=="unova" and f.get("u2_started",false) and not f.get("u1_memory",false):
+		stage="u2"
+		choice=str(save.get("unova_sequel_party",""))
+	if choice=="boxed" and f.get(stage+"_started",false) and not f.get(stage+"_starter",0):
+		return "伙伴已寄存。领到这个地区的第一位伙伴后，就能从电脑取回队伍。"
+	return ""
+
 static func begin(data: Dictionary, region: String, mode: String, version := "x") -> Dictionary:
 	if region not in HOMES or mode not in ["boxed","carried"]: return {}
 	var staged := data.duplicate(true)

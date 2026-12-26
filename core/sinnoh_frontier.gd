@@ -16,14 +16,71 @@ static func talk(g,npc: Dictionary) -> bool:
 	var mid := str(g.world.map_data.id)
 	var kind := mid.trim_prefix("sinnoh_battle_")
 	var script := str(npc.get("source_script",""))
+	if mid=="sinnoh_battle_frontier" and script=="ScratchOffCards_BattleFrontierAttendant":
+		guide(g)
+		return true
 	if mid=="sinnoh_battle_frontier" and script in ["BattleFrontier_AttendantSouthwest","BattleFrontier_AttendantSoutheast"]:
 		exchange(g,"left" if script.ends_with("Southwest") else "right")
 		return true
 	if not LABELS.has(kind): return false
-	if script.ends_with("_SingleAttendant"):
-		desk(g,kind)
+	if script.ends_with("_SingleAttendant") or script.ends_with("_MultiAttendant"):
+		desk(g,kind,script.ends_with("_MultiAttendant"))
+		return true
+	if script in ["BattleHall_RecordKeeper","BattleTower_WiFiAttendant"]:
+		show_records(g,kind)
+		return true
+	if script=="BattleTower_StatsJudge":
+		var lines:Array=[]
+		var stats:=Party.STAT_LABELS
+		for mon in g.save_data.get("party",[]):
+			if not mon is Dictionary or mon.is_empty() or mon.get("egg",false):continue
+			var best:=-1
+			var labels:=PackedStringArray()
+			for key in stats:
+				var value:=Party.effective_iv(mon,key)
+				if value>best:
+					labels.clear()
+					best=value
+				if value==best:labels.append(stats[key])
+			var area:="六项" if labels.size()==6 else "、".join(labels)
+			lines.append("%s　%s最出色，潜力 %d／31。"%[mon.get("name","伙伴"),area,best])
+		g._dialog(lines if not lines.is_empty() else ["带上同行的宝可梦再来吧。"],"能力评定员")
 		return true
 	return false
+
+# Directions start at the model table, opposite the green awning.
+const TOUR:={
+	"对战塔":"从模型往北，沿正中的石阶直上。红色门廊下两扇门都能进。",
+	"对战舞台":"沿模型北侧的路往左走，过两座桥。粉色入口就在尽头。",
+	"对战工厂":"从模型北侧向右过桥，看到蓝色齿轮厂房就到了。",
+	"对战城堡":"从蓝棚往左过桥，走南边的长廊。到花园后继续往左，找绿色尖塔。",
+	"对战轮盘":"从红棚往右过桥，沿长廊往南走到底。往右看，彩色转盘下面就是入口。",
+	"交换服务":"往南走到蓝棚和红棚之间，面向柜台就能用战斗点数交换道具。",
+	"回到对战区":"往南经过两座雕像，从路牌中间下阶梯，穿过服务大厅。"
+}
+
+static func guide(g)->void:
+	var labels:=TOUR.keys()
+	g._pick("从开拓区模型出发，想去哪里？",labels+["返回"],func(i):
+		if i<labels.size():g._dialog([TOUR[labels[i]]],labels[i]))
+
+static func kiosk(g,script:String)->bool:
+	if script=="BattleFrontier_ScaleModel" and g.world.map_data.id=="sinnoh_battle_frontier":
+		guide(g)
+		return true
+	if not (script.begins_with("FrontierRecords_") or script.begins_with("BattleTower_MachineWiFi")):return false
+	var kind:String=str(g.world.map_data.id).trim_prefix("sinnoh_battle_")
+	if kind not in LABELS:return false
+	if script=="BattleTower_MachineWiFiLeaders":
+		var rows:=[]
+		for code in LABELS:
+			var best:=0
+			for key in g.save_data.get("s_frontier_records",{}):
+				if str(key).get_slice("_",0)==code:best=maxi(best,int(g.save_data.s_frontier_records[key]))
+			rows.append("%s　最高 %d 连胜"%[LABELS[code],best])
+		g._dialog(rows,"本机开拓记录")
+	else:show_records(g,kind)
+	return true
 
 static func exchange(g,side: String) -> void:
 	var items = load("res://core/sinnoh_side.gd")
@@ -48,7 +105,7 @@ static func exchange(g,side: String) -> void:
 			g._persist()
 			g._dialog(["换到了%s。" % items.item_name(key)])))
 
-static func desk(g,kind: String) -> void:
+static func desk(g,kind: String,doubles:=false) -> void:
 	if not g._flags().get("s_champion",false):
 		g._dialog(["取得神奥冠军资格后，开拓区会为你登记挑战。"],LABELS[kind])
 		return
@@ -57,6 +114,11 @@ static func desk(g,kind: String) -> void:
 		if run.kind!=kind:
 			g._dialog(["你正在%s挑战。请先回那里的柜台继续或结束挑战。"%LABELS[run.kind]])
 		else: round_menu(g,run)
+		return
+	if doubles:
+		g._pick(LABELS[kind]+" · 双打柜台",["报名双打挑战","查看开拓记录","返回"],func(i):
+			if i==0:enroll(g,kind,"double")
+			elif i==1:show_records(g,kind))
 		return
 	g._pick(LABELS[kind],["报名挑战（单打）","报名双打挑战","查看开拓记录","返回"],func(i):
 		if i in [0,1]:enroll(g,kind,"single" if i==0 else "double")

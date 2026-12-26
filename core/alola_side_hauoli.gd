@@ -7,6 +7,25 @@ const CLUES:=["摆锤晃了一下，守门的怪力已经开始打瞌睡。","�
 static func side():
 	return load("res://core/alola_side.gd")
 
+static func audience(g)->void:
+	var f:Dictionary=g._flags()
+	var event:Dictionary=side().rows().bear_show
+	var cue:="长椅正对舞台。今天的节目单上没有安排演出。"
+	if str(f.get("a_version","")).begins_with("ultra"):
+		if f.get("as_bewear",false):
+			cue="散场了。舞台前还留着一小撮粉色的绒毛。"
+		elif f.get("as_bear_show",false):
+			cue="主持人让孩子们往后退。快去台前看看！"
+		elif not f.get("a_olivia",false):
+			cue="节目预告。通过丽姿的大考验后，白天来这里看布偶表演。"
+		else:
+			cue="布偶表演只在白天开场。明天早上六点以后再来吧。"
+			if side().eligible(event,f):
+				for actor in g.world.npcs:
+					if actor.get("alola_side","")=="bear_show" and side().talk(g,actor):return
+				cue="剧团正在布置舞台。请重新入场查看今天的节目。"
+	g._dialog([cue],"观众席")
+
 static func play(g,row: Dictionary) -> void:
 	match str(row.action):
 		"hypno":

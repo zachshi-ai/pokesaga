@@ -37,9 +37,18 @@ class GalarRoutes(Routes):
             }
             self.fields[path.stem] = Field(data, meta)
 
+    def path(self, start, goals):
+        # A crossing reveals a new cast. Pause the input batch at a door
+        # until the game has reported the actual occupants for this stage.
+        path = super().path(start, goals)
+        for i, (_, _, end) in enumerate(path):
+            if end[0] not in self.occupied:
+                return path[:i+1]
+        return path
+
     def projection(self, dest):
-        if dest.get("map") == "galar_rose" and dest.get("at") == [11, 17] and "g_champion" in self.flags:
-            return ("galar_battle_tower", 14, 16)
+        if dest.get("map") == "galar_rose" and dest.get("at") == self.fields["galar_rose"].data["spawn"] and "g_champion" in self.flags:
+            return ("galar_battle_tower", *dest["at"])
         requirement = self.book["gates"].get(dest["map"], {}).get("require", [])
         keys = [requirement] if isinstance(requirement, str) else requirement
         if not set(keys) <= self.flags:
@@ -232,7 +241,9 @@ class GalarPlayer(EmeraldPlayer):
         if key == "g_band":
             assert "许愿星" not in self.state["bag"] and "极巨腕带" in self.state["bag"]
         if key == "g_train":
-            assert self.pos[0] == "galar_wild_south"
+            assert self.pos[0] == "galar_meetup_station_room"
+            self.enter("galar_meetup")
+            self.enter("galar_wild_south")
             self.do("key_item", item="露营组合")
             assert "看看伙伴" in self.state["buttons"]
             self.click_exact("收起帐篷")

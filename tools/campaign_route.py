@@ -20,6 +20,10 @@ class Field:
         self.crystal = data.get("emerald", "").startswith("johto_")
         self.grid = {k: [int(v) for row in arr for v in row] for k, arr in meta.items()
                      if k in ("collision", "water", "elevation", "ledge", "dirblock", "counter", "grass", "whirl", "waterfall", "slide", "current", "climb") and arr}
+        if "service_counters" in data:
+            self.grid["counter"] = [0] * (self.w*self.h)
+            for x,y in data["service_counters"]:
+                self.grid["counter"][y*self.w+x] = 1
         self.doors = {}
         for door in data.get("warps", []):
             self.doors.setdefault(tuple(door["at"]), door)
@@ -141,8 +145,8 @@ class Routes:
     def path(self, start, goals):
         # A multi-level tile keeps the walker's previous height. Two people on the
         # same 119 bridge square may therefore have different legal next steps.
-        hoenn = self.regions == ("hoenn",)
-        first = (*start, self.elevation if hoenn and self.fields[start[0]].get("elevation",*start[1:])==15 else 0)
+        layered = self.regions in (("hoenn",), ("sinnoh",))
+        first = (*start, self.elevation if layered and self.fields[start[0]].get("elevation",*start[1:])==15 else 0)
         pending = deque([first])
         prev = {first: None}
         while pending:
@@ -163,7 +167,7 @@ class Routes:
                         dest[1:] in self.occupied.get(dest[0], ())):
                     continue
                 layer = 0
-                if hoenn:
+                if layered:
                     origin = self.fields[here[0]].get("elevation",*here[1:])
                     height = self.fields[dest[0]].get("elevation",*dest[1:])
                     if origin == 15: origin = node[3]

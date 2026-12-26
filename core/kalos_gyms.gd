@@ -9,9 +9,20 @@ const QUIZZES:=[
 ]
 const SKATERS:=[83,84,146,147]
 
+static func bridge_spans(flags:Dictionary)->int:
+	if flags.get("k_badge_3",false):return 4
+	var count:=0
+	for trainer in SKATERS:
+		if flags.get("k_trainer_%d"%trainer,false):count+=1
+	return count
+
+static func skate_gate(p:Vector2i,flags:Dictionary)->bool:
+	if p.x<18 or p.x>20 or p.y<27 or p.y>42:return true
+	return p.y>=43-4*bridge_spans(flags)
+
 static func locked_leader(game,npc:Dictionary) -> bool:
 	if str(npc.get("role",""))!="k_badge_3" or game._flags().get("k_badge_3",false):return false
-	var remaining:int=SKATERS.filter(func(id):return not game._flags().get("k_trainer_"+str(id),false)).size()
+	var remaining:=4-bridge_spans(game._flags())
 	if not remaining:return false
 	game._dialog(["还剩 %d 位轮滑手。沿场地找他们较量，每次胜利都会升起一段滑轨。" % remaining],"可尔妮")
 	return true
@@ -57,6 +68,9 @@ static func warp(g,target:Dictionary)->bool:
 	var flag:="k_prism_quiz_%d"%(floor+1)
 	if g._flags().get(flag,false) or g._flags().get("k_badge_5",false):return false
 	g.held_dir="";g.run_held=false
+	# Answer from the landing. A wrong choice or a defeat must never
+	# persist the avatar on the elevator's step trigger.
+	g.world.refuse_passage()
 	var q:Dictionary=QUIZZES[floor]
 	var title:="哪一只是彩粉蝶？" if floor==3 else "剪影里是哪只宝可梦？"
 	g._pick("柚丽嘉　%dF　%s"%[floor+2,title],q.choices,func(choice):
@@ -103,6 +117,7 @@ static func ice_switch(g, obj:Dictionary)->bool:
 	if not f.get("k_trainer_%s"%guardian[0],false):
 		g._show_toast("先向守在%s色开关旁的训练家挑战。"%guardian[1])
 		return true
+	var before:=[f.has("k_ice_bridge_blue"),f.has("k_ice_bridge_mid"),f.has("k_ice_bridge_last")]
 	var key:="k_ice_turn_"+c
 	f[key]=(int(f.get(key,0))+1)%4
 	if int(f.get("k_ice_turn_pink",0))==2:f["k_ice_bridge_blue"]=true
@@ -110,7 +125,11 @@ static func ice_switch(g, obj:Dictionary)->bool:
 	if f.get("k_ice_bridge_mid",false) and int(f.get("k_ice_turn_green",0))==3 and int(f.get("k_ice_turn_yellow",0))==1:f["k_ice_bridge_last"]=true
 	g.world.taken=f
 	g.snd.play_sfx("select")
-	g._show_toast("%s色冰台向右转了一格。"%guardian[1])
+	var hint: String="%s色冰台朝%s。"%[guardian[1],["上","右","下","左"][int(f[key])]]
+	if not before[2] and f.get("k_ice_bridge_last",false):hint+="　馆主前的冰桥接通了！"
+	elif not before[1] and f.get("k_ice_bridge_mid",false):hint+="　中央冰桥接通了！"
+	elif not before[0] and f.get("k_ice_bridge_blue",false):hint+="　右侧冰桥接通了！"
+	g._show_toast(hint)
 	g.world._rebuild(f)
 	g._persist()
 	return true

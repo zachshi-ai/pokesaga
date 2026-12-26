@@ -57,12 +57,41 @@ static func ride(g,row: Dictionary,target: Dictionary) -> void:
 	g.snd.play_sfx("door")
 	g._show_toast(name)
 	var tween: Tween=g.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var path:=PackedVector2Array()
+	var carriage
+	if row.has("rail_px"):
+		for q in row.rail_px:path.append((Vector2(q[0],q[1])-Vector2(8,8))/16.)
+		if not forward:path.reverse()
+		carriage=preload("res://core/unova_funfair.gd").new()
+		carriage.mode="car"
+		carriage.lamp=row.lamp
+		carriage.position=start*16.+Vector2(8,8)
+		g.world.add_child(carriage)
+	elif row.kind in ["lift","lily","dragon"]:
+		carriage=preload("res://core/unova_funfair.gd").new()
+		carriage.mode=row.kind
+		carriage.position=start*16.+Vector2(8,8)
+		g.world.add_child(carriage)
+		if row.kind=="lily":carriage.z_index=g.world.Z_ACTOR-2
 	var move:=func(fraction: float):
-		g.world.render_pos=start.lerp(end,fraction)
+		if path.is_empty():
+			g.world.render_pos=start.lerp(end,fraction)
+			if is_instance_valid(carriage):carriage.position=(g.world.render_pos*16.+Vector2(8,8)).round()
+		else:
+			var at:=fraction*(path.size()-1)
+			var i:=mini(floori(at),path.size()-2)
+			var p:=path[i].lerp(path[i+1],at-i)
+			g.world.render_pos=p
+			carriage.position=(p*16.+Vector2(8,8)).round()
+			var d:=path[i+1]-path[i]
+			if absf(d.x)>absf(d.y):g.world.facing="right" if d.x>0 else "left"
+			else:g.world.facing="down" if d.y>0 else "up"
 		g.world.jump_lift=sin(fraction*PI)*(35.0 if row.kind=="cannon" else 3.0 if row.kind=="coaster" else 0.0)
 		g.world._sync_player()
-	tween.tween_method(move,0.0,1.0,clampf(start.distance_to(end)*0.035,0.35,1.45))
+	var seconds:=clampf(start.distance_to(end)*0.035,0.35,1.45) if path.is_empty() else clampf((path.size()-1)/66.,.55,3.5)
+	tween.tween_method(move,0.0,1.0,seconds)
 	await tween.finished
+	if is_instance_valid(carriage):carriage.queue_free()
 	g.world.jump_lift=0
 	g.world.warp_to(Vector2i(end))
 	g.panel_open-=1
@@ -83,9 +112,42 @@ const NOTES := [
 ]
 const STUDENTS := {"u2_badge_1":[171,172],"u2_badge_2":[178,179],"u2_badge_4":[207,208,209]}
 
+# One-way escape stays available even if an older save was made north
+# of a shut curtain. The side aisles terminate at the solid partitions.
+static func open_curtain(pt:Vector2i,dir:Vector2i,flags:Dictionary)->bool:
+	if dir!=Vector2i.UP or flags.get("u1_badge_1",false):return true
+	var gate:=CURTAIN_Y.find(pt.y+2)
+	return gate<0 or gate<int(flags.get("u1_curtains",0))
+
+static func panel_state(board:Dictionary,flags:Dictionary)->int:
+	if flags.get(board.badge,false):return (1<<board.sensors.size())-1
+	return int(flags.get(board.key,0))
+
+static func open_gallery(board:Dictionary,pt:Vector2i,dir:Vector2i,flags:Dictionary)->bool:
+	# The southbound direction remains available to older saves on the dais.
+	if dir!=Vector2i.UP or pt.y!=int(board.gate[1]) or pt.x<int(board.gate[0]) or pt.x>int(board.gate[2]):return true
+	return panel_state(board,flags)==(1<<board.sensors.size())-1
+
+static func activate(g,board:Dictionary,at:Vector2i)->bool:
+	var state:=panel_state(board,g._flags())
+	for i in board.sensors.size():
+		var pt:Array=board.sensors[i]
+		if at.x!=int(pt[0]) or at.y!=int(pt[1]) or (state&(1<<i))!=0:continue
+		state|=1<<i
+		g._flags()[board.key]=state
+		var count:=0
+		for n in board.sensors.size():
+			if (state&(1<<n))!=0:count+=1
+		g._show_toast("%s全部亮起，北门打开了！"%board.title if count==board.sensors.size() else "%s点亮了 %d / %d"%[board.title,count,board.sensors.size()])
+		g.snd.play_sfx("confirm")
+		g._persist()
+		return true
+	return false
+
 static func step(g) -> bool:
 	var at: Vector2i=g.world.player_pos
 	if switch_at(g,at):return true
+	if g.world.map_data.has("unova_panels") and activate(g,g.world.map_data.unova_panels,at):return true
 	if g.world.map_data.id!="unova_bw_gym_striaton" or g._flags().get("u1_badge_1",false):return false
 	var row:=CURTAIN_Y.find(at.y)
 	if row<0 or at.x not in [9,12,15]:return false
@@ -124,6 +186,7 @@ static func shelf(g,at: Vector2i) -> bool:
 static func message(event_id: String,flags: Dictionary) -> String:
 	if event_id=="u1_badge_1" and not flags.get(event_id,false) and int(flags.get("u1_curtains",0))<3:
 		return "请依次踩中克制帷幕属性的踏板。绿叶是草，红色火苗是火，蓝色水滴是水。"
+	if flags.get(event_id,false):return ""
 	for tid in STUDENTS.get(event_id,[]):
 		if not flags.get("u2_trainer_%d"%tid,false):
 			return {"u2_badge_1":"先和训练场上的两位学生分别对战，然后来找黑连。","u2_badge_2":"鼓声和吉他声太响了。先和两位乐手对战，霍米加才能听清你说话。","u2_badge_4":"请沿伸展台依次挑战三位模特，让聚光灯照亮最后的舞台。"}[event_id]

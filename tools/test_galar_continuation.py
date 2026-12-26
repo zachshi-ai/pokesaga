@@ -54,19 +54,17 @@ class ContinuationRoutes(GalarRoutes):
         for direction, dest in super().edges(loc):
             if isinstance(dest, dict):
                 mid = dest.get("map", "")
-                if mid.startswith("galar_gym_") and mid.endswith("_mission"):
-                    n = int(mid.split("_")[2])
-                    pitch = f"galar_gym_{n}_pitch"
-                    if f"g_gym_{n}_mission" in self.flags:
-                        if loc[0] == pitch:
-                            dest = self.fields[mid].data["warps"][0]["to"]
-                        elif loc[0] != mid:
-                            dest = {"region": "galar", "map": pitch, "at": [14, 24]}
-                elif mid == "galar_turffield_mission" and "g_gym_mission" in self.flags:
-                    if loc[0] == "galar_turffield_pitch":
-                        dest = {"region": "galar", "map": "galar_turffield_pitch_room", "at": [6, 1]}
-                    elif loc[0] == "galar_turffield_pitch_room":
-                        dest = {"region": "galar", "map": "galar_turffield_pitch", "at": [14, 24]}
+                if mid.endswith("_mission") and (mid.startswith("galar_gym_") or mid=="galar_turffield_mission"):
+                    pitch = mid.removesuffix("_mission") + "_pitch"
+                    flag = "g_gym_mission" if mid=="galar_turffield_mission" else f"g_gym_{mid.split('_')[2]}_mission"
+                    if flag in self.flags and loc[0]!=mid:
+                        outward = loc[0] == pitch
+                        dest = next(w["to"] for w in self.fields[mid].data["warps"]
+                                    if (w["to"]["map"] == pitch) != outward)
+            elif loc[0] == "galar_gym_4_mission" and direction != "d":
+                stairs = self.fields[loc[0]].data["galar_facility"].get("returns", [])
+                if list(loc[1:]) in stairs or list(dest[1:]) in stairs:
+                    continue
             result.append((direction, dest))
         return result
 
@@ -500,8 +498,6 @@ def run(args):
                                 break
                     if args.stop_at in p.state["flags"]:
                         break
-                    if key == "g_gym_7_ready":
-                        p.ride_bay()
                     if key == "g_semi_marnie":
                         if args.route_trainers:
                             p.road_opponents()
@@ -520,6 +516,10 @@ def run(args):
                         p.train_for(71, "galar_lake_out", "galar_hammerlocke")
                     if any("battle" in step or "galar_wolf_catch" in step for step in event["steps"]):
                         p.recover_for_battle()
+                    # Entering the clinic dismounts the bike. Cross *after* healing,
+                    # with the same controls a player uses on returning to the pier.
+                    if key == "g_gym_7_ready":
+                        p.ride_bay()
                     p.talk(event, version)
                     blocked_doors = {
                         "g_vault": ("galar_hammerlocke_castle_room", "galar_energy_plant"),

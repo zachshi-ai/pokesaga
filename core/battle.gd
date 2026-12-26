@@ -1441,6 +1441,7 @@ func damage(attacker: Dictionary, defender: Dictionary, move: Dictionary) -> int
 			defender.berry = ""
 			defender.eaten_berry = berry
 			last_berry = String(bd.get("name", ""))
+	if not klutz and held=="EXPERT_BELT" and eff>1.0:dmg=roundi(dmg*1.2)
 	return maxi(1, dmg)
 
 ## 招式打完之后的效果：状态、能力升降、回复、反伤、一击必杀这些

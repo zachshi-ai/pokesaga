@@ -162,7 +162,7 @@ e('dex','sandgem_town_pokemon_research_lab','!OnFrame_GetPokedex','山梨博士'
 e('parcel','twinleaf_town_player_house_1f','@PLAYER_HOUSE_MOM','妈妈','旅行日记带上。阿驯的妈妈还托你把这个包裹交给他，他大概已经到祝庆市了。',item('冒险笔记'),item('包裹'))
 e('tutorial','route_202','#CoordEvent_CatchingTutorial','小光','看好了！先削弱野生宝可梦，再投精灵球。这五个球给你试试。',item('精灵球','ball',5))
 e('looker','jubilife_city','#CoordEvent_FirstArrival','帅哥','我在调查可疑的人。请叫我“帅哥”！这个对战记录器送你。训练家学校就在前面。',item('对战记录器'))
-e('town_map','trainers_school','@RIVAL','阿驯','是妈妈的包裹？里面有两份城镇地图，给你一份！我先去黑金市挑战道馆了。',{'remove_item':'包裹'},item('城镇地图'))
+e('town_map','trainers_school','@RIVAL','阿驯','是妈妈的包裹？里面有两份城镇地图，给你一份！我先去黑金市挑战道馆了。',{'remove_item':'包裹'},item('城镇地图'),at=[7,3])
 e('promotion','jubilife_city','#CoordEvent_PoketchCampaign','宝可表公司社长','找到城里的三位小丑，答对他们的问题，再来用三张兑换券领一块宝可表。')
 for i,line in enumerate(['宝可梦打倒对手，会得到经验值吗？','和宝可梦一样，招式也有属性吗？','宝可梦能携带道具吗？'],1):
     e('coupon_'+str(i),'jubilife_city','@CLOWN_'+str(i),'促销小丑',line,{'sinnoh_quiz':True},item('兑换券'+str(i)),require='promotion',following=False)
@@ -216,6 +216,12 @@ e('library_entry','canalave_city','@RIVAL_LIBRARY','阿驯','',{'sinnoh_strength
 e('library','canalave_library_3f','!OnFrame_Explosion','山梨博士','我想请你们分别去三座湖，找一找传说中的宝可梦。',say('阿驯','哇！连书架都在晃！刚才那声巨响是从哪儿传来的？'),say('山梨博士','是立志湖的方向！小悠，你去立志湖。小光和我去心齐湖。阿驯，睿智湖就拜托你了。'))
 e('valor_saturn','valor_cavern','@SATURN','镇星','立志湖的水被炸干了。亚克诺姆已经落入银河队手里。',fight('镇星','commander_saturn_valor_cavern'))
 e('verity_mars','lake_verity','@MARS','伙星','又是你！即使打倒我，艾姆利多也回不来了。',fight('伙星','commander_mars_lake_verity'),say('山梨博士','我们的宝可梦都平安。但阿驯还在北方，去睿智湖看看吧。'))
+# The runner is local. A continued save in the north can still reach
+# the lake and badge without going back to the start of the snow path.
+run=e('snow_run','route_217','#CoordEvent_Maylene','阿李','雪很深吧？跟着我踩出的脚印走，到前面那棵松树再往北拐。西边的小屋背后，我看见雪里露出了一点亮光。',
+      {'sinnoh_track':'depart'},following=False)
+run['until']=['s_acuity_ledge','s_badge_7','s_champion']
+run['steps'].insert(0,{'sinnoh_track':'arrive'})
 e('acuity_ledge','acuity_lakefront','#CoordEvent_Rival','阿驯','我先爬上去了！拿到雪峰道馆的徽章，你也能用攀岩上来！')
 badge(7,'snowpoint_city_gym','candice','小菘','冰河徽章',72)
 e('acuity','lake_acuity','!CoordEvent_JupiterRival','岁星','由克希也属于银河队了。想救它们，就来帷幕总部吧。',say('阿驯','只想着成为最强，却没有保护好它。我会变得更可靠。'))
@@ -231,7 +237,7 @@ e('lakes_freed','galactic_hq_control_room','&Button','控制装置','按下红�
 e('spear_grunts','spear_pillar','#CoordEvent_Grunts','银河队手下','往前就是枪之柱，没有人能妨碍赤日大人！',fight('银河队手下','galactic_grunt_spear_pillar_1+galactic_grunt_spear_pillar_2'))
 e('spear_tag','spear_pillar','#CoordEvent_MarsJupiter','阿驯','别一个人逞强！伙星和岁星交给我们两个！',fight('伙星与岁星','commander_mars_spear_pillar+commander_jupiter_spear_pillar',ally='rival_spear_pillar'),{'heal':True},{'sinnoh_seen':[483,484]},say('赤日','帝牙卢卡！帕路奇亚！以这两条锁链之名，将时间和空间交给我！'),say('阿驯','小悠！刚才地上那团影子……它把赤日拖进去了！'),warp('spear_pillar_distorted',30,30))
 e('distortion','spear_pillar_distorted','@CYNTHIA','竹兰','那股力量是骑拉帝纳！裂缝还没合上，我们一起进去吧。',warp('distortion_world_1f',55,40))
-e('dist_enter','distortion_world_1f','!OnFrame_FirstEntry','竹兰','这里的方向和重力都与现实不同。沿着石台继续向下，跟着湖之宝可梦走。')
+e('dist_enter','distortion_world_1f','!OnFrame_FirstEntry','竹兰','重力变了。沿金色刻痕起跳，跟着青色光点坐浮台。紫色刻痕能让我们翻到墙上。',say('竹兰','站在双箭头上按 A，金色向下，青色向上。跟着湖之宝可梦走，我在下面等你。'))
 e('dist_cyrus','distortion_world_b3f','~DIST_WORLD_MAP_OBJECT_B3F_CYRUS','赤日','你也追来了吗？这如影子般的世界，和我们的世界连在一起。',at=[65,49])
 puzzles = [
     ('uxie','由克希',[86,56],[86,57],[85,60],[86,58],[82,60]),
@@ -312,9 +318,24 @@ def original_steps(m, *labels):
 def movement(stage, local, m, *labels):
     entry = next(e for e in events if e['id']==flag(stage))
     path = original_steps(m, *labels)
-    entry['steps'].insert(-1,{'sinnoh_walk':{'actor':'LOCALID_'+local,'path':path}})
+    walk={'actor':'LOCALID_'+local,'path':path}
+    # The last step past a landing was a disappearance in the source.
+    # Stop on the landing and have the visitor make room in the aisle.
+    if stage=='invited':
+        walk.update(path=path[:-1],make_room=[3,4,'D'])
+    if stage=='mine':
+        # The corner is one square earlier than the projected exit.
+        walk.update(path='RRRRRRRRRUURUUUUUUU',demonstrate=[19,28],make_room=[19,28,'D'])
+    if stage=='seeker':walk.update(make_room=[52,10,'U'])
+    if stage=='lighthouse':walk.update(make_room=[7,4,'D'])
+    entry['steps'].insert(-1,{'sinnoh_walk':walk})
 
 
+# The rabbit starts two strides ahead of its handler, in the same lane.
+# Either of the gate's two thresholds can approach any of five rows.
+meeting=next(e for e in events if e['id']=='s_keira')['steps']
+meeting.insert(0,{'sinnoh_pair':'arrive'})
+meeting.insert(-1,{'sinnoh_pair':'leave'})
 movement('invited','RIVAL','twinleaf_town_rival_house_2f','RivalLeave')
 movement('library_entry','RIVAL_LIBRARY','canalave_city','EnterDoor')
 movement('mine','ROARK','oreburgh_mine_b2f','RoarkLeave')
@@ -379,7 +400,7 @@ for m,local,req,end,name,pos in [
  ('route_207','COUNTERPART','bike','seeker','小光',[341,714]),
  ('mt_coronet_1f_south','CYRUS','seeker','coronet_cyrus','赤日',None),
  ('hearthome_city','BUNEARY','coronet_cyrus','keira','卷卷耳',None),
- ('hearthome_city','KEIRA','coronet_cyrus','keira','美棠',[469,725]),
+ ('hearthome_city','KEIRA','coronet_cyrus','keira','美棠',[472,725]),
  ('contest_hall_lobby','MOM','keira','contest','妈妈',None),
  ('contest_hall_lobby','KEIRA','keira','contest','美棠',None),
  ('route_209_gate_to_hearthome_city','RIVAL','badge_3','rival_209','阿驯',None),
@@ -391,7 +412,8 @@ for m,local,req,end,name,pos in [
  ('pastoria_city','RIVAL','dex_recovered','rival_pastoria','阿驯',[590,828]),
  ('pastoria_city','CRASHER_WAKE','badge_5','marsh_bomb','吉宪',[611,809]),
  ('pastoria_city','GRUNT_M','badge_5','marsh_bomb','银河队手下',None),
- ('route_213','LOOKER','chase_west','secret','帅哥',[684,832]),
+ ('route_213','LOOKER','chase_west','chase_east','帅哥',[684,832]),
+ ('grand_lake_route_213_lobby','LOOKER','chase_east','secret','帅哥',None),
  ('valor_lakefront','CYNTHIA','chase_east','secret','竹兰',[723,761]),
  ('route_210_south','CYNTHIA','secret','ducks','竹兰',[560,596]),
  ('celestic_town_cave','ELDER','old_charm','','竹兰的奶奶',None),
@@ -402,6 +424,7 @@ for m,local,req,end,name,pos in [
  ('canalave_library_3f','RIVAL','badge_6','library','阿驯',None),
  ('lake_verity','COUNTERPART','valor_saturn','verity_mars','小光',None),
  ('lake_verity','PROF_ROWAN','valor_saturn','verity_mars','山梨博士',None),
+ ('snowpoint_city_pokecenter_1f','SNOWPOINT_MAYLENE','snow_run','badge_7 champion','阿李',[11,6]),
  ('acuity_lakefront','RIVAL','verity_mars','acuity_ledge','阿驯',None),
  ('lake_acuity','RIVAL','badge_7','acuity','阿驯',None),
  ('veilstone_city_galactic_warehouse','LOOKER','storage','warehouse_open','帅哥',[9,9]),
@@ -472,12 +495,13 @@ gates_for('tutorial','route_218_gate_to_jubilife_city','先到祝庆市。')
 gates_for('library','lake_valor_drained valor_cavern','水脉图书馆还没有传出爆炸消息。')
 gates_for('valor_saturn','lake_verity','先到立志湖空洞阻止镇星。')
 gates_for('lake_trip','lake_verity_low_water','先和阿驯约好去心齐湖。')
-gates_for('verity_mars','mt_coronet_1f_north_room mt_coronet_b1f route_216 route_217 snowpoint_city acuity_lakefront','心齐湖的博士和小光还需要帮助。')
+gates_for('verity_mars','mt_coronet_1f_north_room_2 mt_coronet_b1f route_216 route_217 snowpoint_city acuity_lakefront','心齐湖的博士和小光还需要帮助。')
 gates_for('badge_7','lake_acuity','要去睿智湖，请先取得冰河徽章并攀上岩壁。')
 gates_for('warehouse_open','galactic_hq','银河队仓库的门锁着。先和帅哥调查仓库。')
 gates_for('galactic_key','galactic_hq_hall galactic_hq_4f','需要先从总部地下层找到银河队钥匙。')
 gates_for('hq_cyrus','galactic_hq_control_room','赤日还在总部四层。')
-gates_for('lakes_freed','mt_coronet_2f mt_coronet_3f mt_coronet_4f mt_coronet_4f_rooms_1_and_2 mt_coronet_5f mt_coronet_6f mt_coronet_outside spear_pillar','先在银河队总部释放三只湖之宝可梦。')
+gates_for('badge_7','mt_coronet_2f','上层岩壁要用冰河徽章和攀岩。')
+gates_for('lakes_freed','mt_coronet_3f mt_coronet_4f mt_coronet_4f_rooms_1_and_2 mt_coronet_5f mt_coronet_6f mt_coronet_outside spear_pillar','先在银河队总部释放三只湖之宝可梦。')
 gates_for('spear_tag','spear_pillar_distorted','枪之柱的银河队干部挡住了道路。')
 gates_for('distortion','distortion_world','枪之柱的空间裂缝还没有打开。')
 gates_for('dist_lift','distortion_world_b7f','让三块岩石都落入湖之宝可梦指示的洞里。')
@@ -523,7 +547,8 @@ explicit = {
     'wind_guard':'+DEFEATED_VALLEY_WINDWORKS_OUTSIDE_GRUNT +HIDE_FLOAROMA_TOWN_GRUNTS',
     'works_key':'+DEFEATED_FLOAROMA_MEADOW_GRUNTS +OBTAINED_FLOAROMA_MEADOW_WORKS_KEY',
     'mars_wind':'+HIDE_VALLEY_WINDWORKS_BUILDING_TEAM_GALACTIC +HIDE_VALLEY_WINDWORKS_BUILDING_GALACTIC_GRUNT_1',
-    'jupiter':'+TEAM_GALACTIC_LEFT_ETERNA_BUILDING',
+    'badge_3':'+HIDE_HEARTHOME_CITY_GYM_BOLLARDS',
+    'jupiter':'+TEAM_GALACTIC_LEFT_ETERNA_BUILDING +HIDE_TEAM_GALACTIC_ETERNA_BUILDING_4F_HOSTAGES',
     'dex_recovered':'+HIDE_VEILSTONE_CITY_GRUNTS_BLOCKING_WAREHOUSE',
     'warehouse_open':'+HIDE_VEILSTONE_CITY_GALACTIC_WAREHOUSE_GALACTIC_HQ_DOOR',
     'ducks':'+HIDE_ROUTE_210_SOUTH_PSYDUCK',
@@ -579,6 +604,7 @@ for ev in events+postgame:
     m=ev['map'].removeprefix('MAP_HEADER_').lower()
     src=MAPS/m/'scripts.s'
     if not src.exists():continue
+    if ev['id']=='s_snow_run':continue  # presentation-only, created and retired inside this scene
     writes=object_lifetime(src.read_text(),ev['trigger'].get('source_script',''))
     if writes:departures.setdefault(ev['map'],{})[ev['id']]=writes
 book = dict(departures=departures,events=events,postgame=postgame, actors=actors, teams=trainers, gates=gates, initial_visibility=initial, changes=changes)

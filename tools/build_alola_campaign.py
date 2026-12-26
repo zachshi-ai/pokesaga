@@ -21,6 +21,10 @@ def z(key):return {'alola_crystal':key+'_Z'}
 def item(name):return {'alola_key':name}
 def flag(key):return {'flag':'a_'+key}
 def quiz(question,choices,correct):return {'alola_quiz':{'question':question,'choices':choices,'correct':correct}}
+def dance(number,question,choices,correct):
+    prompt=quiz(question,choices,correct)
+    prompt['alola_quiz']['dance']=number
+    return prompt
 def wild(name,sid,lv,**cfg):return battle(name,[mon(sid,lv)],wild=True,**cfg)
 def chapter(version):
     ultra=version.startswith('ultra')
@@ -94,20 +98,31 @@ def chapter(version):
     event('paniola_rival','paniola','哈乌','牧场的牛奶要趁冰凉的时候喝！把伙伴恢复好，我们开始吧。',{'heal':True},battle('哈乌',[76,77,78]))
     event('stoutland','paniola_ranch','玛奥','长毛狗能嗅出埋在地里的东西。骑行装置上已经登记好了，向北就是潺潺之丘。',flag('ride_stoutland'))
     event('gladion','5','格拉吉欧','属性：空，上吧。我需要知道我们离目标还有多远。',battle('格拉吉欧',79),guests='哈乌')
-    event('brooklet','brooklet','水莲','请骑乘拉普拉斯，去调查水面搅动的地方。',flag('ride_lapras'))
+    event('brooklet','brooklet','水莲','我把拉普拉斯登记好啦。往西南走到第一座挂黄旗的栈桥，朝水面按Ａ，就能游到涟漪边上。',flag('ride_lapras'))
     for i in range(2):
         sid=751 if ultra else 746
-        event('splash'+str(i),'brooklet','滴蛛' if ultra else '弱丁鱼','涟漪突然炸开，鱼群往下游的霸主居处移动了。',battle('水中的宝可梦',[mon(sid,17,[55,44] if ultra else [55,45])]),slot='side'+str(i+1))
+        event('splash'+str(i),'brooklet','滴蛛' if ultra else '弱丁鱼','水花往下游跑了！回到栈桥，沿西岸向南走，第二座挂黄旗的木桥在瀑布下方。' if not i else '湖心安静下来了。往南走到尽头，霸主的水潭就在下面。',battle('水中的宝可梦',[mon(sid,17,[55,44] if ultra else [55,45])]),slot='side'+str(i+1))
     totem('water','brooklet_den',752 if ultra else 746,'WATERIUM','滴蛛霸' if ultra else '弱丁鱼','雨水落到湖面。一片黑影从水底浮上来。',extra=[item('垂钓竿'),flag('rod')])
     if ultra:event('recon_ranch','paniola_ranch',recon,'为了调查光辉大神，我们也在学习运用宝可梦的力量。',battle(recon,652 if day else 651),guests=pal)
     event('hapu_drifloon','6','哈普乌','他们想抢走飘飘球！你应付一个，另一个交给我的重泥挽马。',battle('骷髅队员',80))
     event('royal','royal_dome','皇家蒙面人','四名训练家同时登场！和哈乌、格拉吉欧一起体验皇家对战，第一名训练家的队伍倒下时就结算。',{'alola_royal':True},guests='哈乌 格拉吉欧')
-    event('dance','wela_den','卡奇','仔细看嘎啦嘎啦的两支舞。记住位置、队形和混进来的家伙。',quiz('哪只嘎啦嘎啦改变了站姿？',['左边','中间','右边'],1),battle('嘎啦嘎啦',[mon(105,18,[29,125],'MAROWAK_ALOLA')]),quiz('第二支舞混进了谁？',['登山男','怪力','卡奇'],0),battle('登山男大卫',186),quiz('谁在最后一排跳得格外起劲？',['嘎啦嘎啦','霸主宝可梦','登山男'],1))
-    totem('fire','wela_den',105 if ultra else 758,'FIRIUM','嘎啦嘎啦' if ultra else '焰后蜥','山顶的火苗猛地窜高。',extra=[flag('ride_charizard')])
+    event('dance','wela_den','卡奇','仔细看嘎啦嘎啦的两支舞。记住位置、队形和混进来的家伙。',dance(0,'哪只嘎啦嘎啦改变了站姿？',['左边','中间','右边'],1),battle('嘎啦嘎啦',[mon(105,18,[29,125],'MAROWAK_ALOLA')]),dance(1,'第二支舞混进了谁？',['登山男','怪力','卡奇'],0),battle('登山男大卫',186),dance(2,'最后一排跳得最高的是谁？',['普通舞者','霸主宝可梦','登山男'],1))
+    totem('fire','wela_den',105 if ultra else 758,'FIRIUM','嘎啦嘎啦' if ultra else '焰后蜥','山顶的火苗猛地窜高。',slot='side1',extra=[flag('ride_charizard')])
     if ultra:event('recon_route8','8',recon,'隧道的气场数值升高了。阿克罗玛，拜托你协助我们继续追踪它。',guests=pal+' 阿克罗玛')
-    event('jungle','lush','玛奥','今天一起做玛奥特制料理。去丛林里把食材找齐吧。')
-    ingredients=['芒芒果','甜甜蜜','大根茎'] if ultra else ['小蘑菇','文柚果','复活草','奇迹种子']
-    for i,ing in enumerate(ingredients):event('ingredient'+str(i),'lush',ing,'你在叶片下面找到了'+ing+'，放进食材袋里。',slot='side'+str(i+1))
+    event('jungle','lush','玛奥','圆石旁的锅归我管，找食材的事就拜托你啦！先绕到西边，'
+          +('大果树下有芒芒果。' if ultra else '找找倒木旁的小蘑菇。')+'沿着小路绕一圈就能回到这里。')
+    harvest=[
+        ('lush_60','芒芒果','有一颗从枝头滚进草里了。北边花丛里传来嗡嗡声，去找甜甜蜜吧。'),
+        ('lush_61','甜甜蜜','花间有甜甜的香气。下一样是大根茎，在东边树林的岩壁下。'),
+        ('lush_62','大根茎','沾着湿泥的根茎格外粗壮。食材齐了，从西边的小径回去找玛奥！')
+    ] if ultra else [
+        ('lush_60','小蘑菇','倒木下的小蘑菇还带着露水。往北走，到果树下面找文柚果。'),
+        ('lush_61','文柚果','挑一颗香味最浓的！东边树林的岩壁下还长着复活草。'),
+        ('lush_62','复活草','苦味一直留在指尖。穿过西边小路，在营地东侧找奇迹种子吧。'),
+        ('lush','奇迹种子','种子夹在两片叶子中间。食材齐了，把它们带到林间的料理锅旁吧！')
+    ]
+    for i,(place,ing,clue) in enumerate(harvest):
+        event('ingredient'+str(i),place,ing,'采到了'+ing+'。'+clue,slot='side'+str(i+1))
     totem('grass','lush',754,'GRASSIUM','兰螳花','料理刚刚出锅，粉红色的镰刀就从树叶后探了出来。')
     event('burnet','dimensional_lab','芭内特','传说中的究极之洞有时会通到别的世界。莉莉艾刚来时，小星云就是这样出现的。去可霓可市找丽姿吧。',guests='莉莉艾 库库伊')
     event('plumeria','akala_outskirts','布尔美丽','别总拿那些孩子练手。骷髅队的大姐会照看他们！',battle('布尔美丽',89))
@@ -158,7 +173,7 @@ def chapter(version):
     else:event('hapu','canyon','哈普乌','这是我当上岛屿女王后的第一场大考验。重泥挽马，我们一起上！',battle('哈普乌',155),z('GROUNDIUM'),{'alola_stamp':'波尼大考验印章'})
     if not ultra:event('mina_gift','canyon','茉莉','我是波尼岛的队长。考验还在构思呢，现在就收下妖精Ｚ吧。',z('FAIRIUM'))
     for i,(sid,who) in enumerate([(782,'心鳞宝'),(783,'鳞甲龙')]):
-        event('dragon_guard'+str(i),'canyon',who,'峡谷壁上留下了宝可梦锋利的爪痕。',battle(who,[mon(sid,(42 if ultra else 40)+i,[337,29])]),slot='side'+str(i+1))
+        event('dragon_guard'+str(i),'canyon_172' if i==0 else 'canyon_174',who,'峡谷壁上留下了宝可梦锋利的爪痕。',battle(who,[mon(sid,(42 if ultra else 40)+i,[337,29])]),slot='side'+str(i+1))
     totem('dragon','canyon_175',784,'DRAGONIUM','杖尾鳞甲龙','洞中的鳞片发出响亮的金属声。那是霸主的战书。')
     altar='altar' if day else 'moone'
     event('altar',altar,'莉莉艾','太阳之笛、月亮之笛……小星云，我们一起把你唤醒。',{'say':['两道笛声相遇，小星云冲破光茧，变成了'+mascot+'。']},guests='小星云',pose='after')
@@ -180,13 +195,13 @@ def chapter(version):
         event('rainbow','mina_house','茉莉','七色都齐了！虹色之花会引来波尼岛最后的霸主。',{'alola_petals':True})
         totem('fairy','mina_house',743,'FAIRIUM','蝶结萌虻','翅膀扇起了浓烈的花粉。')
         event('hapu','exeggutor','哈普乌','我就在椰蛋树岛等你。用最后一场大考验结束四岛巡礼吧！',battle('哈普乌',497),z('GROUNDIUM'),{'alola_stamp':'波尼大考验印章'})
-        event('mount_necrozma','lanakila_117','奈克洛兹玛','它受了伤，手环中的光让它重新抬起头。',{'alola_capture':800,'level':65},z('ULTRANECROZIUM'),{'who':'阿克罗玛','say':['这两台仪器能让奈克洛兹玛借用日月的力量。保管好它们。']},item('奈克洛索尔合体器'),item('奈克洛露奈合体器'),need='hapu',optional=True,slot='side3')
         event('nebby','mahalo','莉莉艾','小星云恢复精神了。它一直想和你并肩旅行。',{'alola_capture':cover,'level':60},z('SOLGANIUM' if day else 'LUNALIUM'),need='hapu',optional=True,pose='after')
     else:
         event('ultra_sea','ultra_deep_sea','露莎米奈','这里才是我的归属。谁都别想夺走我和这些孩子的世界。',battle('露莎米奈',158,alola_mother_beast=True),guests='莉莉艾 古兹马 虚吾伊德',pose='after')
         event('nebby',altar,'莉莉艾','谢谢你把母亲带回来。小星云抬起头了，它希望你亲自接住它的力量。',{'alola_capture':cover,'level':55},guests=mascot,pose='after')
     event('gladion_last','lanakila','格拉吉欧','妈妈和莉莉艾都在寻找自己的答案。我也有我的路。让我和银伴战兽再战一次。',battle('格拉吉欧',[240,415,416]))
-    if not ultra:event('hau_last','lanakila','哈乌','离山顶只剩最后一段了。我们从祭典走到这里，我还想再和你比一次。',battle('哈乌',[482,483,484]))
+    if ultra:event('mount_necrozma','lanakila_117','奈克洛兹玛','它受了伤，手环中的光让它重新抬起头。',{'alola_capture':800,'level':65},z('ULTRANECROZIUM'),{'who':'阿克罗玛','say':['这两台仪器能让奈克洛兹玛借用日月的力量。保管好它们。']},item('奈克洛索尔合体器'),item('奈克洛露奈合体器'),need='gladion_last',optional=True,slot='side3')
+    if not ultra:event('hau_last','lanakila_119','哈乌','离山顶只剩最后一段了。我们从祭典走到这里，我还想再和你比一次。',battle('哈乌',[482,483,484]))
     event('league','league','库库伊','阿罗拉第一次迎来联盟的挑战者。四扇门，你可以按自己的顺序走。')
     for room,who,idx in [('fighting','马睿因' if ultra else '哈拉',489 if ultra else 152),('rock','丽姿',153),('ghost','阿塞萝拉',149),('flying','卡希丽',156)]:
         event('elite_'+room,'e4_'+room,who,'欢迎来到阿罗拉联盟。让我的伙伴看看你巡礼的成果！',battle(who,idx),need='league')
@@ -207,7 +222,7 @@ def chapter(version):
     gate('11 12 13 14 15 tapu aether_house megamart','electric','先完成天文台的电之考验。')
     gate('16 17 po shady_house','ghost','先在废弃超市旧址完成考验。')
     gate('aether_lab aether_lab_b aether_mansion','nanu','莉莉艾还未被带走，研究区暂时关闭。')
-    gate('seafolk wilds ancient_path hope exeggutor','flute1','等格拉吉欧备好前往波尼岛的船。')
+    gate('seafolk wilds ancient_path hapu_home hope exeggutor','flute1','等格拉吉欧备好前往波尼岛的船。')
     gate('canyon','flute2','需要在椰蛋树岛找到另一支笛子。')
     gate('altar moone','dragon','峡谷深处的霸主正守着祭坛之路。')
     gate('megalopolis megalo_tower','wormhole','前往究极大都会需要究极调查队的坐骑。')
@@ -233,6 +248,21 @@ def chapter(version):
               '16':'center_16 17 zygarde_lab ulaula_meadow','seafolk':'center_seafolk seafolk_restaurant poni_breaker_coast mina_house','megalopolis':'pass_ultra_megalopolis'}
     for base,rooms in families.items():
         for room in rooms.split():gates.setdefault('alola_'+room,gates['alola_'+base])
+    gate('lanakila_117 lanakila_118 lanakila_119 center_lanakila','gladion_last',
+         '格拉吉欧还在山脚缆车站北面的平台等你。')
+    # Each guard is met on the near side of its own crossing.
+    gate('canyon_171 canyon_172','recon_canyon' if ultra else 'mina_gift',
+         '究极调查队在峡谷南口等你。' if ultra else '先在南口接受哈普乌的大考验，再往北找茉莉。')
+    gate('canyon_173 canyon_174','dragon_guard0','第二洞窟还有心鳞宝在守着通往断崖的路。')
+    # Apply the three earned road boundaries after expanding sub-zones.
+    # Otherwise a fresh compile lets a transfer to a secondary room bypass them.
+    gate('12','guzma_garden','先回马利埃庭园看看古兹马一行的动静。')
+    gate('13 14 15 tapu aether_house megamart center_tapu blush_mountain motel_13 '
+         'haina haina_100 abundance secluded_shore','mudsdale',
+         '南边的岩坡很难步行通过。先在12号道路西侧入口找哈普乌。')
+    gate('16 17 po shady_house shady_house_122 shady_house_123 shady_house_124 shady_house_125 '
+         'shady_house_127 shady_house_129 center_16 zygarde_lab ulaula_meadow lake_moone lake_sunne',
+         'sharpedo','礁石挡住了去往16号道路的水道。回到以太之家帮忙，再到15号水路的栈桥找越橘。')
     return {'events':events,'gates':gates}
 if __name__=='__main__':
     versions={v:chapter(v) for v in VERSIONS}

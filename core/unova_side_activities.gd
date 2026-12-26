@@ -35,9 +35,9 @@ static func interact(g,r: Dictionary) -> void:
 static func use_item(g,name: String) -> bool:
 	match name:
 		"奖牌盒":medals(g,false)
-		"物品箱":
+		"物品箱","装饰物盒":
 			var props: Array=g.save_data.get("unova_props",[])
-			g._dialog(["、".join(props) if not props.is_empty() else "还没有演出用的装饰品。"],"音乐剧物品箱")
+			g._dialog(["、".join(props) if not props.is_empty() else "把盒子带到雷文市音乐剧会馆，在舞台前找团长领取装饰品。"],"音乐剧物品箱")
 		"遗忘物","即时通讯器":
 			if Field.era(g._flags())!="b2":return false
 			var f: Dictionary=g._flags()
@@ -70,6 +70,7 @@ static func meet(g) -> void:
 	if f.get(flag,false):f.us_yancy_trades=n+1;g._persist();meet(g);return
 	g._pick("和琉璃一起坐摩天轮？",["一起去","下次吧"],func(i):
 		if i!=0:return
+		await preload("res://core/unova_funfair.gd").board(g,"b2_meet_yancy")
 		load("res://core/unova_side_quests.gd").trade(g,side().data().trades[12+n%12],flag,true))
 
 static func step(g) -> bool:
@@ -104,8 +105,11 @@ static func medals(g,collect: bool) -> void:
 		g._persist()
 	g._dialog(["、".join(collected) if not collected.is_empty() else "到宝可梦中心向奖章大叔领取奖章。"],"奖牌盒 · %d 枚"%collected.size())
 
+static func prop_case(g)->void:
+	if g._bag_count("物品箱")+g._bag_count("装饰物盒")==0:side().give(g,"PROP_CASE")
+
 static func musical(g) -> void:
-	if g._bag_count("物品箱")==0:side().give(g,"PROP_CASE")
+	prop_case(g)
 	var owned: Array=g.save_data.get_or_add("unova_props",[])
 	if owned.is_empty():
 		for group in PROPS:owned.append(group[0])
@@ -136,6 +140,15 @@ static func restore_dressing_room(save: Dictionary) -> void:
 		if not journal.get(str(number),{}).get("hit",false):return
 	save.get_or_add("flags",{})["us_dressing_room"]=true
 
+static func film_archive(g)->void:
+	var journal:Dictionary=g.save_data.get("unova_films",{})
+	var lines:Array=[]
+	for i in FILMS.size():
+		var entry:Dictionary=journal.get(str(i),{})
+		if entry.is_empty():continue
+		lines.append("%s · %s · %d 回合"%[FILMS[i],"成功上映" if entry.get("hit",false) else "未达成剧本",int(entry.get("turns",0))])
+	g._dialog(lines if not lines.is_empty() else ["还没有上映过电影。可以到摄影楼的制片人那里挑选剧本。"],"影库")
+
 static func cinema(g) -> void:
 	var journal: Dictionary=g.save_data.get_or_add("unova_films",{})
 	var available: Array=[]
@@ -145,9 +158,8 @@ static func cinema(g) -> void:
 	labels.append("查看上映记录")
 	g._pick("宝可坞 · 剧本架",labels,func(i):
 		if i>=available.size():
-			var lines: Array=[]
-			for key in journal:lines.append("%s · %s · %d 回合"%[FILMS[int(key)],"成功上映" if journal[key].hit else "未达成剧本",int(journal[key].turns)])
-			g._dialog(lines if not lines.is_empty() else ["还没有上映过电影。"],"影库");return
+			film_archive(g)
+			return
 		var number:=int(available[i])
 		var film: Dictionary=Facilities.data().movies[number]
 		var goal:=str(RULES[int(film.rule)])
@@ -207,6 +219,39 @@ static func film_battle(g,number: int,film: Dictionary,on_finish:=Callable()) ->
 		if on_finish.is_valid():d.closed.connect(on_finish.bind(result),CONNECT_ONE_SHOT))
 	ui_ref.append(g.active_battle)
 
+static func sync_avenue(save:Dictionary)->void:
+	# Use the original shop records for ownership and daily use. The
+	# small display mask is regenerated after loading an earlier save.
+	var shops:Dictionary=save.get("unova_avenue",{})
+	var mask:=0
+	for i in SHOPS.size():
+		if shops.has(SHOPS[i]):mask|=1<<i
+	var flags:Dictionary=save.get_or_add("flags",{})
+	if mask>0:flags.us_avenue_open=mask
+	else:flags.erase("us_avenue_open")
+
+static func invite(g,label:String)->void:
+	if not g._flags().get("u2_badge_3",false):return
+	var shops:Dictionary=g.save_data.get_or_add("unova_avenue",{})
+	if shops.has(label) or label not in SHOPS:return
+	shops[label]={"reputation":0,"day":""}
+	sync_avenue(g.save_data)
+	g.world.refresh_story_actors(g._flags())
+	g._persist()
+	g._dialog(["%s开业了！"%label])
+
+static func counter(g,index:int)->void:
+	var label:String=SHOPS[index]
+	if not g._flags().get("u2_badge_3",false):
+		g._dialog(["从飞云市道馆带回徽章后，再来招募店主吧。"],label)
+		return
+	var shops:Dictionary=g.save_data.get("unova_avenue",{})
+	if shops.has(label):
+		shop(g,label,shops[label])
+		return
+	g._pick("%s · 空铺面"%label,["邀请店主入驻","离开"],func(i):
+		if i==0:invite(g,label))
+
 static func avenue(g) -> void:
 	var shops: Dictionary=g.save_data.get_or_add("unova_avenue",{})
 	var labels:=["邀请路人开店","为客人推荐店铺"]+shops.keys()+["离开"]
@@ -215,9 +260,7 @@ static func avenue(g) -> void:
 			var free:=SHOPS.filter(func(k):return not shops.has(k))
 			if free.is_empty():g._dialog(["店铺都已开张。"]);return
 			g._pick("邀请哪位店主入驻？",free,func(p):
-				shops[free[p]]={"reputation":0,"day":""}
-				g._persist()
-				g._dialog(["%s开业了！"%free[p]]))
+				if p>=0 and p<free.size():invite(g,free[p]))
 		elif i==1:
 			if shops.is_empty():g._dialog(["先邀请一位店主吧。"]);return
 			var today:=Time.get_date_string_from_system()

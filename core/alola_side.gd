@@ -3,6 +3,17 @@ extends RefCounted
 const Activities := preload("res://core/alola_side_activities.gd")
 const Field := preload("res://core/alola_field.gd")
 const Party := preload("res://core/party.gd")
+const FIELD_OBJECT := {
+	"bottle0":"field_bottle","bottle1":"field_bottle","bottle2":"field_bottle",
+	"photo_book":"field_green_book","school_lore0":"field_horn","school_lore1":"sign",
+	"school_lore2":"field_puddle","school_lore3":"field_clue","school_lore4":"field_book",
+	"school_lore5":"field_clue","rr_mirror":"console","rr_warp":"field_warp",
+	"rr_color":"field_prism","rr_arrows":"field_dial","rr_button":"field_button",
+	"rr_statues":"statue","machine":"console","ilima_pedestal":"alola_crystal",
+	"lost_meowth":"alola_mon_52","love_pyukumuku":"field_mon_771","love_return":"field_mon_771",
+	"sand_rescue":"field_mon_769",
+}
+
 static var by_map: Dictionary
 static var by_id: Dictionary
 static var spare_tiles: Dictionary
@@ -31,42 +42,49 @@ static func eligible(row: Dictionary, flags: Dictionary, at_hour: int=-1) -> boo
 		return (phase=="day")==(h>=6 and h<18)
 	return true
 
+## All editions use one set of stage marks. A sticker, book or shopkeeper
+## stays in place when a neighbouring quest finishes or the hour changes.
+static func stage_mark(map: Dictionary,row: Dictionary)->Array:
+	var slot:=int(row.get("slot",1))
+	if slot<=12:return map.get("alola_anchors",{}).get("side%d"%slot,[])
+	var more:=extra_tiles(map)
+	return more[slot-13] if slot-13<more.size() else []
+
 static func roster(map: Dictionary,flags: Dictionary,npcs: Array=[]) -> Array:
 	if map.get("region","")!="alola":return npcs
 	rows()
 	var result:=npcs.duplicate()
-	var occupied: Array=[map.get("spawn",[])]
-	for edge in map.get("warps",[]):occupied.append(edge.at)
-	for object in map.get("objects",[]):occupied.append(object.at)
-	for n in result:occupied.append(n.at)
-	var anchors: Dictionary=map.get("alola_anchors",{})
+	var occupied: Dictionary={}
+	for spot in [map.get("spawn",[])]+map.get("warps",[]).map(func(w):return w.at):
+		if spot.size()==2:occupied[Vector2i(spot[0],spot[1])]=true
+	for r in map.get("objects",[])+npcs:
+		occupied[Vector2i(r.at[0],r.at[1])]=true
 	for row in by_map.get(str(map.id),[]):
 		if not eligible(row,flags):continue
-		var at: Array=[]
-		for i in range(12):
-			var key: String="side%d"%(1+(int(row.get("slot",1))-1+i)%12)
-			var candidate: Array=anchors.get(key,[])
-			if candidate.size()==2 and not occupied.has(candidate):
-				at=candidate
-				break
-		if at.is_empty():
-			for candidate in extra_tiles(map):
-				if not occupied.has(candidate):
-					at=candidate
-					break
-		if at.is_empty():continue
-		occupied.append(at)
+		var at:=stage_mark(map,row)
+		if at.size()!=2:
+			push_error("Missing event position %s/%s"%[map.id,row.id])
+			continue
+		var cell:=Vector2i(at[0],at[1])
+		if occupied.has(cell):
+			push_error("Occupied event position %s/%s at %s"%[map.id,row.id,cell])
+			continue
+		occupied[cell]=true
 		var actor:={"at":at,"name":row.name,"alola_actor":row.name,"role":"alola_side_"+str(row.id),"alola_side":row.id,"gfx":row.get("gfx","expert_m"),"facing":"down"}
-		if row.action=="collect":actor.unova_prop="alola_"+str(row.kind)
+		if row.id=="photo_book":actor.display_lift=13
+		if FIELD_OBJECT.has(row.id):actor.field_prop=FIELD_OBJECT[row.id]
+		elif row.action=="collect":actor.unova_prop="alola_"+str(row.kind)
 		elif row.has("field_species"):actor.unova_prop="alola_mon_"+str(int(row.field_species))
 		elif row.id=="mimikyu":actor.unova_prop="alola_mon_778"
-		elif row.action in ["wild","cosmog"]:actor.unova_prop="alola_mon_"+str(int(row.species))
 		elif row.name=="Ｚ纯晶台":actor.unova_prop="alola_crystal"
+		elif row.action in ["wild","cosmog"]:actor.unova_prop="alola_mon_"+str(int(row.species))
+		preload("res://core/alola_residents.gd").dress(actor,row,flags)
 		result.append(actor)
 	return result
 
 ## Crowded city blocks keep extra residents on connected open pavement.
 static func extra_tiles(map: Dictionary) -> Array:
+	if map.has("street_overflow"):return map.street_overflow
 	if spare_tiles.has(map.id):return spare_tiles[map.id]
 	var grid: Array=map.physics.collision
 	var water: Array=map.physics.get("water",[])

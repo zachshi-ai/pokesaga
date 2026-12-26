@@ -78,9 +78,15 @@ static func egg(g,a: Dictionary,b: Dictionary) -> Dictionary:
 	for n in a.moves+b.moves:
 		if inherited.has(int(n)) or (int(n) in level_moves and a.moves.any(func(k):return int(n)==int(k)) and b.moves.any(func(k):return int(n)==int(k))):Care.add_move(mon.moves,int(n))
 	if id==172 and "LIGHT_BALL" in holds:Care.add_move(mon.moves,344)
+	inherit_stats(g,mon,a,b)
+	mon.kalos_egg_memory=mon.moves.duplicate()
+	return {"mon":mon,"steps":maxi(1,int(info[2]))*257}
+
+static func inherit_stats(g,mon:Dictionary,a:Dictionary,b:Dictionary)->void:
 	var parents:=[a,b]
+	var holds:=[a.get("held",""),b.get("held","")]
 	var stones:=parents.filter(func(m):return m.get("held","")=="EVERSTONE")
-	if not stones.is_empty():mon.nature=stones[g.rng.randi_range(0,stones.size()-1)].nature
+	if not stones.is_empty():mon.nature=stones[g.rng.randi_range(0,stones.size()-1)].get("nature","坦率")
 	var stats:=["hp","atk","def","spa","spd","spe"]
 	var nstats:=5 if "DESTINY_KNOT" in holds else 3
 	mon.ivs={}
@@ -100,8 +106,6 @@ static func egg(g,a: Dictionary,b: Dictionary) -> Dictionary:
 		Party.set_shiny_kind(mon,kind)
 		if kind!="none":break
 	Party.recalc(mon);mon.hp=mon.max_hp
-	mon.kalos_egg_memory=mon.moves.duplicate()
-	return {"mon":mon,"steps":maxi(1,int(info[2]))*257}
 
 static func step(g) -> bool:
 	var s: Dictionary=g.save_data.get("kalos_nursery",{})

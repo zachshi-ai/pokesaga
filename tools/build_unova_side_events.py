@@ -31,33 +31,33 @@ def build(bw,b2):
     for era,begin in [('bw','u1_badge_1'),('b2','u2_badge_1')]:
         pre='u1_' if era=='bw' else 'u2_'
         ending='u1_ghetsis' if era=='bw' else 'u2_champion'
-        actor(era,'daycare','route_3_2','daycare','培育屋婆婆',begin if era=='bw' else ending)
+        actor(era,'daycare','route_3_3','daycare','培育屋婆婆',begin if era=='bw' else ending,pos=[6,6])
         actor(era,'subway','gear_station','facility','对战地铁站务员',pre+'badge_3',facility='subway')
         actor(era,'fossil','nacrene_city_2','fossil','化石研究员',begin,script=2)
         actor(era,'museum_fossil','relic_castle' if era=='bw' else 'nacrene_city_2','choice_gift','背包客' if era=='bw' else '芦荟',pre+'badge_3' if era=='bw' else ending,'side2',script=3,options=['COVER_FOSSIL','PLUME_FOSSIL'],line='这是两块古代宝可梦的化石，你愿意研究哪一块？',after='把化石带到七宝博物馆的柜台，就能见到当年的宝可梦。')
         if era=='b2':actor(era,'rod','nuvema_town_lab','rod','帅哥' if era=='bw' else '红豆杉博士的爸爸',ending)
         actor(era,'musical','musical_theater','musical','音乐剧团长',pre+'badge_3')
         actor(era,'drive','p2_laboratory_2','drive','研究员',ending)
-        actor(era,'meloetta','castelia_city_18','song','吉他手',begin)
-        actor(era,'appraise','undella_town_2','appraise','古董收藏家',ending)
+        actor(era,'meloetta','castelia_city_24' if era=='bw' else 'castelia_city_22','song','吉他手',begin,pos=[5,4],unova_gfx=55)
+        actor(era,'appraise','undella_town_3' if era=='bw' else 'undella_town_2','appraise','古董收藏家',ending,pos=[6,5] if era=='bw' else [2,5],unova_gfx=46)
         actor(era,'magikarp','marvelous_bridge','fish','卖鲤鱼王的男人',ending)
-        actor(era,'cynthia','undella_town_3','duel','竹兰',ending,trainer='cynthia')
+        actor(era,'cynthia','undella_town_6' if era=='bw' else 'undella_town_3','duel','竹兰',ending,trainer='cynthia',pos=[6,5])
         actor(era,'lostlorn','lostlorn_forest','zoroark','背包客',pre+'badge_3',line='树影里传来一声低鸣。')
         actor(era,'old_fossils','twist_mountain','daily_fossil','工人',ending)
         actor(era,'keldeo','moor_of_icirrus' if era=='bw' else 'pledge_grove','sword','刻痕岩壁',pre+'badge_3')
     actor('bw','magmaegg','route_18_2','egg','宝可梦巡护员','u1_badge_6')
     # The original distribution is offline; its ticket still opens the actual island encounter.
-    add('bw','liberty_pass','castelia_city_14','gift','神秘礼物配送员','u1_badge_2',line='这张自由船票可以搭上飞云港开往自由庭园岛的船。')['key']='LIBERTY_PASS'
-    actor('bw','liberty_boat','castelia_city','boat','自由庭园号水手','u1_badge_2','side2')
-    actor('bw','liberty_return','liberty_garden','boat','自由庭园号水手','u1_badge_2')
+    add('bw','liberty_pass','castelia_city_14','gift','神秘礼物配送员','u1_badge_2',line='拿上自由船票，去飞云港西边的自由码头。把票给船边的白帽水手，就能上岛。')['key']='LIBERTY_PASS'
+    actor('bw','liberty_boat','castelia_city_9','boat','自由庭园号水手','u1_badge_2','side2',pos=[21,11],unova_gfx=107)
+    actor('bw','liberty_return','liberty_garden','boat','自由庭园号水手',pos=[294,748],unova_gfx=107)
     actor('bw','victini','liberty_garden_3','encounter','比克提尼','u1_badge_2',species=494,level=15,item='LIBERTY_PASS',line='灯塔地下室里，小小的宝可梦抬起耳朵看向你。')
     actor('bw','tornadus','route_7','storm','老婆婆','u1_badge_8')
     actor('bw','look','nuvema_town_2','look','帅哥','u1_ghetsis','side2')
     for name,zh,zone,tm in [('gorm','斯姆拉','dreamyard_2',75),('rood','罗德','route_18',32),('zinzolin','维奥','pwt_3',1),('giallo','约格斯','route_14',8),('ryoku','龙穆','relic_castle_24',4),('bronius','阿苏拉','chargestone_cave_3',69)]:
         actor('bw','sage_'+name,zone,'sage',zh,'us_bw_look',tm=tm,until=['us_bw_sage_'+name])
     actor('bw','musharna','dreamyard_2','weekday','梦梦蚀','u1_ghetsis','side2',species=518,level=50,weekday=5)
-    actor('bw','ragebar','desert_resort','gift','红豆杉博士','u1_ghetsis',line='这些达摩狒狒靠冥想保存力量。给它们尝一口愤怒馒头试试。')['key']='RAGE_CANDY_BAR'
-    actor('bw','statue','desert_resort','statues','达摩狒狒石像','u1_ghetsis','side2')
+    actor('bw','ragebar','desert_resort_2','gift','红豆杉博士','u1_ghetsis',pos=[60,33],until=['us_bw_ragebar'],line='这些达摩狒狒靠冥想保存力量。给它们尝一口愤怒馒头试试。')['key']='RAGE_CANDY_BAR'
+    actor('bw','statue','desert_resort_2','statues','达摩狒狒石像','u1_ghetsis','side2')
     # Black's field archive identifies these actors by the start-static-battle command (0x178).
     sources=UnovaSource(bw,b2,'bw')
     # Route 13 scripts 5–9 in Black's local script bank 740 control the three lost Grams.
@@ -86,7 +86,7 @@ def build(bw,b2):
             if start<0:continue
             obj=next((n for n in z['npcs'] if n['script']==ptrs.index(start)+1),None)
             if not obj:continue
-            add('bw','enc_'+str(species),z['key'],'encounter',dex[species],prereq[species],species=species,level=level,pos=[obj['grid'][a] for a in ('x','z')],line=dex[species]+'就站在你的面前。')
+            add('bw','enc_'+str(species),z['key'],'encounter',dex[species],prereq[species],species=species,level=level,pos=[22,13] if species==645 else [obj['grid'][a] for a in ('x','z')],line=dex[species]+'就站在你的面前。')
     # Original room scripts bind each sequel encounter to its object, trigger or background tile.
     gates={638:'u2_badge_6',639:'u2_badge_8',640:'u2_badge_6',637:'u2_badge_5',381:'u2_champion',488:'us_b2_lunar',646:'us_b2_enc_644',485:'us_b2_magma',644:'us_b2_dragonstone',377:'us_b2_ruin_switch',379:'us_b2_enc_377',486:'u2_champion',480:'us_b2_lakes',481:'us_b2_lakes',482:'us_b2_lakes'}
     for zone in ['celestial_tower','dragonspiral_tower_9','dreamyard','giant_chasm_6','iron_chamber','marvelous_bridge','nacrene_city','relic_castle_23','reversal_mountain_5','rock_peak_chamber','route_11','route_13','route_22','route_23','twist_mountain_8']:
@@ -102,7 +102,7 @@ def build(bw,b2):
                 if 'pos' not in row:
                     raw=next((x for x in obj['bg_events']+obj['triggers'] if x['script']==int(block[1]) and 'grid' in x),None)
                     if raw: row['pos']=[raw['grid']['x'],raw['grid'].get('z',raw['grid'].get('y',0)) if raw in obj['triggers'] else raw['grid']['y']]
-    add('b2','lunar','strange_house_5','gift','透明的女孩','u2_badge_6',line='地上的羽毛泛着月光。请替我把它带到陌生人之桥。')['key']='LUNAR_WING'
+    add('b2','lunar','strange_house_5','gift','透明的女孩','u2_badge_6',until=['us_b2_lunar'],line='你看，羽毛在发光……请把它带去奇幻桥，东边观景台的栏杆旁。')['key']='LUNAR_WING'
     add('b2','magma','route_18','gift','火山镇石','u2_champion',line='深红的石头里凝着火山的热气。')['key']='MAGMA_STONE'
     add('b2','dragonstone','ns_castle_5','dragonstone','N','u2_champion')
     add('b2','splicers','giant_chasm_6','gift','基因之楔','us_b2_enc_646','side2',line='酋雷姆脚下留下了两半相扣的器具。')['key']='DNA_SPLICERS_FUSE'
@@ -114,18 +114,19 @@ def build(bw,b2):
     add('b2','mirror','abundant_shrine','mirror','老人','u2_champion')
     add('b2','rood','driftveil_city_6','zoruagift','罗德','u2_rood')
     add('b2','tower','black_tower','facility','黑色摩天楼管理员','us_b2_alder',facility='tower')
+    add('b2','hollow','white_treehollow','facility','白色树洞管理员','us_b2_alder',facility='tower')
     add('b2','pwt','pwt_2','facility','世界锦标赛接待员','u2_pwt',facility='pwt')
     add('b2','studios','pokestar_studios_2','cinema','制片人','u2_studio')
     add('b2','avenue','join_avenue','avenue','大道经理','u2_badge_3')
-    add('b2','dropphone','nimbasa_city','phone','遗忘物','u2_badge_3','side2')
-    add('b2','meet_yancy','nimbasa_city','yancy','琉璃','us_b2_has_number','side3')
+    add('b2','dropphone','nimbasa_city_2','phone','遗忘物','u2_badge_3','side2',pos=[38,18],until=['us_b2_phone'])
+    add('b2','meet_yancy','nimbasa_city_2','yancy','琉璃','us_b2_has_number','side3',pos=[54,16],unova_gfx=51)
     add('b2','medals','aspertia_city_pokemon_center','medals','奖章大叔','u2_badge_1')
     for zone,i,gate in [('route_4_5',24,'u2_badge_3'),('route_7_2',26,'u2_badge_5'),('humilau_city_3',27,'u2_badge_7'),('route_15_2',28,'u2_champion'),('accumula_town_2',29,'u2_champion'),('accumula_town_2',30,'us_b2_trade_29')]:
         s=(b2/f'res/field/scripts/{zone}.s').read_text()
         at=s.index('FieldTradeStart '+str(i)+',')
         script=int(re.findall(r'^Script_(\d+):',s[:at],re.M)[-1])
         actor('b2','trade_'+str(i),zone,'trade','交换训练家',gate,script=script,trade=i)
-    for key,zone,req,want,offer,level in [('petilil','nacrene_city_5','u1_badge_1',546,548,15),('basculin','driftveil_city_3','u1_badge_4',572,550,25),('emolga','route_7_2','u1_badge_5',525,587,30),('rotom','route_15_2','u1_ghetsis',132,479,60),('munchlax','undella_town_2','u1_ghetsis',573,446,60)]:
+    for key,zone,req,want,offer,level in [('petilil','nacrene_city_5','u1_badge_1',546,548,15),('basculin','driftveil_city_3','u1_badge_4',572,550,25),('emolga','route_7_2','u1_badge_5',525,587,30),('rotom','route_15_2','u1_ghetsis',132,479,60),('munchlax','undella_town_4','u1_ghetsis',573,446,60)]:
         actor('bw','trade_'+key,zone,'trade','交换训练家',req,trade={'petilil':0,'basculin':3,'emolga':4,'munchlax':5,'rotom':6}[key])
     actor('b2','hanky','nacrene_city_10','hanky','咖啡馆店员','u2_champion',script=3)
     add('b2','hanky_guest','nacrene_city_10','hanky_guest','带着探探鼠的客人','us_b2_hanky','side2',until=['us_b2_hanky_guest'])
@@ -143,12 +144,18 @@ def build(bw,b2):
     add('b2','tower_gift','floccesy_town_2','tower_gift','蕃石郎','us_tower_complete','side2')
     for chamber in ['rock_peak_chamber','iron_chamber','iceberg_chamber']:
         add('b2','leave_'+chamber,chamber,'ruin_exit','通往地下遗迹的门','u2_champion','side2')
+    # Local teachers use each era's own machine flag, even with a shared bag.
+    actor("bw","strength","nimbasa_city_14","gift","搬运工","u1_badge_3",
+          pos=[4,3],line="力气大也得找对方向。让伙伴学会怪力，站到石头背后再推。",after="想好石头要落在哪个坑里，再从反方向推。")["key"]="HM04"
+    for era,gate,x in [("bw","u1_ghetsis",744),("b2","u2_champion",749)]:
+        actor(era,"dive","undella_town","gift","潜水教练",gate,pos=[x,308],unova_gfx=20,
+              line="涟漪湾有四圈深蓝的水眼。把潜水教给伙伴，冲浪到水眼正中，就能潜进海底遗迹。",after="海底的石阶通往遗迹，冒泡的光圈能带你浮回原来的水眼。")["key"]="HM06"
     for era,source in [('bw',sources),('b2',UnovaSource(bw,b2,'b2'))]:
         assign(source)
         ids={z['key']:z['mid'] for z in source.zones}
         for row in [r for r in entries if r['era']==era]:
             if row['type']=='trade':row['until']=['us_'+row['id']]
-            dest={'bw_liberty_boat':'liberty_garden','bw_liberty_return':'castelia_city','b2_flight':'nature_preserve','b2_return_flight':'mistralton_city'}.get(row['id'])
+            dest={'bw_liberty_boat':'liberty_garden','bw_liberty_return':'castelia_city_9','b2_flight':'nature_preserve','b2_return_flight':'mistralton_city'}.get(row['id'])
             if dest:row['destination']=ids[dest]
             if row['zone'] not in ids:raise ValueError(row)
             row['map']=ids[row['zone']]
@@ -176,6 +183,15 @@ def build(bw,b2):
             breeding[str(i)]={'baby':keys.index(source['baby_species'][8:]),'groups':list(dict.fromkeys(s[10:] for s in source['egg_groups'])),'cycles':source['hatch_cycles'],
                 'moves':[moves.index(k[5:]) for k in source.get('learnset',{}).get('egg_moves',[])]}
     write(ROOT/'content/unova_side_special.json',{'regional':regional,'teams':source_teams,'shards':rates,'tutor':tutor,'breeding':breeding})
+    # House visits use their own conversation tiles, away from the doormat.
+    from fieldcraft.habitation import visiting_positions
+    visiting_positions(entries)
+    # Preserve human positions across the championship. Juniper offers
+    # both checks from her own table at the back of the laboratory.
+    for row in entries:
+        positions={'b2_rod':[12,7],'b2_permit':[4,5],'b2_charms':[4,5],'b2_flight':[95,302]}
+        if row['id'] in positions:row['pos']=positions[row['id']]
+        if row['id']=='b2_charms':row['join']='b2_permit'
     write(ROOT/'content/unova_side_events.json',entries)
     print(len(entries),'optional event actors')
 

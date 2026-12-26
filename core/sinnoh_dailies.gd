@@ -82,6 +82,20 @@ static func backlot(g,side) -> void:
 				g.world.refresh_story_actors(g._flags())
 				g._dialog(["早上我去散步，一只%s跑过来亲了亲我的脸。"%Data.species_of(int(visit.current)).name,"管家小声说，园里原本没有这种宝可梦。他赶紧离开了办公室。"],"豪宅主人")))
 
+# The two observations remain in the encounter table until another
+# confirmed visit. Reading the stands never rolls the day's encounter.
+static func garden_page(save: Dictionary, obj: Dictionary) -> String:
+	var page := str(obj.get("estate_record",""))
+	var blank := str(obj.get("text",""))
+	if page not in ["current","previous"] or not save.get("flags",{}).get("s_national_dex",false):return blank
+	var book: Dictionary=save.get("s_trophy_garden",{})
+	var species := int(book.get(page,0))
+	if species<=0 or int(book.get("current",0))<=0:return blank
+	var name := str(Data.species_of(species).name)
+	if page=="previous":return "上次的记录　%s\n今天修剪花木时，草叶间又传来了熟悉的声音。"%name
+	var stamp := "今日" if str(book.get("date",""))==Time.get_date_string_from_system() else "最近一次"
+	return "%s的记录　%s\n主人画下了它在草丛里探头的样子。"%[stamp,name]
+
 static func garden_pool(save: Dictionary,slots: Array) -> Array:
 	if slots.size()<8 or not save.get("flags",{}).get("s_national_dex",false):return slots
 	var state: Dictionary=save.get("s_trophy_garden",{})

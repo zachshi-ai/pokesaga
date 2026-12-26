@@ -13,6 +13,7 @@ func run():
 	game.rng.seed=45801
 	arcade()
 	prize_effects()
+	snowball()
 	await park()
 	villa_stats()
 	Save.clear_test_slot()
@@ -75,6 +76,24 @@ func check_machine(ui) -> bool:
 	check(ok,"touching original slot BG opens real three-reel screen")
 	return ok
 
+func snowball() -> void:
+	switch("SNOWPOINT_CITY_GYM")
+	var ball:=Vector2i(12,21)
+	check(world._npc_at(ball).get("field_prop","")=="field_snowball","ice lane has an intact snowball")
+	world.warp_to(Vector2i(12,25))
+	world.finish_walk()
+	world.last_dir=Vector2i.ZERO
+	var direction:=Vector2i.UP
+	for move in 4:
+		if move>0:direction=world.auto_step_dir()
+		if direction!=Vector2i.UP or not world.step(direction):
+			check(false,"run-up to snowball stops at "+str(world.player_pos))
+			return
+		world.tick_walk(1.0)
+	check(world.player_pos==ball and world._npc_at(ball).is_empty(),"sliding momentum breaks the ball, clearing its collision")
+	world.refresh_story_actors(game._flags())
+	check(world._npc_at(ball).is_empty() and not world._npc_at(Vector2i(10,21)).is_empty(),"redrawing preserves the other snowballs")
+
 func park() -> void:
 	var ids:=[1,4,7,25,54,129]
 	var names: Array=[]
@@ -86,8 +105,22 @@ func park() -> void:
 		names.append(mon.name)
 		mons.append(mon)
 	game.save_data.boxes=[{"name":"旅行","mons":mons}]
+	switch("ROUTE_221")
+	check(interact("Route221_WorkerWest"),"western worker is present before the park opens")
+	game._close_all_dialogs()
+	check(interact("Route221_WorkerEast"),"eastern worker explains how to enter")
+	game._close_all_dialogs()
+	world.warp_to(Vector2i(83,17))
+	world.finish_walk()
+	check(not world.can_step(Vector2i.UP),"worker occupies the approach")
 	game._flags().s_national_dex=true
-	switch("PAL_PARK_LOBBY")
+	world.refresh_story_actors(game._flags())
+	for step in 5:
+		check(world.step(Vector2i.UP),"walk through Pal Park gate from Route 221, step %d"%step)
+		world.tick_walk(1.0)
+	check(Side.source(game)=="PAL_PARK_LOBBY" and world.player_pos==Vector2i(7,19),"enter the lobby on foot after the workers leave")
+	if Side.source(game)!="PAL_PARK_LOBBY":return
+	game._close_all_dialogs()
 	interact("PalParkLobby_Worker")
 	click("从电脑选择")
 	for m in names:click(str(m)+"　")
@@ -148,14 +181,25 @@ func villa_stats() -> void:
 	check(not soil.is_empty(),"source berry plot for villa record")
 	if not soil.is_empty():
 		var before:=int(game.save_data.get("s_berries_planted",0))
+		var key:=str(soil.orchard)
+		var plant: Sprite2D=world._orchards[key]
+		check(plant.texture.resource_path.ends_with("field_berry_ripe.png"),"untouched orchard has fruit")
 		Side.berry_plot(game,soil,false)
 		click("采摘")
 		game._close_all_dialogs()
+		check(plant.texture.resource_path.ends_with("field_berry_soil.png"),"harvest exposes soil")
 		Side.berry_plot(game,soil,false)
 		var planted: String=Side.item_name(Side.data().plots["ETERNA_FOREST_OUTSIDE/"+str(soil.local_id)][0])
 		click(planted)
 		game._close_all_dialogs()
 		check(int(game.save_data.get("s_berries_planted",0))==before+1,"planting one berry advances villa threshold once")
+		check(plant.texture.resource_path.ends_with("field_berry_seed.png"),"planting shows a new seedling")
+		switch("ETERNA_FOREST_OUTSIDE")
+		plant=world._orchards[key]
+		check(plant.texture.resource_path.ends_with("field_berry_seed.png"),"the plot survives reload")
+		var art=load("res://core/sinnoh_field.gd")
+		var beds:Dictionary=game.save_data.sinnoh_berries
+		check(art.orchard_art(beds,key,int(beds[key].ready))=="field_berry_ripe","harvest art at the exact ripening time")
 
 func prize_effects() -> void:
 	var battle=load("res://core/battle.gd").new()

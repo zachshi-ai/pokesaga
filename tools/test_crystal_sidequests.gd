@@ -202,10 +202,18 @@ func run():
 	Phone.state(g).swarm.arnie=stamp
 	travel("route_35")
 	check(Phone.swarm_pool(g,[],"nite").any(func(r):return r.species==193),"active swarm changes real map encounter pool")
-	travel("radio_tower_1f");act("lottery");clear()
-	g.save_data.js_trainer_id=12345;g._flags().js_lottery_number=12345
-	var balls:int=g._bag_count("大师球");act("lottery");clear();act("lottery");clear()
-	check(g._bag_count("大师球")==balls+1,"matching OT id draws a Master Ball once per week")
+	travel("radio_tower_1f")
+	# Read this week's number without claiming a random two-digit match first.
+	var number:=Phone.lottery_number(g,Side.today())
+	g.save_data.party[0].ot_id=number
+	var balls:int=g._bag_count("大师球")
+	act("lottery");clear()
+	check(g._bag_count("大师球")==balls+1 and g._flags().js_lottery_paid,"matching OT id draws a Master Ball")
+	act("lottery");clear()
+	check(g._bag_count("大师球")==balls+1,"a second visit cannot collect a second prize")
+	var next_week:=Time.get_datetime_dict_from_unix_time(Time.get_unix_time_from_datetime_dict(Side.today())+7*86400)
+	Phone.lottery_number(g,next_week)
+	check(not g._flags().js_lottery_paid,"a new weekly drawing reopens the counter")
 	travel("battle_tower_1f")
 	g.save_data.party=[fresh_mon(25,10),fresh_mon(39,10),fresh_mon(52,10)]
 	var before_team:Array=g.save_data.party.duplicate(true)

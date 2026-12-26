@@ -99,6 +99,8 @@ def initialize(src,z):
     if 245 <= z["i"] <= 248:
         water[:]=False
     grass=((env&0x40000)!=0)|((env&0x200000)!=0)
+    from fieldcraft.matrix import seal
+    seal(src.era,z["i"],collision,water,grass)
     clear=~(collision|water)
     coords=np.argwhere(clear)[:,::-1]
     if not len(coords):
@@ -341,6 +343,8 @@ def build(era,src,args):
         light_floor(doc)
         from unova_services import decorate, add_phenomena
         decorate(doc)
+        from fieldcraft.strength import normalize
+        normalize(doc)
         add_phenomena(doc,a['env'])
         from ds_room_envelope import fit_room
         fit_room(doc)

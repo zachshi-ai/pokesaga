@@ -145,6 +145,13 @@ func run() -> void:
 		var stored := Save.existing()
 		expect(world.map_data.region==here.region and world.map_data.id==here.map and world.player_pos==tile(here.at),"arrival "+id)
 		expect(tile(stored.pos)==world.player_pos and stored.region==here.region and stored.map==here.map,"save "+id)
+		if id in ["sinnoh","kalos"]:
+			var point: Dictionary={}
+			for place in catalog[id].locations:
+				if place.map==here.map: point=place
+			expect(not point.is_empty() and tile(point.at)==world.player_pos,"regional marker "+id)
+			expect(world.facing==DIRS.get(tile(here.npc_at)-world.player_pos,""),"face guide on arrival "+id)
+			expect(world.player_pos!=tile(world.map_data.spawn),"guide differs from ordinary spawn "+id)
 		hubs += 1
 	expect(hubs==catalog.size(),"all hubs visited")
 	print("ATLAS regional charts=",catalog.size()," navigator destinations=",hubs)

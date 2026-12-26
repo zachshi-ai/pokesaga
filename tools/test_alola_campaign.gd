@@ -25,6 +25,34 @@ func run() -> void:
 		count+=book.events.size()
 		var veteran: Dictionary={"a_started":true,"a_version":v,"k_champion":true,"s_champion":true,"h_champion":true,"u2_champion":true}
 		for mid in book.gates:check(not c.gate({"map":mid},veteran).is_empty(),v+" foreign save access "+mid)
+		var bridge:Dictionary=db.load_map("alola","alola_pass_ultra_megalopolis")
+		var returning:=veteran.merged({"a_altar":true,"a_dragon":true,"a_wormhole":true})
+		var lanes:=0
+		for crossing in bridge.warps:
+			if crossing.to.region!="alola":continue
+			var home:Dictionary=c.light_bridge(bridge,crossing.to,returning)
+			check(home.map==("alola_altar" if sun else "alola_moone"),v+" bridge destination")
+			check(c.gate(home,returning).is_empty(),v+" bridge return")
+			var place:Dictionary=db.load_map("alola",home.map)
+			check(place.warps.any(func(w):return w.to.map==bridge.id and abs(w.at[0]-home.at[0])+abs(w.at[1]-home.at[1])==1),v+" bridge approach")
+			lanes+=1
+		check(lanes==2,v+" two western steps")
+		var walker := veteran.duplicate()
+		walker.merge({"a_electric":true,"a_nihilego":true})
+		check(c.old_road_landing("alola_12",walker)=="alola_11",v+" old approach before garden")
+		check(not c.gate({"map":"alola_12"},walker).is_empty(),v+" blocked after electric")
+		walker.a_guzma_garden=true
+		for mid in ["alola_13","alola_tapu","alola_secluded_shore","alola_haina_100","alola_15"]:
+			check(c.old_road_landing(mid,walker)=="alola_12",v+" old rocky path retreat "+mid)
+			check(not c.gate({"map":mid},walker).is_empty(),v+" rocky slope without ride "+mid)
+		walker.a_mudsdale=true
+		walker.a_ghost=true
+		for mid in ["alola_16","alola_17","alola_po","alola_shady_house_127","alola_ulaula_meadow"]:
+			check(c.old_road_landing(mid,walker)=="alola_15",v+" old reef retreat "+mid)
+			check(not c.gate({"map":mid},walker).is_empty(),v+" early reef bypass "+mid)
+			var released := walker.merged({"a_sharpedo":true})
+			check(c.gate({"map":mid},released).is_empty(),v+" reef remains blocked "+mid)
+			check(c.old_road_landing(mid,released)==mid,v+" old visitor should stay "+mid)
 		for s in [722,725,728]:
 			var f:=veteran.duplicate()
 			var g:=Game.new()

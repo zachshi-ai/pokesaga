@@ -4,6 +4,7 @@
    "id": "k_dressed",
    "map": "kalos_home_2f",
    "who": "镜子",
+   "resident": "帽子戴正了，鞋带也系好了。",
    "require": [
     "k_started"
    ],
@@ -166,6 +167,7 @@
    "id": "k_moms_map",
    "map": "kalos_home_1f",
    "who": "妈妈",
+   "resident": "欢迎回来，小悠。休息一下再出发吧。",
    "require": [
     "k_first_battle"
    ],
@@ -1956,7 +1958,7 @@
   },
   {
    "id": "k_prism",
-   "map": "kalos_lumiose_north",
+   "map": "kalos_lumiose_central",
    "who": "莎娜",
    "require": [
     "k_giant"
@@ -1973,6 +1975,9 @@
      "say": [
       "供电稳定。准备好了，棱镜塔，亮起来吧！"
      ]
+    },
+    {
+     "kalos_scene": "prism"
     },
     {
      "flag": "k_prism"
@@ -3587,7 +3592,7 @@
      "flag": "k_champion"
     },
     {
-     "kalos_warp": "kalos_lumiose_north"
+     "kalos_warp": "kalos_lumiose_central"
     }
    ],
    "anchor": "story",
@@ -3599,7 +3604,7 @@
   },
   {
    "id": "k_parade",
-   "map": "kalos_lumiose_north",
+   "map": "kalos_lumiose_central",
    "who": "布拉塔诺",
    "require": [
     "k_champion"
@@ -4083,13 +4088,13 @@
    "require": [
     "k_plant"
    ],
-   "message": "密阿雷北部还在停电。要从十三号道路去发电厂恢复供电。"
+   "message": "前方街区还在停电。先从１３号道路去发电厂恢复供电。"
   },
   "kalos_gym_lumiose": {
    "require": [
     "k_prism"
    ],
-   "message": "去北部棱镜塔下寻找莎娜和希特隆。"
+   "message": "去中央广场的棱镜塔下寻找莎娜和希特隆。"
   },
   "kalos_lysandre_cafe": {
    "require": [
@@ -4315,6 +4320,24 @@
     "k_parade"
    ],
    "message": "先完成卡洛斯联盟及密阿雷的庆典。"
+  },
+  "kalos_lumiose_north_east": {
+   "require": [
+    "k_plant"
+   ],
+   "message": "前方街区还在停电。先从１３号道路去发电厂恢复供电。"
+  },
+  "kalos_lumiose_plazas_north": {
+   "require": [
+    "k_plant"
+   ],
+   "message": "前方街区还在停电。先从１３号道路去发电厂恢复供电。"
+  },
+  "kalos_lumiose_central": {
+   "require": [
+    "k_plant"
+   ],
+   "message": "前方街区还在停电。先从１３号道路去发电厂恢复供电。"
   }
  }
 }

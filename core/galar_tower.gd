@@ -22,7 +22,8 @@ static func build_member(row:Array)->Dictionary:
 
 static func switch_map(source:String,target:Dictionary,f:Dictionary)->Dictionary:
 	if f.get("g_champion",false) and source=="galar_wyndon" and target.get("map","")=="galar_rose":
-		return {"region":"galar","map":LOBBY,"at":[14,16]}
+		# The street opens into the same footprint throughout the story.
+		return target.merged({"map":LOBBY},true)
 	return target
 
 static func walk_gate(mid:String,f:Dictionary)->String:
@@ -68,7 +69,8 @@ static func select_members(g,candidates:Array,selected:Array,mode:int)->void:
 		var team:=selected.duplicate();team.append(m)
 		if team.size()<3+mode:select_members(g,rest,team,mode);return
 		g._flags().g_tower_run={"mode":mode,"team":team}
-		g._do_warp({"region":"galar","map":ROOM,"at":[12,16]}))
+		var field:Dictionary=g.get_node("/root/Data").load_map("galar",ROOM)
+		g._do_warp({"region":"galar","map":ROOM,"at":field.spawn,"facing":"up"}))
 
 static func lineup(g,count:int,wins:int)->Dictionary:
 	var leader:=PROMOTIONS.find(wins+1)
@@ -99,7 +101,8 @@ static func fight(g)->void:
 		if result=="a":
 			f[key]=wins+1
 			g.save_data.battle_points=int(g.save_data.get("battle_points",0))+2
-		g._do_warp({"region":"galar","map":LOBBY,"at":[14,4]})
+		var field:Dictionary=g.get_node("/root/Data").load_map("galar",ROOM)
+		g._do_warp(field.warps[0].to)
 		g._dialog(["获胜！本组累计 %d 胜，获得 2 BP。"%[wins+1] if result=="a" else "本次挑战结束。随时可以重新报名。"]))
 
 static func talk(g,role:String)->void:
@@ -108,7 +111,7 @@ static func talk(g,role:String)->void:
 		"venue_tower_sign":enter(g)
 		"venue_tower_fight":fight(g)
 		"venue_tower_bp":
-			g._pick("现有 %d BP"%int(g.save_data.get("battle_points",0)),["神奇糖果　20 BP","能力增强剂　2 BP"],func(i):
+			g._pick("现有 %d BP"%int(g.save_data.get("battle_points",0)),["神奇糖果　20 BP","攻击增强剂　2 BP"],func(i):
 				var price: int=[20,2][i]
 				if int(g.save_data.get("battle_points",0))<price:g._dialog(["BP 不足。"]);return
 				g.save_data.battle_points-=price;g._give_item(["神奇糖果","攻击增强剂"][i],1,"medicine");g._persist())

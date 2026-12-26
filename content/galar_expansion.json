@@ -591,8 +591,9 @@
     "floor": 5
    },
    {
-    "exp_action": "scroll",
-    "style": "dark"
+    "say": [
+     "做得好。把熊徒弟带到我身后的一击之卷前，等你们都准备好了，再一起读它吧。"
+    ]
    }
   ],
   "branch": [
@@ -602,6 +603,35 @@
   "at": [
    8,
    5
+  ]
+ },
+ {
+  "id": "dlc_dark_scroll",
+  "map": "armor_dark_floor_5",
+  "who": "一击之卷",
+  "at": [
+   8,
+   3
+  ],
+  "require": [
+   "dlc_dark5"
+  ],
+  "unless": "dlc_urshifu",
+  "branch": [
+   "dlc_tower",
+   "dark"
+  ],
+  "field_prop": "armor_dark_book",
+  "steps": [
+   {
+    "say": [
+     "竹帘下摊着一幅卷轴。熊徒弟仰起头，等着你。"
+    ]
+   },
+   {
+    "exp_action": "scroll",
+    "style": "dark"
+   }
   ]
  },
  {
@@ -735,8 +765,9 @@
     "floor": 5
    },
    {
-    "exp_action": "scroll",
-    "style": "water"
+    "say": [
+     "做得好。把熊徒弟带到我身后的连击之卷前，等你们都准备好了，再一起读它吧。"
+    ]
    }
   ],
   "branch": [
@@ -746,6 +777,35 @@
   "at": [
    8,
    5
+  ]
+ },
+ {
+  "id": "dlc_water_scroll",
+  "map": "armor_water_floor_5",
+  "who": "连击之卷",
+  "at": [
+   8,
+   3
+  ],
+  "require": [
+   "dlc_water5"
+  ],
+  "unless": "dlc_urshifu",
+  "branch": [
+   "dlc_tower",
+   "water"
+  ],
+  "field_prop": "armor_water_book",
+  "steps": [
+   {
+    "say": [
+     "竹帘下摊着一幅卷轴。熊徒弟仰起头，等着你。"
+    ]
+   },
+   {
+    "exp_action": "scroll",
+    "style": "water"
+   }
   ]
  },
  {
@@ -759,7 +819,7 @@
   "steps": [
    {
     "say": [
-     "武道熊师嫌菇菇的味道苦。我在专注森林看见蜂巢，说不定有办法。"
+     "武道熊师嫌菇菇的味道苦。我在专注森林看见了三蜜蜂，跟过去找点蜂蜜吧。"
     ]
    }
   ],
@@ -797,7 +857,7 @@
   "steps": [
    {
     "say": [
-     "啃果虫落下的酸甜汁液引来了三蜜蜂。顺着蜂群去看看！"
+     "啃果虫的汁液引来了三蜜蜂。它们往挑战海滩飞去，又越过蜂巢海，飞向岛上的大树！"
     ]
    }
   ],
@@ -808,7 +868,7 @@
  },
  {
   "id": "dlc_honey",
-  "map": "armor_fields",
+  "map": "armor_honey_island",
   "who": "蜂巢",
   "require": [
    "dlc_applin"
@@ -842,9 +902,10 @@
    }
   ],
   "at": [
-   27,
-   7
-  ]
+   23,
+   16
+  ],
+  "field_prop": "comb"
  },
  {
   "id": "dlc_urshifu_soup",
@@ -957,7 +1018,8 @@
   "steps": [
    {
     "say": [
-     "我把三张线索交给探险队长。丰饶之王、遗迹里的巨人，还有大树下的传说鸟。调查哪个由你决定。"
+     "我把三张线索交给探险队长。丰饶之王、遗迹里的巨人，还有大树下的传说鸟。调查哪个由你决定。",
+     "对了，村长家在村东。问问他，桌上那块木雕像不像雕像上缺的那一截？"
     ]
    },
    {
@@ -982,7 +1044,7 @@
  },
  {
   "id": "dlc_crown",
-  "map": "crown_freezington",
+  "map": "crown_freezington_mayor",
   "who": "木雕王冠",
   "require": [
    "dlc_clues"
@@ -990,13 +1052,13 @@
   "steps": [
    {
     "say": [
-     "村长桌上这块当枕头用的木雕，刚好能装回村口雕像的头顶。"
+     "村长桌边这块当枕头用的木雕，正好能补上广场雕像缺失的王冠。把它带回村子中央吧！"
     ]
    }
   ],
   "at": [
-   17,
-   9
+   8,
+   3
   ]
  },
  {
@@ -1009,13 +1071,14 @@
   "steps": [
    {
     "say": [
+     "木雕下面的凹槽正卡在鞍座的木榫上。咔嗒一声，王冠归位了。附近传来一阵马蹄声……",
      "我借这位大叔的声音和你说话。爱马离开后，人们连我的名字也快忘了。向村民打听它喜欢的食物吧。"
     ]
    }
   ],
   "at": [
    18,
-   15
+   10
   ]
  },
  {
@@ -1175,8 +1238,9 @@
   ],
   "at": [
    20,
-   9
-  ]
+   11
+  ],
+  "field_prop": "feathers"
  },
  {
   "id": "dlc_articuno",
@@ -1312,7 +1376,8 @@
   "at": [
    11,
    5
-  ]
+  ],
+  "field_prop": "bell_lock"
  },
  {
   "id": "dlc_rock",
@@ -1349,7 +1414,8 @@
   "at": [
    11,
    5
-  ]
+  ],
+  "field_prop": "stone_lock"
  },
  {
   "id": "dlc_ice",
@@ -1386,7 +1452,8 @@
   "at": [
    11,
    5
-  ]
+  ],
+  "field_prop": "frost_lock"
  },
  {
   "id": "dlc_split",
@@ -1410,7 +1477,8 @@
   "at": [
    18,
    8
-  ]
+  ],
+  "field_prop": "seal_lock"
  },
  {
   "id": "dlc_report",

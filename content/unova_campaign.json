@@ -1165,11 +1165,11 @@
     {
      "who": "白露",
      "say": [
-      "我也想试着在舞台上找到自己的长处。你看，馆长给我们准备了道具盒！"
+      "我也想试着在舞台上找到自己的长处。你看，团长给我们准备了物品箱！"
      ]
     },
     {
-     "unova_key": "装饰物盒"
+     "unova_key": "物品箱"
     },
     {
      "flag": "u1_musical"
@@ -1234,7 +1234,16 @@
     {
      "who": "N",
      "say": [
-      "坐摩天轮吧。从最高处能把这座城市看得很清楚。我是等离子队的王。"
+      "一起坐一圈吧。从上面能看见他们去了哪儿。"
+     ]
+    },
+    {
+     "unova_ferris": true
+    },
+    {
+     "who": "N",
+     "say": [
+      "刚才在车厢里，我一直在想该怎么告诉你。我是等离子队的王。"
      ]
     },
     {
@@ -1642,7 +1651,16 @@
     {
      "who": "风露",
      "say": [
-      "受伤的宝可梦已经好些了。登上塔顶吧，让天堂之塔的钟声为它送行。"
+      "你看，它已经能迎着风飞起来了。我们一起敲响这口钟，送它回家吧。"
+     ]
+    },
+    {
+     "unova_bell": true
+    },
+    {
+     "who": "风露",
+     "say": [
+      "它听见了！我也得回吹寄道馆了。在那里等你。"
      ]
     },
     {
@@ -3417,7 +3435,12 @@
      "flag": "u2_ferry"
     },
     {
-     "unova_warp": "unova_castelia"
+     "unova_warp": "unova_castelia",
+     "at": [
+      20,
+      32
+     ],
+     "facing": "down"
     }
    ],
    "route": true,
@@ -3493,16 +3516,25 @@
      "who": "亚堤",
      "say": [
       "谢谢你们！我得回道馆了。"
-     ]
+     ],
+     "sewer_clear": true
     },
     {
      "who": "阿修",
      "say": [
       "这个怪力给你。只要想到我妹妹的扒手猫，我就不能停。"
-     ]
+     ],
+     "sewer_clear": true
     },
     {
      "unova_hm": 4
+    },
+    {
+     "who": "阿克罗玛",
+     "say": [
+      "刚才在岔路那头，我听见你们两个同时发出了指令。原来，能把伙伴的力量引出来的，还有默契啊。"
+     ],
+     "sewer_clear": true
     },
     {
      "flag": "u2_sewers"
@@ -4168,7 +4200,12 @@
      "flag": "u2_flight"
     },
     {
-     "unova_warp": "unova_lentimas"
+     "unova_warp": "unova_lentimas",
+     "at": [
+      6,
+      18
+     ],
+     "facing": "right"
     }
    ],
    "route": true,
@@ -11326,6 +11363,12 @@
     ],
     "message": "请先在联盟入口接受徽章检查。"
    },
+   "unova_bw_zone_137": {
+    "require": [
+     "u1_league"
+    ],
+    "message": "请先在联盟入口接受徽章检查。"
+   },
    "unova_champion_room": {
     "require": [
      "u1_shauntal",
@@ -11335,7 +11378,28 @@
     ],
     "message": "四位天王全部战胜后，大殿才会开放。"
    },
+   "unova_bw_zone_138": {
+    "require": [
+     "u1_shauntal",
+     "u1_grimsley",
+     "u1_caitlin",
+     "u1_marshal"
+    ],
+    "message": "四位天王全部战胜后，大殿才会开放。"
+   },
    "unova_ns_castle": {
+    "require": [
+     "u1_castle_rises"
+    ],
+    "message": "N 的城堡尚未出现在联盟。"
+   },
+   "unova_bw_zone_139": {
+    "require": [
+     "u1_castle_rises"
+    ],
+    "message": "N 的城堡尚未出现在联盟。"
+   },
+   "unova_ns_castle_entry": {
     "require": [
      "u1_castle_rises"
     ],
@@ -11811,7 +11875,22 @@
     ],
     "message": "请先在联盟入口接受徽章检查。"
    },
+   "unova_b2_zone_137": {
+    "require": [
+     "u2_league"
+    ],
+    "message": "请先在联盟入口接受徽章检查。"
+   },
    "unova_champion_room": {
+    "require": [
+     "u2_shauntal",
+     "u2_grimsley",
+     "u2_caitlin",
+     "u2_marshal"
+    ],
+    "message": "集齐本轮四场胜利才能向冠军挑战。"
+   },
+   "unova_b2_zone_138": {
     "require": [
      "u2_shauntal",
      "u2_grimsley",

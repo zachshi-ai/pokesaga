@@ -40,9 +40,3 @@ func run_turn(a_choice: String,b_choice: String) -> void:
 		over=true
 		winner="a" if success and not fail else "b"
 		log.append("导演喊道：停机！")
-
-func damage(attacker: Dictionary,defender: Dictionary,move: Dictionary) -> int:
-	var dealt:=super.damage(attacker,defender,move)
-	if attacker.get("held","")=="EXPERT_BELT" and effectiveness_on(str(move.get("type","")),defender)>1.0:
-		dealt=roundi(dealt*1.2)
-	return dealt

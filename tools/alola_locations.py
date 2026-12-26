@@ -50,9 +50,9 @@ SUBS={60:('lush','树林西侧'),61:('lush','树林北侧'),62:('lush','树林�
  100:('haina','沙漠深处'),117:('lanakila','山腹'),118:('lanakila','积雪洞穴'),119:('lanakila','雪原'),
  122:('shady_house','二楼'),123:('shady_house','小房间'),124:('shady_house','储藏室'),125:('shady_house','卧室'),127:('shady_house','走廊'),129:('shady_house','露台'),131:('shady_house','首领室'),
  133:('megamart','仓库'),134:('megamart','店铺深处'),151:('observatory','观测室'),171:('canyon','第一洞窟'),172:('canyon','第二洞窟'),173:('canyon','北侧断崖'),174:('canyon','吊桥'),175:('canyon','考验之间'),184:('resolution_cave','最深处')}
-EXTRAS.update(aether_conservation='以太乐园・保护区',malie_marina='马利埃静市・渡船码头',hauoli_city_hall='好奥乐市政府',pikachu_valley='皮卡丘山谷',plains_grotto='波尼平原・岩洞')
+EXTRAS.update(aether_conservation='以太乐园・保护区',malie_marina='马利埃静市・渡船码头',hauoli_city_hall='好奥乐市政府',pikachu_valley='皮卡丘山谷',plains_grotto='波尼旷野・岩洞')
 PATHS+=['aether_entrance aether_conservation','malie malie_marina aether_docks','hauoli hauoli_city_hall','4 pikachu_valley','poni_plains plains_grotto']
-EXTRAS['sandy_cave']='通海洞穴'
+EXTRAS['sandy_cave']='海滩洞穴'
 PATHS.append('big_wave_beach sandy_cave')
 PELAGO={'abeens':'悠悠度假地','aplenny':'速速度假地','aphun':'怦怦度假地','evelup':'欢欢度假地','avue':'暖暖度假地'}
 for p,label in PELAGO.items():

@@ -62,6 +62,13 @@ static func objects(map: Dictionary) -> Array:
 		result.append({"kind":"hotel_work","at":TARGET[i],"station":i})
 	return result
 
+# Numeric arrays in JSON saves come back as floats. GDScript's Array.has()
+# compares Variant types, so resuming a shift must explicitly compare ids.
+static func logged(stations: Array,idx: int) -> bool:
+	for number in stations:
+		if int(number)==idx:return true
+	return false
+
 static func mark_stations(g,shift: Dictionary) -> void:
 	var flags: Dictionary=g._flags()
 	flags.erase("k_hotel_targets")
@@ -70,14 +77,14 @@ static func mark_stations(g,shift: Dictionary) -> void:
 		var count:=mini(3,1+int(shift.level))
 		var pending: Array=[]
 		for i in range(start,start+count):
-			if i not in shift.done:pending.append(i)
+			if not logged(shift.done,i):pending.append(i)
 		flags.k_hotel_targets={"zone":FLOORS[int(shift.floor)],"day":shift.day,"pending":pending}
 	g.world.taken=flags
 	g.world._draw_objects()
 
 static func visible(map: Dictionary,obj: Dictionary,flags: Dictionary) -> bool:
 	var targets: Dictionary=flags.get("k_hotel_targets",{})
-	return targets.get("day","")==today() and int(map.get("kalos_zone",-1))==int(targets.get("zone",-2)) and int(obj.station) in targets.get("pending",[])
+	return targets.get("day","")==today() and int(map.get("kalos_zone",-1))==int(targets.get("zone",-2)) and logged(targets.get("pending",[]),int(obj.station))
 
 static func station(g,obj: Dictionary) -> bool:
 	if obj.get("kind","")!="hotel_work":return false
@@ -87,10 +94,10 @@ static func station(g,obj: Dictionary) -> bool:
 	var count:=mini(3,1+int(shift.level))
 	var points: Array=[0,1,2] if int(shift.job)==1 else [3,4,5]
 	points=points.slice(0,count)
-	if i not in points or shift.done.has(i):return false
+	if i not in points or logged(shift.done,i):return false
 	shift.done.append(i)
 	mark_stations(g,shift)
-	if int(shift.job)==2 and i in shift.scuffed:shift.errors+=1
+	if int(shift.job)==2 and logged(shift.scuffed,i):shift.errors+=1
 	if shift.done.size()==count:
 		if int(shift.job)==1 and int(Time.get_unix_time_from_system())-int(shift.started)>150:shift.errors+=1
 		finish(g,shift)
@@ -101,11 +108,11 @@ static func station(g,obj: Dictionary) -> bool:
 
 static func step(g) -> void:
 	var shift: Dictionary=g.save_data.get("kalos_hotel_shift",{})
-	if shift.is_empty() or int(shift.job)!=2 or not (g.run_held or g.world.bike):return
+	if shift.is_empty() or shift.day!=today() or int(shift.job)!=2 or not (g.run_held or g.world.bike):return
 	if FLOORS[int(shift.floor)]!=int(g.world.map_data.get("kalos_zone",-1)):return
 	for i in range(3,6):
 		var coords: Array=TARGET[i]
-		if g.world.player_pos==Vector2i(int(coords[0]),int(coords[1])) and i not in shift.scuffed:
+		if g.world.player_pos==Vector2i(int(coords[0]),int(coords[1])) and not logged(shift.scuffed,i) and visible(g.world.map_data,{"station":i},g._flags()):
 			shift.scuffed.append(i)
 			g._show_toast("不小心踩到了失物。")
 

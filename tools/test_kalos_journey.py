@@ -22,18 +22,26 @@ class KalosRoutes(UnovaRoutes):
         self.components = {}
         self.town_states = read(ROOT/'content/kalos_geosenge.json')
         self.town_phase = None
+        self.spans = None
         self.avoid = set()
         self.rules = read(ROOT/'content/kalos_campaign.json')['gates']
         for p in (ROOT/'content/regions/kalos/maps').glob('*.json'):
             d=read(p)
             if not d.get('kalos_native'):continue
             field=Field(d,d['physics'])
-            field.holes=set()
+            field.holes={tuple(cell) for pair in d.get("kalos_sockets",[]) for cell in [pair[1]]}
             self.fields[d['id']]=field
             self.avoid.update((d['id'],*o['at']) for o in d.get('objects',[]) if o.get('kind')=='kalos_ice_switch')
 
     def set_flags(self, flags):
         self.flags = flags
+        spans = 4 if "k_badge_3" in flags else sum(f"k_trainer_{t}" in flags for t in (83,84,146,147))
+        if spans != self.spans:
+            self.spans = spans
+            self.fields["kalos_gym_shalour"].holes = {
+                (x,y) for y in range(27,43-spans*4) for x in range(18,21)}
+            self.edges.cache_clear()
+            self.components.clear()
         if 'k_last_lysandre' in flags or 'k_weapon' in flags:
             phase = 'crater'
         elif 'k_two_buttons' in flags:
@@ -42,8 +50,14 @@ class KalosRoutes(UnovaRoutes):
             phase = 'stones'
         if phase == self.town_phase:
             return
-        field = self.fields['kalos_geosenge']
-        field.grid['collision'] = [int(cell) for row in self.town_states[phase]['collision'] for cell in row]
+        for town in ('kalos_geosenge','kalos_crystals'):
+            field = self.fields[town]
+            motif = field.data['hoenn_art'].get('monument')
+            base = field.data['physics'] if motif else self.town_states[phase]
+            field.grid['collision'] = [int(cell) for row in base['collision'] for cell in row]
+            if motif:
+                for x,y in motif[phase]['blocked']:
+                    field.grid['collision'][y*field.w+x]=1
         self.town_phase = phase
         self.edges.cache_clear()
         self.components.clear()

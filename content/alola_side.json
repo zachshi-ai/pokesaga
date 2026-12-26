@@ -117,7 +117,7 @@
    "quota": 4,
    "group": "ub02m",
    "beast": true,
-   "slot": 2
+   "slot": 5
   },
   {
    "id": "ub030",
@@ -149,7 +149,7 @@
    "quota": 2,
    "group": "ub03",
    "beast": true,
-   "slot": 2
+   "slot": 6
   },
   {
    "id": "ub04s0",
@@ -794,7 +794,7 @@
    ],
    "versions": "usum",
    "repeat": true,
-   "slot": 12
+   "slot": 13
   },
   {
    "id": "tapu785",
@@ -1029,7 +1029,7 @@
    "key": "MIMIKIUM_Z",
    "needs_mon": 0,
    "phase": "night",
-   "slot": 1,
+   "slot": 4,
    "ask": [
     "抚摸谜拟Ｑ",
     "抚摸皮卡丘"
@@ -1073,7 +1073,7 @@
    "versions": "all",
    "team": 361,
    "text": "我会带着多年的伙伴应战。",
-   "slot": 2
+   "slot": 6
   },
   {
    "id": "eevee1",
@@ -1099,7 +1099,7 @@
    "versions": "all",
    "team": 364,
    "text": "我会带着多年的伙伴应战。",
-   "slot": 1
+   "slot": 3
   },
   {
    "id": "eevee3",
@@ -1237,7 +1237,7 @@
    "versions": "sm",
    "kind": "cell",
    "phase": "night",
-   "slot": 1
+   "slot": 5
   },
   {
    "id": "cell5",
@@ -1367,7 +1367,7 @@
    "versions": "sm",
    "kind": "cell",
    "phase": "",
-   "slot": 1
+   "slot": 4
   },
   {
    "id": "cell15",
@@ -1536,7 +1536,7 @@
    "versions": "sm",
    "kind": "cell",
    "phase": "",
-   "slot": 1
+   "slot": 5
   },
   {
    "id": "cell28",
@@ -1614,7 +1614,7 @@
    "versions": "sm",
    "kind": "cell",
    "phase": "day",
-   "slot": 1
+   "slot": 5
   },
   {
    "id": "cell34",
@@ -1809,7 +1809,7 @@
    "versions": "sm",
    "kind": "cell",
    "phase": "night",
-   "slot": 1
+   "slot": 4
   },
   {
    "id": "cell49",
@@ -2316,7 +2316,7 @@
    "versions": "sm",
    "kind": "cell",
    "phase": "",
-   "slot": 1
+   "slot": 6
   },
   {
    "id": "cell88",
@@ -2329,7 +2329,7 @@
    "versions": "sm",
    "kind": "cell",
    "phase": "",
-   "slot": 2
+   "slot": 7
   },
   {
    "id": "cell89",
@@ -3213,7 +3213,7 @@
    "versions": "usum",
    "kind": "sticker",
    "phase": "",
-   "slot": 2
+   "slot": 3
   },
   {
    "id": "sticker62",
@@ -3226,7 +3226,7 @@
    "versions": "usum",
    "kind": "sticker",
    "phase": "",
-   "slot": 1
+   "slot": 4
   },
   {
    "id": "sticker63",
@@ -3239,7 +3239,7 @@
    "versions": "usum",
    "kind": "sticker",
    "phase": "",
-   "slot": 2
+   "slot": 5
   },
   {
    "id": "sticker64",
@@ -3252,7 +3252,7 @@
    "versions": "usum",
    "kind": "sticker",
    "phase": "",
-   "slot": 3
+   "slot": 6
   },
   {
    "id": "sticker65",
@@ -3304,7 +3304,7 @@
    "versions": "usum",
    "kind": "sticker",
    "phase": "",
-   "slot": 4
+   "slot": 5
   },
   {
    "id": "sticker69",
@@ -3317,7 +3317,7 @@
    "versions": "usum",
    "kind": "sticker",
    "phase": "",
-   "slot": 5
+   "slot": 6
   },
   {
    "id": "sticker70",
@@ -3330,7 +3330,7 @@
    "versions": "usum",
    "kind": "sticker",
    "phase": "",
-   "slot": 6
+   "slot": 7
   },
   {
    "id": "sticker71",
@@ -3343,7 +3343,7 @@
    "versions": "usum",
    "kind": "sticker",
    "phase": "",
-   "slot": 7
+   "slot": 11
   },
   {
    "id": "sticker72",
@@ -3486,7 +3486,7 @@
    "versions": "usum",
    "kind": "sticker",
    "phase": "",
-   "slot": 1
+   "slot": 2
   },
   {
    "id": "sticker83",
@@ -3499,7 +3499,7 @@
    "versions": "usum",
    "kind": "sticker",
    "phase": "",
-   "slot": 2
+   "slot": 3
   },
   {
    "id": "sticker84",
@@ -3577,7 +3577,7 @@
    "versions": "usum",
    "kind": "sticker",
    "phase": "",
-   "slot": 5
+   "slot": 8
   },
   {
    "id": "sticker90",
@@ -3668,7 +3668,7 @@
    "versions": "usum",
    "kind": "sticker",
    "phase": "",
-   "slot": 3
+   "slot": 5
   },
   {
    "id": "sticker97",
@@ -3681,7 +3681,7 @@
    "versions": "usum",
    "kind": "sticker",
    "phase": "",
-   "slot": 4
+   "slot": 6
   },
   {
    "id": "sticker98",
@@ -3694,7 +3694,7 @@
    "versions": "usum",
    "kind": "sticker",
    "phase": "",
-   "slot": 5
+   "slot": 9
   },
   {
    "id": "sticker99",
@@ -3707,7 +3707,7 @@
    "versions": "usum",
    "kind": "sticker",
    "phase": "",
-   "slot": 6
+   "slot": 10
   },
   {
    "id": "sticker100",
@@ -3720,7 +3720,7 @@
    "versions": "usum",
    "kind": "sticker",
    "phase": "",
-   "slot": 7
+   "slot": 11
   },
   {
    "id": "core0",
@@ -4211,6 +4211,20 @@
    ],
    "versions": "all",
    "slot": 1
+  },
+  {
+   "id": "tree_partner",
+   "map": "alola_battle_tree",
+   "name": "赤红",
+   "action": "tree_intro",
+   "require": [
+    "a_credits"
+   ],
+   "versions": "all",
+   "slot": 4,
+   "until": [
+    "as_tree_gate"
+   ]
   },
   {
    "id": "tree_desk",
@@ -4763,7 +4777,7 @@
    "versions": "sun",
    "species": 766,
    "amount": 5000,
-   "slot": 7
+   "slot": 8
   },
   {
    "id": "dexmoon4",
@@ -4776,7 +4790,7 @@
    "versions": "moon",
    "species": 765,
    "amount": 5000,
-   "slot": 7
+   "slot": 8
   },
   {
    "id": "dexsm5",
@@ -4822,7 +4836,7 @@
   },
   {
    "id": "dexsm8",
-   "map": "alola_malie",
+   "map": "alola_malie_library",
    "name": "藏书人",
    "action": "dex",
    "require": [
@@ -4832,7 +4846,7 @@
    "species": 53,
    "amount": 0,
    "form": "PERSIAN_ALOLA",
-   "slot": 9
+   "slot": 2
   },
   {
    "id": "dexsm9",
@@ -4902,7 +4916,7 @@
    "species": 758,
    "amount": 10000,
    "form": "",
-   "slot": 7
+   "slot": 13
   },
   {
    "id": "dexultra_sun4",
@@ -4970,11 +4984,11 @@
    "species": 774,
    "amount": 10000,
    "form": "",
-   "slot": 7
+   "slot": 10
   },
   {
    "id": "dexusum8",
-   "map": "alola_malie",
+   "map": "alola_malie_library",
    "name": "藏书人",
    "action": "dex",
    "require": [
@@ -4984,7 +4998,7 @@
    "species": 53,
    "amount": 0,
    "form": "PERSIAN_ALOLA",
-   "slot": 8
+   "slot": 2
   },
   {
    "id": "dexusum9",
@@ -5172,7 +5186,7 @@
    "phase": "night",
    "enemy": 0,
    "level": 8,
-   "slot": 1
+   "slot": 5
   },
   {
    "id": "school_end",
@@ -5194,7 +5208,7 @@
     "WISE_GLASSES"
    ],
    "phase": "night",
-   "slot": 2
+   "slot": 13
   },
   {
    "id": "bottle0",
@@ -5314,7 +5328,7 @@
    ],
    "versions": "usum",
    "text": "好久不见，我这就去听涛酒店。",
-   "slot": 8
+   "slot": 14
   },
   {
    "id": "hotel2",
@@ -5326,7 +5340,7 @@
    ],
    "versions": "usum",
    "text": "好久不见，我这就去听涛酒店。",
-   "slot": 9
+   "slot": 15
   },
   {
    "id": "hotel_reunion",
@@ -5403,7 +5417,7 @@
    "text": "这个球打不开。请到马利埃静市找它原本的家人。",
    "give": "遗失的精灵球",
    "key": true,
-   "slot": 10
+   "slot": 16
   },
   {
    "id": "left_ball_family",
@@ -5484,7 +5498,7 @@
    "versions": "ultra_sun",
    "text": "沙丘娃在白沙上恢复了精神。",
    "give": "星星沙子",
-   "slot": 7
+   "slot": 8
   },
   {
    "id": "stufful_gran",
@@ -5627,7 +5641,7 @@
   },
   {
    "id": "photo_book",
-   "map": "alola_malie",
+   "map": "alola_malie_library_2f",
    "name": "书架上的绿色书本",
    "action": "task",
    "require": [
@@ -5637,21 +5651,22 @@
    "text": "一张女孩与重泥挽马的旧照夹在书里。拍摄地点是波尼古道。",
    "give": "泛黄的照片",
    "key": true,
-   "slot": 10
+   "slot": 1
   },
   {
    "id": "photo_return",
-   "map": "alola_ancient_path",
-   "name": "哈普乌的奶奶",
+   "map": "alola_hapu_home",
+   "name": "哈普乌的祖母",
    "action": "task",
    "require": [
-    "as_photo_book"
+    "as_photo_book",
+    "a_machamp"
    ],
    "versions": "usum",
    "text": "原来这张照片还留着。那时候的她还没有马背高呢。",
    "take": "泛黄的照片",
    "give": "心之鳞片",
-   "slot": 7
+   "slot": 9
   },
   {
    "id": "reporter_bulu",
@@ -5849,7 +5864,10 @@
    ],
    "versions": "usum",
    "slot": 1,
-   "text": "我房间里的金珠被偷了。守门的怪力睡着，房门和窗户却都锁着。警员带来了三只引梦貘人，你愿意观察它们的招式吗？"
+   "text": "我房间里的金珠被偷了。守门的怪力睡着，房门和窗户却都锁着。警员带来了三只引梦貘人，你愿意观察它们的招式吗？",
+   "until": [
+    "as_hypno_solved"
+   ]
   },
   {
    "id": "hypno0",
@@ -5926,7 +5944,10 @@
    ],
    "versions": "usum",
    "slot": 1,
-   "phase": "day"
+   "phase": "day",
+   "until": [
+    "as_bewear"
+   ]
   },
   {
    "id": "bear_actor0",
@@ -6011,7 +6032,7 @@
     "as_ilima_invitesm"
    ],
    "versions": "sm",
-   "slot": 3
+   "slot": 7
   },
   {
    "id": "ilima_inviteusum",
@@ -6022,7 +6043,10 @@
     "a_credits"
    ],
    "versions": "usum",
-   "slot": 1
+   "slot": 1,
+   "until": [
+    "as_ilima_testusum"
+   ]
   },
   {
    "id": "ilima_testusum",
@@ -6033,7 +6057,7 @@
     "as_ilima_inviteusum"
    ],
    "versions": "usum",
-   "slot": 3
+   "slot": 14
   },
   {
    "id": "ilima_crystal",
@@ -6085,7 +6109,10 @@
    "versions": "usum",
    "slot": 4,
    "team": 646,
-   "text": "这只白色六尾叼着个银色王冠。喂，把东西交出来！"
+   "text": "这只白色六尾叼着个银色王冠。喂，把东西交出来！",
+   "until": [
+    "as_vulpix_rescue"
+   ]
   },
   {
    "id": "vulpix_cornered",

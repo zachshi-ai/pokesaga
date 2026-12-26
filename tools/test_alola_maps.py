@@ -34,7 +34,16 @@ def check_sandy_cave(m,access):
         assert got==available,(modes,got,available)
 
 def main():
+    from build_alola_campaign import chapter,VERSIONS
+    book=read(ROOT/"content/alola_campaign.json")
+    assert book=={v:chapter(v) for v in VERSIONS},"Alola story data and compiler disagree"
     maps={m['id']:m for p in (ROOT/'content/regions/alola/maps').glob('*.json') for m in [read(p)] if m.get('alola_native')}
+    # These rooms use ordinary stone floors for encounters. Dropping
+    # wild_any while compiling a new mesh silently disables them.
+    floors=set("""canyon_172 canyon_173 canyon_174 cavern diglett_tunnel hill lanakila
+        lush_63 megamart_134 resolution_cave resolution_cave_184 sandy_cave seaward_cave""".split())
+    live={k.removeprefix("alola_") for k,m in maps.items() if m["physics"].get("wild_any")}
+    assert live==floors,("wild floors",live^floors)
     first='alola_home';pending=[first];seen=set();entries=defaultdict(set)
     while pending:
         mid=pending.pop()
@@ -60,6 +69,15 @@ def main():
             if labels[y,x]!=zone:issues.append((mid,'landing',xy))
         for what,xy in [*((e['alola_label'],e['at']) for e in m['warps']),*m['alola_anchors'].items(),*((t['item'],t['at']) for t in m['alola_item_tiles']),*((t['id'],t['at']) for t in m['alola_trainer_tiles'])]:
             x,y=xy;checks+=1
+            if what in m.get("alola_swims",{}):
+                a,b=m["alola_swims"][what]
+                assert labels[b,a]==zone and (x==a or y==b) and abs(a-x)+abs(b-y)>=3
+                dx,dy=int(np.sign(x-a)),int(np.sign(y-b))
+                while (a,b)!=(x,y):
+                    a+=dx;b+=dy
+                    assert meta["water"][b][a] and not meta["collision"][b][a]
+                assert all(meta["water"][y+j][x+i] for i,j in [(1,0),(0,1),(-1,0),(0,-1)])
+                continue
             if not any(0<=a<w and 0<=b<h and labels[b,a]==zone for a,b in [(x+1,y),(x-1,y),(x,y-1),(x,y+1)]):issues.append((mid,what,xy))
         assert Image.open(ROOT/m['hoenn_art']['scene'][0][6:]).width%w==0,mid
     rules=read(ROOT/'content/alola_map_access.json')

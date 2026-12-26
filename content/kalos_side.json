@@ -792,75 +792,75 @@
    "until": [
     "ks_case2"
    ],
-   "txt": "这本笔记交给你。南侧胡同的孩子最近一直没有上学，我们去看看。"
+   "txt": "这本笔记交给你。南侧大道一星餐厅右边有条小巷。最近有几个孩子一直没来上学，我们去看看。"
   },
   {
    "id": "alley0",
-   "map": "kalos_lumiose",
+   "map": "kalos_lumiose_galettes",
    "name": "小朋友",
    "action": "case_fight",
    "anchor": "side3",
-   "gfx": "man",
+   "gfx": "youngster",
    "requires": [
     "ks_case2"
    ],
    "until": [
     "ks_alley0"
    ],
-   "txt": "找玛琪艾儿？先看看你对宝可梦怎么样。",
+   "txt": "你没让自己的伙伴硬撑。拐弯去西边，那个个子最小的孩子也想跟你比比。",
    "team": 496
   },
   {
    "id": "alley1",
-   "map": "kalos_lumiose",
+   "map": "kalos_lumiose_galettes",
    "name": "幼儿园小朋友",
    "action": "case_fight",
    "anchor": "side4",
-   "gfx": "man",
+   "gfx": "tuber",
    "requires": [
     "ks_alley0"
    ],
    "until": [
     "ks_alley1"
    ],
-   "txt": "找玛琪艾儿？先看看你对宝可梦怎么样。",
+   "txt": "我只跟熟人说话……要不问问架子旁边的姐姐？",
    "team": 497
   },
   {
    "id": "alley2",
-   "map": "kalos_lumiose",
+   "map": "kalos_lumiose_galettes",
    "name": "女学生",
    "action": "case_fight",
    "anchor": "side5",
-   "gfx": "man",
+   "gfx": "lass",
    "requires": [
     "ks_alley1"
    ],
    "until": [
     "ks_alley2"
    ],
-   "txt": "找玛琪艾儿？先看看你对宝可梦怎么样。",
+   "txt": "下一个在晾衣绳边上。他带着我们几个一起训练。",
    "team": 498
   },
   {
    "id": "alley3",
-   "map": "kalos_lumiose",
+   "map": "kalos_lumiose_galettes",
    "name": "男学生",
    "action": "case_fight",
    "anchor": "side6",
-   "gfx": "man",
+   "gfx": "schoolkid",
    "requires": [
     "ks_alley2"
    ],
    "until": [
     "ks_alley3"
    ],
-   "txt": "找玛琪艾儿？先看看你对宝可梦怎么样。",
+   "txt": "你愿意好好照顾伙伴，我相信你了。玛琪艾儿在西边的院子里等着。",
    "team": 499
   },
   {
    "id": "emma",
-   "map": "kalos_lumiose",
+   "map": "kalos_lumiose_galettes",
    "name": "玛琪艾儿",
    "action": "scene",
    "anchor": "side7",
@@ -871,12 +871,12 @@
    "until": [
     "ks_emma"
    ],
-   "txt": "小弥不习惯陌生人，它往北侧胡同跑了。你能替我找找它吗？",
+   "txt": "小弥怕生，跑去北侧大道了。它喜欢派饼摊对面那条小巷。见到它别追，跳支舞给它看看吧。",
    "team": 0
   },
   {
    "id": "mimi",
-   "map": "kalos_lumiose_north",
+   "map": "kalos_zone_153",
    "name": "小弥",
    "action": "mimi",
    "anchor": "side8",
@@ -886,6 +886,11 @@
    ],
    "until": [
     "ks_mimi"
+   ],
+   "hiding_places": [
+    "kalos_zone_153",
+    "kalos_zone_154",
+    "kalos_zone_155"
    ]
   },
   {
@@ -981,55 +986,55 @@
    "until": [
     "ks_canvas"
    ],
-   "txt": "画还挂在墙上，颜料却被抹花了。有人看见犯人往北侧胡同逃去。",
+   "txt": "刚才有人把画涂花了，又在巷子里假装对战抢球。目击者说先去北侧大道，找派饼摊对面的拱门。",
    "team": 0
   },
   {
    "id": "suit0",
-   "map": "kalos_lumiose_north",
+   "map": "kalos_zone_153",
    "name": "可疑的女人",
    "action": "case_fight",
    "anchor": "side8",
-   "gfx": "man",
+   "gfx": "woman",
    "requires": [
     "ks_canvas"
    ],
    "until": [
     "ks_suit0"
    ],
-   "txt": "她刚刚还穿着别人的衣服，转过身时已经变成了蒙面人。",
+   "txt": "刚才伸手抢球的人换了衣服，沿着北侧大道往东，逃到１３号道路关口西侧的巷子里。",
    "team": 503
   },
   {
    "id": "suit1",
-   "map": "kalos_lumiose_north",
+   "map": "kalos_zone_154",
    "name": "可疑的孩子",
    "action": "case_fight",
    "anchor": "side9",
-   "gfx": "man",
+   "gfx": "youngster",
    "requires": [
     "ks_suit0"
    ],
    "until": [
     "ks_suit1"
    ],
-   "txt": "她刚刚还穿着别人的衣服，转过身时已经变成了蒙面人。",
+   "txt": "刚才她还装成了小孩子，现在又换了衣服。去车站大道看看，火车站东北边有一道蓝顶拱门。",
    "team": 504
   },
   {
    "id": "suit2",
-   "map": "kalos_lumiose_north",
+   "map": "kalos_zone_155",
    "name": "可疑的女士",
    "action": "case_fight",
    "anchor": "side10",
-   "gfx": "man",
+   "gfx": "beauty",
    "requires": [
     "ks_suit1"
    ],
    "until": [
     "ks_suit2"
    ],
-   "txt": "她刚刚还穿着别人的衣服，转过身时已经变成了蒙面人。",
+   "txt": "她转过身时变成了蒙面人，转眼就不见了。玛琪艾儿好像想告诉你什么，先回事务所吧。",
    "team": 505
   },
   {
@@ -1394,7 +1399,7 @@
   },
   {
    "id": "tm2",
-   "map": "kalos_victory",
+   "map": "kalos_zone_328",
    "name": "道具球",
    "action": "machine",
    "anchor": "side8",
@@ -1409,7 +1414,7 @@
   },
   {
    "id": "tm3",
-   "map": "kalos_victory",
+   "map": "kalos_zone_324",
    "name": "道具球",
    "action": "machine",
    "anchor": "side9",
@@ -1710,18 +1715,17 @@
   },
   {
    "id": "tm44",
-   "map": "kalos_cyllage",
-   "name": "训练家",
+   "map": "kalos_zone_161",
+   "name": "男游客",
    "action": "machine",
    "anchor": "side8",
-   "gfx": "ace_trainer_m",
+   "gfx": "camper",
    "requires": [
     "k_starter"
    ],
-   "until": [
-    "ks_tm44"
-   ],
-   "tm": 44
+   "until": [],
+   "tm": 44,
+   "after": "睡觉能恢复体力，还能治好异常状态。我的搭档一觉能睡两个回合。"
   },
   {
    "id": "tm45",
@@ -1770,33 +1774,31 @@
   },
   {
    "id": "tm49",
-   "map": "kalos_hotel",
-   "name": "训练家",
+   "map": "kalos_zone_139",
+   "name": "套房的客人",
    "action": "machine",
    "anchor": "side8",
-   "gfx": "ace_trainer_m",
+   "gfx": "beauty",
    "requires": [
     "k_starter"
    ],
-   "until": [
-    "ks_tm49"
-   ],
-   "tm": 49
+   "until": [],
+   "tm": 49,
+   "after": "回声在浴室里格外响亮。每回合接着使出，威力就会增强。"
   },
   {
    "id": "tm88",
-   "map": "kalos_hotel",
-   "name": "训练家",
+   "map": "kalos_zone_161",
+   "name": "女游客",
    "action": "machine",
    "anchor": "side9",
-   "gfx": "ace_trainer_m",
+   "gfx": "lass",
    "requires": [
     "k_starter"
    ],
-   "until": [
-    "ks_tm88"
-   ],
-   "tm": 88
+   "until": [],
+   "tm": 88,
+   "after": "让睡着的伙伴使出梦话，就能用出学过的其他招式。"
   },
   {
    "id": "tm53",
@@ -1920,33 +1922,31 @@
   },
   {
    "id": "tm58",
-   "map": "kalos_kiloude",
-   "name": "道具球",
+   "map": "kalos_zone_238",
+   "name": "新星训练家",
    "action": "machine",
    "anchor": "side8",
-   "gfx": "fr_item_ball",
+   "gfx": "battle_girl",
    "requires": [
     "k_starter"
    ],
-   "until": [
-    "ks_tm58"
-   ],
-   "tm": 58
+   "until": [],
+   "tm": 58,
+   "after": "和飞行搭档练过自由落体了吗？从空中发动进攻，时机很要紧。"
   },
   {
    "id": "tm91",
-   "map": "kalos_kiloude",
-   "name": "训练家",
+   "map": "kalos_zone_240",
+   "name": "小女孩",
    "action": "machine",
    "anchor": "side9",
-   "gfx": "ace_trainer_m",
+   "gfx": "fr_little_girl",
    "requires": [
     "k_starter"
    ],
-   "until": [
-    "ks_tm91"
-   ],
-   "tm": 91
+   "until": [],
+   "tm": 91,
+   "after": "加农光炮发光的时候，就跟车站的头灯一样亮！"
   },
   {
    "id": "tm65",
@@ -2071,17 +2071,16 @@
   {
    "id": "tm82",
    "map": "kalos_lumiose_museum",
-   "name": "道具球",
+   "name": "精英训练家",
    "action": "machine",
    "anchor": "side8",
-   "gfx": "fr_item_ball",
+   "gfx": "battle_girl",
    "requires": [
     "k_starter"
    ],
-   "until": [
-    "ks_tm82"
-   ],
-   "tm": 82
+   "until": [],
+   "tm": 82,
+   "after": "龙尾会把对手扫出场。别在展柜边演示哦。"
   },
   {
    "id": "tm94",
@@ -2543,11 +2542,11 @@
   },
   {
    "id": "galette",
-   "map": "kalos_lumiose_galettes",
+   "map": "kalos_lumiose_north",
    "name": "格雷派饼师傅",
    "gfx": "fr_tower_gentleman",
    "action": "galette",
-   "anchor": "side1",
+   "anchor": "side2",
    "requires": [
     "k_starter"
    ],
@@ -4444,11 +4443,11 @@
    "find"
   ],
   "2": [
-   "victory",
+   "zone_328",
    "find"
   ],
   "3": [
-   "victory",
+   "zone_324",
    "find"
   ],
   "6": [
@@ -4584,7 +4583,7 @@
    "find"
   ],
   "44": [
-   "cyllage",
+   "zone_161",
    "gift"
   ],
   "45": [
@@ -4600,7 +4599,7 @@
    "gift"
   ],
   "49": [
-   "hotel",
+   "zone_139",
    "gift"
   ],
   "50": [
@@ -4632,8 +4631,8 @@
    "find"
   ],
   "58": [
-   "kiloude",
-   "find"
+   "zone_238",
+   "gift"
   ],
   "61": [
    "14",
@@ -4709,14 +4708,14 @@
   ],
   "82": [
    "lumiose_museum",
-   "find"
+   "gift"
   ],
   "84": [
    "shalour",
    "shop"
   ],
   "88": [
-   "hotel",
+   "zone_161",
    "gift"
   ],
   "89": [
@@ -4728,7 +4727,7 @@
    "clock"
   ],
   "91": [
-   "kiloude",
+   "zone_240",
    "gift"
   ],
   "92": [

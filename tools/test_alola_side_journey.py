@@ -36,7 +36,7 @@ class SidePlayer(Player):
         if 'as_'+key not in self.state['flags'] and self.rows[key]['action']=='battle':
             self.nurse('alola_center_lanakila')
             current=int(self.state['party'][0][2])
-            self.train_at('alola_lanakila', min(100,current+4),'alola_center_lanakila')
+            self.train_at('alola_lanakila_119', min(100,current+4),'alola_center_lanakila')
             self.nurse('alola_center_lanakila')
             self.talk(key)
         assert 'as_'+key in self.state['flags'], (key,self.state['dialog'],self.state['fights'])
@@ -83,6 +83,61 @@ class SidePlayer(Player):
             self.do('mode',value='travel')
             self.saved()
         assert flag in self.state['flags'],key
+
+    def far_shores(self):
+        from campaign_collection import Habitat, pace
+
+        def inventory():
+            data=self.saved()
+            members=list(data['party'])
+            for box in data.get('boxes',[]):
+                members.extend(box.get('mons',[]) if isinstance(box,dict) else box)
+            return [int(m['species_id']) for m in members if m]
+
+        assert self.version.startswith('ultra') and 'a_credits' in self.state['flags']
+        mid='alola_ultra_space_wilds'
+        m=self.routes.fields[mid].data
+        log=next(o['at'] for o in m['objects'] if o.get('light_survey')=='log')
+        before=self.state['bag'].get('究极球',0)
+        self.nurse('alola_center_seafolk')
+        self.use_at(mid,log)
+        seen=set()
+        for k,g in enumerate(m['light_groves']):
+            cells={(x,y) for y,row in enumerate(m['physics']['grass']) for x,flag in enumerate(row)
+                   if flag and int(x>=32)+2*int(y>=25)==k}
+            pair={p for p in cells if (p[0]+1,p[1]) in cells or (p[0],p[1]+1) in cells}
+            self.go({(mid,*pt) for pt in pair})
+            for _ in range(24):
+                pace(self,Habitat(g['label'],mid,cells,{},60),'wild-survey',32)
+                for sid,level in self.state['observations']:
+                    assert sid in g['species'] and level==60,(g,sid,level)
+                    seen.add(sid)
+                if set(g['species'])<=seen:break
+            assert set(g['species'])<=seen,(g,seen)
+            self.do('mode',value='travel')
+            self.use_at(mid,g['at'])
+            assert 'as_grove_seen_'+g['key'] in self.state['flags']
+            assert self.state['bag'].get('究极球',0)==before
+            print('FIELD',g['label'],len(seen),self.state['steps'],flush=True)
+        self.use_at(mid,log)
+        assert self.saved()['flags']['as_grove_survey']
+        self.use_at(mid,log)
+        assert self.state['bag']['究极球']==before+5
+        old=inventory()
+        species=[793,796,799]+([794,798] if self.version=='ultra_sun' else [795,797])
+        for sid in species:
+            key='warp'+str(sid)
+            for _ in range(6):
+                if not self.state['bag'].get('究极球'):
+                    self.talk('beastshop')
+                    assert self.select('购买１０个')
+                self.do('throw_with',item='究极球',species=sid)
+                self.talk(key)
+                assert self.select('靠近')
+                self.do('mode',value='travel')
+                if inventory().count(sid)>old.count(sid):break
+            assert inventory().count(sid)==old.count(sid)+1 and sid in self.state['dex'],(sid,self.pos)
+        print('FAR SHORES PASS',self.version,len(seen),species,self.state['steps'],self.state['turns'],flush=True)
 
     def hauoli_events(self):
         is_ultra=self.version.startswith('ultra')
@@ -156,20 +211,58 @@ class SidePlayer(Player):
         print('ALOLA 100 COLLECTIBLES JOURNEY PASS',self.version,self.state['steps'],flush=True)
 
     def tree(self):
-        self.talk('tree_gate')
-        assert self.select('青绿')
-        assert 'as_tree_gate' in self.state['flags']
-        self.nurse('alola_center_seafolk')
-        self.talk('tree_desk')
-        assert self.select('单打')
-        for _ in range(3):
-            pick=next(b for b in self.state['buttons'] if 'Lv.' in b)
-            self.do('click',label=pick)
-        assert self.select('开始下一场')
-        assert self.select('暂时休息')
+        other=self.version.endswith('moon')
+        clinic='alola_center_seafolk'
+        for attempt in range(4):
+            self.nurse(clinic)
+            if attempt:
+                self.train_at('alola_wilds',min(95,76+4*attempt),clinic)
+            self.talk('tree_partner' if other else 'tree_gate')
+            assert self.select('赤红' if other else '青绿')
+            if 'as_tree_gate' in self.state['flags']:break
+            print("TREE RETRY",attempt+1,self.pos,flush=True)
+        else:raise AssertionError('gate battle')
+        assert not self.find('tree_partner') and not self.find('tree_gate')
+        self.nurse(clinic)
+        before=self.saved()
+        for attempt in range(8):
+            self.talk('tree_desk')
+            assert self.select('单打')
+            for _ in range(3):
+                pick=next(b for b in self.state['buttons'] if 'Lv.' in b)
+                self.do('click',label=pick)
+            assert self.select('开始下一场')
+            if self.select('暂时休息'):break
+            # A lost round clears the run. Re-enter from the desk only
+            # when the game has actually returned to the field.
+            saved=self.saved()
+            assert 'alola_tree' not in saved and self.pos[0]=='alola_battle_tree'
+            assert saved.get('bp',0)==before.get('bp',0)
+            print("TREE NEW ENTRY",attempt+1,flush=True)
+        else:raise AssertionError('no battle tree win')
         saved=self.saved()
-        assert int(saved['bp'])>=1 and int(saved['alola_tree']['wins'])==1
+        assert int(saved['bp'])>int(before.get('bp',0)) and int(saved['alola_tree']['wins'])==1
+        assert [(m.get('hp'),m.get('pp'))for m in before['party']]==[(m.get('hp'),m.get('pp'))for m in saved['party']]
         print('ALOLA TREE JOURNEY PASS',self.version,self.state['turns'],flush=True)
+
+    def school_night(self):
+        """Play the six clues with a natural night-time Ultra save."""
+        assert self.version.startswith('ultra') and 'a_school' in self.state['flags']
+        self.stage('school_rumor')
+        if not self.find('school_girl') and 'as_school_girl' not in self.state['flags']:
+            raise RuntimeError('Use a night-time Ultra save (Moon is shifted twelve hours)')
+        self.stage('school_girl')
+        for clue in [0,3,2,1,4,5]:
+            assert not self.find('school_end')
+            key='school_lore'+str(clue)
+            # Travel mode flees wild encounters, including the diary ambush.
+            if self.rows[key].get('enemy'):self.do('mode',value='train')
+            self.stage(key)
+            self.do('mode',value='travel')
+        self.stage('school_end')
+        assert not self.find('school_end')
+        assert '博识眼镜' in str(self.saved()['bag'])
+        print('SCHOOL NIGHT PASS',self.version,self.state['steps'],self.state['turns'],flush=True)
 
     def postgame(self):
         assert 'a_credits' in self.state['flags']
@@ -188,10 +281,25 @@ class SidePlayer(Player):
             for k in ['rr_cyrus','rr_mirror','rr_lysandre']:self.stage(k)
             self.stage('rr_button',['红色按钮'])
             self.nurse('alola_center_seafolk')
-            for k in ['rr_ghetsis','rr_colress','rr_giovanni','rr_end']:self.stage(k)
-            old=self.saved()['money']
-            self.talk('nuggets');assert self.select('卖出')
-            assert self.saved()['money']==old+1100000
+            for k in ['rr_ghetsis','rr_colress','rr_giovanni']:self.stage(k)
+            # A shared save may already contain Big Nuggets from another region.
+            # The quest awards 55. The buyer purchases the entire inventory.
+            def nuggets(save):
+                return sum(int(i["count"]) for i in save["bag"] if i["name"]=="巨大金珠")
+            before = self.saved()
+            self.stage('rr_end')
+            reward = self.saved()
+            count = nuggets(reward)
+            assert count == nuggets(before) + 55, (nuggets(before), count)
+            self.talk('nuggets')
+            assert self.select('留着')
+            retained = self.saved()
+            assert nuggets(retained) == count and retained['money'] == reward['money']
+            self.talk('nuggets')
+            assert self.select('卖出')
+            sold = self.saved()
+            assert nuggets(sold) == 0 and sold['money'] == retained['money'] + count * 20000
+            print('NUGGET SALE PASS', self.version, 'carried', nuggets(before), 'sold', count, 'total', count * 20000, flush=True)
         else:
             self.stage('card');self.do('key_item',item='谜之卡片')
             while self.state['buttons']:self.do('back')
@@ -220,6 +328,8 @@ def main():
     ap.add_argument('--pack',type=Path)
     ap.add_argument('--godot',default='godot')
     ap.add_argument('--postgame',action='store_true')
+    ap.add_argument('--school-night',action='store_true')
+    ap.add_argument('--far-shores',action='store_true')
     ap.add_argument('--tree',action='store_true')
     ap.add_argument('--hauoli',action='store_true')
     ap.add_argument('--all-collectibles',action='store_true')
@@ -238,6 +348,8 @@ def main():
             p.version=version
             if args.hauoli:p.hauoli_events()
             elif args.all_collectibles:p.all_collectibles()
+            elif args.school_night:p.school_night()
+            elif args.far_shores:p.far_shores()
             elif args.tree:p.tree()
             elif args.postgame:p.postgame()
             else:p.collect()

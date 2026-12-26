@@ -6,7 +6,7 @@ const Hoenn := preload("res://core/hoenn_campaign.gd")
 const STARTERS := [495,498,501]
 const STARTER_NAMES := ["藤藤蛇","暖暖猪","水水獭"]
 const LEADERS := ["伯特","寇恩","天桐"]
-const SWITCHES := [Vector2i(6,7),Vector2i(6,12),Vector2i(16,7),Vector2i(16,12)]
+const SWITCHES := preload("res://core/unova_ship.gd").SWITCHES
 const ELITE := ["shauntal","grimsley","caitlin","marshal"]
 static var _book: Dictionary
 static var _maps: Dictionary
@@ -62,7 +62,7 @@ static func _point(at: Array) -> Vector2i:
 	return Vector2i(int(at[0]),int(at[1]))
 
 static func _component_for(map: Dictionary) -> Dictionary:
-	var key: String=str(map.id)+str(map.get("unova_era",""))
+	var key: String=str(map.id)+"/"+str(map.get("unova_era",""))
 	if key==_component_key:return _component
 	_component_key=key
 	_component={}
@@ -87,11 +87,16 @@ static func _near(map: Dictionary, xy: Array, used: Dictionary) -> Array:
 	if xy.size()!=2:return []
 	var cell:=_point(xy)
 	var comp:=_component_for(map)
+	var water:Array=map.get("physics",{}).get("water",[])
+	# If a visitor or a prop occupied a land-based meeting point, never
+	# move its replacement into the river on the other side of a quay.
+	var keep_dry:bool=not water.is_empty() and (cell.y<0 or cell.y>=water.size() or cell.x<0 or cell.x>=water[cell.y].size() or not int(water[cell.y][cell.x]))
 	for radius in 7:
 		for dx in range(-radius,radius+1):
 			for dy in [radius-absi(dx),absi(dx)-radius]:
 				var pos:=cell+Vector2i(dx,dy)
 				if comp.has(pos) and not used.has(pos):
+					if keep_dry and int(water[pos.y][pos.x]):continue
 					var neighbors:=0
 					for dir in [Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT]:
 						if comp.has(pos+dir):neighbors+=1
@@ -112,6 +117,11 @@ static func _actor(map: Dictionary, e: Dictionary, who: String, slot: String, us
 	if binding.has("source_at"):
 		var local_cell:=_point(binding.source_at)-_point(map.get("unova_origin",[0,0]))
 		original=[local_cell.x,local_cell.y]
+	# One event can reconvene actors from the terminal at the aircraft.
+	# Stage per scene, retaining the source identity and encounter order.
+	var stage: Dictionary=map.get("unova_staging",{}).get(e.id,{})
+	var mark: Array=stage.get(slot,[])
+	if mark.size()==2:original=mark
 	var at: Array=[]
 	# Leader podiums may belong to another floor reached by the gym's lifts or rails.
 	if (e.get("resident",false) or map.has("unova_mechanisms")) and original.size()==2 and not used.has(_point(original)):
@@ -122,6 +132,16 @@ static func _actor(map: Dictionary, e: Dictionary, who: String, slot: String, us
 	used[_point(at)]=true
 	var role: String=e.id if slot=="story" else str(e.id)+"_"+slot
 	var row: Dictionary={"at":at,"name":name,"role":role,"local_id":role,"unova_actor":name,"facing":native.get("facing","down"),"lines":[str(e.get("resident_line","我们还会再见的。"))]}
+	# A group meeting has an audience. A guest at a different door or
+	# covering a separate crossing keeps the original lookout direction.
+	if mark.size()==2 and stage.has("story") and stage.has("lines"):
+		var delta:Vector2i=_point(stage.story)-_point(at)
+		if slot=="story":row.facing="down"
+		elif delta.length_squared()<=16:
+			if absi(delta.x)>=absi(delta.y):row.facing="left" if delta.x<0 else "right"
+			else:row.facing="up" if delta.y<0 else "down"
+	var guidance:String=stage.get("lines",{}).get(slot,"")
+	if guidance!="":row.lines=[guidance]
 	if name=="控制面板":row.unova_prop="pc"
 	elif binding.has("model"):row.unova_gfx=int(binding.model)
 	if not native.is_empty():row.unova_source_actor=local
@@ -140,10 +160,15 @@ static func roster(map: Dictionary, flags: Dictionary, rows: Array) -> Array:
 			if binding.has("local_id"):reserved[int(binding.local_id)]=true
 	for r in rows:
 		if reserved.has(int(r.get("unova_local_id",-1))):continue
-		result.append(r)
+		var person:Dictionary=preload("res://core/unova_cast.gd").resident(r)
+		if person.has("seal") and not flags.get(person.seal,false):
+			person=person.duplicate()
+			person.lines=[person.sealed]
+		result.append(person)
 		used[_point(r.at)]=true
 	for w in map.get("warps",[]):used[_point(w.at)]=true
 	used[_point(map.spawn)]=true
+	for arrival in map.get("clear_entries",[]):used[_point(arrival)]=true
 	# Active events get their native actor first, permanent Gym Leaders get the remaining positions.
 	for done in [false,true]:
 		for e in entries:
@@ -152,7 +177,9 @@ static func roster(map: Dictionary, flags: Dictionary, rows: Array) -> Array:
 				if not e.get("resident",false) or not flags.get(e.id,false):continue
 			elif not _active(e,flags):continue
 			var cast: Array=[e.who]
-			if not done:cast.append_array(e.get("guests",[]))
+			if not done:
+				for guest in e.get("guests",[]):
+					if e.id!="u2_sewers" or str(flags.get("sewer_speaker",""))==guest:cast.append(guest)
 			if e.who=="三曜道馆馆主":
 				for leader in LEADERS:
 					if leader!=_who(e.who,flags):cast.append(leader)
@@ -160,27 +187,49 @@ static func roster(map: Dictionary, flags: Dictionary, rows: Array) -> Array:
 				var name:=_who(cast[j],flags)
 				if names.has(name):continue
 				var slot: String="story" if j==0 else "guest%d"%j
+				if e.id=="u2_sewers" and j>0:slot="guest%d"%(e.guests.find(name)+1)
 				var row:=_actor(map,e,name,slot,used,flags)
 				if row.is_empty():continue
 				if done:row.lines=["这枚徽章已经是你的了。下一个目标，就由你自己决定。"]
 				result.append(row)
 				names[name]=true
+	# A crowd may recede as the story moves indoors. Give the active cast
+	# priority over visitors. Never add transient people to the saved map.
+	for visit in map.get("street_visits",[]):
+		if not flags.get(visit.after,false) or flags.get(visit.before,false): continue
+		if visit.before=="u2_sewers" and flags.get("sewer_clear",false):continue
+		var pos:=_point(visit.person.at)
+		if used.has(pos):continue
+		used[pos]=true
+		result.append(visit.person.duplicate(true))
 	return result
 
-static func gate(target: Dictionary, flags: Dictionary, _current: Dictionary={}) -> String:
+static func gate(target: Dictionary, flags: Dictionary, current: Dictionary={}) -> String:
 	if not eligible(target.get("unova_requires",[]),flags):return target.get("unova_denied","这条路还没有开放。")
 	if target.get("region","unova")!="unova":return ""
 	var mid: String=target.get("map","")
+	if current.has("reversal_branch") or current.get("id","")=="unova_reverse":
+		var climb:=preload("res://core/unova_reversal.gd").gate(target,flags,current)
+		if climb!="":return climb
 	if mid=="unova_bw_zone_352" and not flags.get("u1_ghetsis",false):
 		return "请在结束合众之旅后再来修行岩屋。"
+	# Seal the three approaches, never a cart between galleries. A legacy
+	# save inside the mine or its ruin is still free to walk back out.
+	if mid in ["unova_b2_zone_506","unova_b2_zone_507","unova_b2_zone_508"] and not flags.get("u2_champion",false):
+		if current.get("id","") not in ["unova_b2_zone_506","unova_b2_zone_507","unova_b2_zone_508","unova_b2_zone_565"]:
+			return "矿车还在运送矿石。打赢本届合众联盟后，菊老大之路会开放客运。"
 	if mid=="unova_b2_zone_586" and not flags.get("us_dressing_room",false):
 		return "每部电影都以好结局上映后，专属更衣室才会开放。"
 	if not mid.begins_with("unova_"):return ""
 	var arc:=chapter(flags)
 	if not flags.get("u1_started",false):return "" if mid in ["unova_nuvema","unova_bw_home_1f","unova_bw_home_2f"] else "先到鹿子镇，开始合众的旅程。"
-	var rule: Dictionary=data().gates[str(arc)].get(mid,{})
+	# The champion award clears the rematch seals while the player is
+	# still in the throne room. They restrict the ascent only.
+	var stairs: String="unova_bw_zone_138" if arc==1 else "unova_b2_zone_138"
+	if mid==stairs and current.get("id","")=="unova_champion_room":return ""
+	var rule: Dictionary=data().gates[str(arc)].get("unova_black_city" if mid=="unova_white_forest" else mid,{})
 	if not eligible(rule.get("require",[]),flags):return rule.message
-	if mid=="unova_champion_room" and flags.get("u1_ghetsis" if arc==1 else "u2_champion",false):
+	if mid in ["unova_champion_room",stairs] and flags.get("u1_ghetsis" if arc==1 else "u2_champion",false):
 		for key in ELITE:
 			if not flags.get("u%d_again_%s"%[arc,key],false):return "再次挑战冠军前，需要在本轮重新击败四位天王。"
 	return ""
@@ -241,10 +290,8 @@ static func _room(g) -> bool:
 	return false
 
 static func bed(g, front: Vector2i) -> bool:
-	# Black 2 Frigate cabins 15 and 20 share these rectangular bed interaction regions.
-	if g.world.map_data.get("unova_zone","") not in ["plasma_frigate_15","plasma_frigate_20"]:return false
-	var cell:=front+_point(g.world.map_data.get("unova_origin",[0,0]))
-	if cell.x not in [23,24,26,27] or cell.y not in [2,3,4,6,7,8,9]:return false
+	var beds:Array=g.world.map_data.get("unova_bunks",[])
+	if beds.is_empty() or not beds.any(func(pos):return _point(pos)==front):return false
 	g._pick("船舱的床铺很干净，要休息一下吗？",["休息","离开"],func(i):
 		if i==0:
 			g._heal_party()
@@ -252,8 +299,24 @@ static func bed(g, front: Vector2i) -> bool:
 			g._dialog(["小悠和伙伴们睡了一觉，体力恢复了。"]),func():pass)
 	return true
 
+static func _ferris(g)->void:
+	await preload("res://core/unova_funfair.gd").board(g,"u1_ferris")
+	g._story_step()
+
 static func prompt(g, act: Dictionary) -> bool:
+	if act.has("unova_bell"):
+		preload("res://core/unova_bell.gd").ring(g,true)
+		return true
+	if act.has("unova_ferris"):
+		_ferris(g)
+		return true
 	var flags: Dictionary=g._flags()
+	# Speakers enter from the old tunnel in turn. The temporary scene
+	# belongs to this conversation, never to the player's save flags.
+	if g.cur_story.get("id","")=="u2_sewers" and act.has("say"):
+		var speaker:String=act.get("who","")
+		if act.get("sewer_clear",false):
+			g.world.refresh_story_actors(flags.merged({"sewer_speaker":speaker,"sewer_clear":true},true))
 	if act.get("battle",{}).get("battle_type","")=="rotation":
 		var ready: Array=g.save_data.party.filter(func(m):return int(m.get("species_id",0))>0 and int(m.get("hp",0))>0 and not m.get("egg",false))
 		if ready.size()<3:
@@ -329,7 +392,9 @@ static func action(g, act: Dictionary) -> void:
 			partner.hp_text="%d/%d"%[int(partner.hp),int(partner.max_hp)]
 			partner.erase("status")
 			partner.pp=partner.moves.map(func(mid):return int(g.get_node("/root/Data").move_of(int(mid)).get("pp",1)))
-	if act.has("unova_key") and g._bag_count(act.unova_key)==0:g._give_item(act.unova_key,1,"key")
+	if act.has("unova_key"):
+		if act.unova_key in ["物品箱","装饰物盒"]:preload("res://core/unova_side_activities.gd").prop_case(g)
+		elif g._bag_count(act.unova_key)==0:g._give_item(act.unova_key,1,"key")
 	if act.has("unova_badge"):g._grant_badge(act.unova_badge)
 	if act.has("unova_warp"):
 		var map: Dictionary=g.get_node("/root/Data").load_map("unova",act.unova_warp)
@@ -420,8 +485,8 @@ static func use(g, name: String) -> bool:
 				if i==0:g._dialog([line],"C 装置")
 				elif i==1:g._open_world_atlas(false)
 				else:g._open_dex())
-		"装饰物盒":
-			g._dialog(["把它带到雷文市音乐剧会馆，在团长处为宝可梦报名登台。"],name)
+		"装饰物盒","物品箱":
+			preload("res://core/unova_side_activities.gd").use_item(g,name)
 		"跑步鞋":g._dialog(["移动时按住 B 就能跑步。"],name)
 		"光明石","等离子卡","阿克罗玛机器","给阿修的地图","龙之骨":
 			var event_id: String={"光明石":"u1_reshiram","等离子卡":"u2_password","阿克罗玛机器":"u2_crustle","给阿修的地图":"u2_ranch_rival","龙之骨":"u1_skull_back"}[name]
@@ -437,10 +502,19 @@ static func use(g, name: String) -> bool:
 		_:return false
 	return true
 
-static func evolution(mon: Dictionary) -> Dictionary:
+static func evolution(mon: Dictionary,field:Dictionary={}) -> Dictionary:
+	if mon.get("held","")=="EVERSTONE":return {}
 	var sid:=int(mon.get("species_id",0))
+	if str(mon.get("form","")).is_empty():
+		match field.get("field_evolution",""):
+			"ice":
+				if sid==133:return {"to":471,"form":""}
+			"moss":
+				if sid==133:return {"to":470,"form":""}
+			"magnet":
+				if sid in [82,299]:return {"to":462 if sid==82 else 476,"form":""}
 	var levels: Dictionary={495:17,496:36,498:17,499:36,501:17,502:36}
 	if levels.has(sid) and str(mon.get("form","")).is_empty():
-		if mon.get("held","")=="EVERSTONE" or int(mon.get("level",1))<int(levels[sid]):return {}
+		if int(mon.get("level",1))<int(levels[sid]):return {}
 		return {"to":sid+1,"form":""}
 	return preload("res://core/growth.gd").evolution_of(mon)
