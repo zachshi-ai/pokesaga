@@ -64,20 +64,71 @@ window.Stage = (() => {
     tell("浏览器保存失败。请回到标题页导出存档，避免丢失进度。");
   }
 
+  function usableSize() {
+    const shell=id("console"), css=getComputedStyle(shell);
+    const px=key=>parseFloat(css[key])||0;
+    return {
+      w:shell.clientWidth-px("paddingLeft")-px("paddingRight"),
+      h:shell.clientHeight-px("paddingTop")-px("paddingBottom")
+    };
+  }
+  function setupDisplay() {
+    const shell=id("console"), button=id("expand");
+    const icon=button.querySelector("path"), widen=icon.getAttribute("d");
+    let native=!!(document.fullscreenEnabled && shell.requestFullscreen);
+    function fitTools() {
+      const {w,h}=usableSize();
+      const expanded=shell.classList.contains("expanded");
+      // Use 44 px plus two 4 px gutters. Never shrink the picture on a
+      // tablet that already has unused space below the game.
+      const side=Math.min(w-52,h*1.5);
+      const below=Math.min(w,(h-44)*1.5);
+      shell.classList.toggle("side-rail",h>=150 && w>h && (
+        expanded ? side>below : h<=570 && w>=h*1.5+52
+      ));
+    }
+    window.addEventListener("resize",fitTools);
+    function render(expanded) {
+      const full=document.fullscreenElement===shell;
+      shell.classList.toggle("expanded",expanded);
+      fitTools();
+      const text=expanded?(full?"退出全屏":"收起"):(native?"全屏":"展开");
+      button.setAttribute("aria-label",text);
+      button.title=text;
+      button.querySelector("span").textContent=text;
+      icon.setAttribute("d",expanded?"M9 4v5H4m11-5v5h5m0 6h-5v5M4 15h5v5":widen);
+      shell.dispatchEvent(new Event("layoutchange"));
+    }
+    document.addEventListener("fullscreenchange",()=>{
+      render(document.fullscreenElement===shell);
+      activate();
+    });
+    button.onclick=async()=>{
+      if (document.fullscreenElement===shell) {
+        try { await document.exitFullscreen(); }
+        catch (_) { tell("请使用浏览器的退出全屏操作。"); }
+      } else if (shell.classList.contains("expanded")) {
+        render(false);
+      } else if (native) {
+        try { await shell.requestFullscreen({navigationUI:"hide"}); }
+        catch (_) {
+          // Keep browser chrome intact. Use only the space inside the page.
+          native=false;
+          render(true);
+          tell("已在页面内展开。再次点收起图标可还原。");
+        }
+      } else render(true);
+      activate();
+    };
+    render(false);
+  }
+
   function setupTools() {
     canvas.addEventListener("contextmenu",e=>e.preventDefault());
     id("retry").onclick = () => location.reload();
     id("help").onclick = () => id("guide").showModal();
     id("guide").onclose = activate;
-    id("expand").hidden = !document.fullscreenEnabled;
-    id("expand").onclick = async () => {
-      try {
-        if (document.fullscreenElement) await document.exitFullscreen();
-        else await id("console").requestFullscreen({navigationUI:"hide"});
-      } catch (_) { tell("此浏览器不能切换全屏。"); }
-      activate();
-    };
-    document.addEventListener("fullscreenchange",activate);
+    setupDisplay();
     canvas.addEventListener("webglcontextlost",()=>tell("画面暂时中断，正在等待显卡恢复。"));
     document.addEventListener("keydown",e=>{
       if (document.activeElement === canvas && ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"," "].includes(e.key)) e.preventDefault();
@@ -131,14 +182,11 @@ window.Stage = (() => {
     const release=()=>{ for(const finger of Array.from(held.keys())) switchKey(finger,null); };
     const resize=()=>{
       release();
-      const css=getComputedStyle(id("console"));
-      const px=key=>parseFloat(css[key])||0;
-      const h=id("console").clientHeight-px("paddingTop")-px("paddingBottom");
-      const w=id("console").clientWidth-px("paddingLeft")-px("paddingRight");
+      const {w,h}=usableSize();
       const height=innerHeight;
       const padHeight=3*Math.min(innerWidth*.15,height*.085,74)+height*.076+44;
       const enough=matchMedia("(orientation:portrait) and (min-height:520px) and (max-width:920px)").matches
-        && h>=w*2/3+padHeight+(document.fullscreenElement?8:69);
+        && h>=w*2/3+padHeight+(id("console").classList.contains("expanded")?60:69);
       id("console").classList.toggle("has-deck",enough);
       if (docked!==enough) {
         docked=enough;
@@ -186,7 +234,7 @@ window.Stage = (() => {
     window.addEventListener("resize",resize);
     window.addEventListener("blur",release);
     document.addEventListener("visibilitychange",release);
-    document.addEventListener("fullscreenchange",resize);
+    id("console").addEventListener("layoutchange",resize);
     resize();
   }
   window.PokeSagaFiles = {
