@@ -1,0 +1,209 @@
+地区	场景	地图编号	名称	未计入的原因	数据文件
+神奥	白金	sinnoh_communication_club_colosseum_2p	通信俱乐部·双人竞技场	通信或记录交互专用区	content/platinum_native/maps/sinnoh_communication_club_colosseum_2p.json
+神奥	白金	sinnoh_communication_club_colosseum_4p	通信俱乐部·四人竞技场	通信或记录交互专用区	content/platinum_native/maps/sinnoh_communication_club_colosseum_4p.json
+神奥	白金	sinnoh_eterna_city_dp_gym	百代市·旧道馆	旧版场景，白金使用独立布局	content/platinum_native/maps/sinnoh_eterna_city_dp_gym.json
+神奥	白金	sinnoh_hearthome_city_dp_gym_elevator_room_1	家缘市·旧道馆升降室1	旧版场景，白金使用独立布局	content/platinum_native/maps/sinnoh_hearthome_city_dp_gym_elevator_room_1.json
+神奥	白金	sinnoh_hearthome_city_dp_gym_elevator_room_2	家缘市·旧道馆升降室2	旧版场景，白金使用独立布局	content/platinum_native/maps/sinnoh_hearthome_city_dp_gym_elevator_room_2.json
+神奥	白金	sinnoh_hearthome_city_dp_gym_leader_room	家缘市·旧道馆馆主室	旧版场景，白金使用独立布局	content/platinum_native/maps/sinnoh_hearthome_city_dp_gym_leader_room.json
+神奥	白金	sinnoh_hearthome_city_dp_gym_trainer_room_1	家缘市·旧道馆训练家室1	旧版场景，白金使用独立布局	content/platinum_native/maps/sinnoh_hearthome_city_dp_gym_trainer_room_1.json
+神奥	白金	sinnoh_hearthome_city_dp_gym_trainer_room_2	家缘市·旧道馆训练家室2	旧版场景，白金使用独立布局	content/platinum_native/maps/sinnoh_hearthome_city_dp_gym_trainer_room_2.json
+神奥	白金	sinnoh_hearthome_city_dp_gym_trainer_room_3	家缘市·旧道馆训练家室3	旧版场景，白金使用独立布局	content/platinum_native/maps/sinnoh_hearthome_city_dp_gym_trainer_room_3.json
+神奥	白金	sinnoh_hearthome_city_dp_gym_trainer_room_4	家缘市·旧道馆训练家室4	旧版场景，白金使用独立布局	content/platinum_native/maps/sinnoh_hearthome_city_dp_gym_trainer_room_4.json
+神奥	白金	sinnoh_hearthome_city_dp_gym_trainer_room_5	家缘市·旧道馆训练家室5	旧版场景，白金使用独立布局	content/platinum_native/maps/sinnoh_hearthome_city_dp_gym_trainer_room_5.json
+神奥	白金	sinnoh_hearthome_city_dp_gym_trainer_room_6	家缘市·旧道馆训练家室6	旧版场景，白金使用独立布局	content/platinum_native/maps/sinnoh_hearthome_city_dp_gym_trainer_room_6.json
+神奥	白金	sinnoh_pastoria_city_dp_great_marsh	野原市·旧大湿地	旧版场景，白金使用独立布局	content/platinum_native/maps/sinnoh_pastoria_city_dp_great_marsh.json
+神奥	白金	sinnoh_record_mixing_room	混合记录室	通信或记录交互专用区	content/platinum_native/maps/sinnoh_record_mixing_room.json
+神奥	白金	sinnoh_union_room	联合交谊厅	通信或记录交互专用区	content/platinum_native/maps/sinnoh_union_room.json
+神奥	白金	sinnoh_unknown_197	黑金炭坑·1层	无独立出入口，与 sinnoh_mine 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_197.json
+神奥	白金	sinnoh_unknown_250	伙伴公园	无独立出入口，与现有步行地图的碰撞数据不同，未单独重铺	content/platinum_native/maps/sinnoh_unknown_250.json
+神奥	白金	sinnoh_unknown_255	花苑花田	无独立出入口，与 sinnoh_floaroma_meadow 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_255.json
+神奥	白金	sinnoh_unknown_275	民居	无独立出入口，与现有步行地图的碰撞数据不同，未单独重铺	content/platinum_native/maps/sinnoh_unknown_275.json
+神奥	白金	sinnoh_unknown_304	互动广场关口	无独立出入口，与现有步行地图的碰撞数据不同，未单独重铺	content/platinum_native/maps/sinnoh_unknown_304.json
+神奥	白金	sinnoh_unknown_324	神秘地带	无独立出入口，与现有步行地图的碰撞数据不同，未单独重铺	content/platinum_native/maps/sinnoh_unknown_324.json
+神奥	白金	sinnoh_unknown_325	神秘地带	无独立出入口，与现有步行地图的碰撞数据不同，未单独重铺	content/platinum_native/maps/sinnoh_unknown_325.json
+神奥	白金	sinnoh_unknown_511	起始之殿	无独立出入口，与 sinnoh_hall_of_origin 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_511.json
+神奥	白金	sinnoh_unknown_533	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_1 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_533.json
+神奥	白金	sinnoh_unknown_534	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_1 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_534.json
+神奥	白金	sinnoh_unknown_535	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_3 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_535.json
+神奥	白金	sinnoh_unknown_536	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_3 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_536.json
+神奥	白金	sinnoh_unknown_537	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_5 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_537.json
+神奥	白金	sinnoh_unknown_538	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_5 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_538.json
+神奥	白金	sinnoh_unknown_539	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_1 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_539.json
+神奥	白金	sinnoh_unknown_540	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_1 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_540.json
+神奥	白金	sinnoh_unknown_541	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_3 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_541.json
+神奥	白金	sinnoh_unknown_542	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_3 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_542.json
+神奥	白金	sinnoh_unknown_543	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_5 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_543.json
+神奥	白金	sinnoh_unknown_544	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_5 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_544.json
+神奥	白金	sinnoh_unknown_545	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_1 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_545.json
+神奥	白金	sinnoh_unknown_546	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_1 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_546.json
+神奥	白金	sinnoh_unknown_547	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_3 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_547.json
+神奥	白金	sinnoh_unknown_548	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_3 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_548.json
+神奥	白金	sinnoh_unknown_549	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_5 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_549.json
+神奥	白金	sinnoh_unknown_550	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_5 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_550.json
+神奥	白金	sinnoh_unknown_551	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_1 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_551.json
+神奥	白金	sinnoh_unknown_552	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_1 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_552.json
+神奥	白金	sinnoh_unknown_553	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_3 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_553.json
+神奥	白金	sinnoh_unknown_554	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_3 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_554.json
+神奥	白金	sinnoh_unknown_555	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_5 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_555.json
+神奥	白金	sinnoh_unknown_556	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_5 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_556.json
+神奥	白金	sinnoh_unknown_557	归途洞窟·迷宫	无独立出入口，与 sinnoh_turnback_cave_pillar_1_room_5 的尺寸及碰撞数据相同	content/platinum_native/maps/sinnoh_unknown_557.json
+神奥	白金	sinnoh_unknown_561	对战塔	无独立出入口，与现有步行地图的碰撞数据不同，未单独重铺	content/platinum_native/maps/sinnoh_unknown_561.json
+神奥	白金	sinnoh_unknown_570	毁坏的世界	无独立出入口，与现有步行地图的碰撞数据不同，未单独重铺	content/platinum_native/maps/sinnoh_unknown_570.json
+神奥	白金	sinnoh_unknown_572	银河百代大厦·1层	无独立出入口，与现有步行地图的碰撞数据不同，未单独重铺	content/platinum_native/maps/sinnoh_unknown_572.json
+神奥	白金	sinnoh_unknown_578	毁坏的世界	无独立出入口，与现有步行地图的碰撞数据不同，未单独重铺	content/platinum_native/maps/sinnoh_unknown_578.json
+神奥	白金	sinnoh_wifi_plaza_entrance	无线广场入口	通信或记录交互专用区	content/platinum_native/maps/sinnoh_wifi_plaza_entrance.json
+合众	两年后	unova_10	10号道路	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_10.json
+合众	两年后	unova_b2_zone_132	合众关口·132	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_132.json
+合众	两年后	unova_b2_zone_139	合众联盟·139	旧版联盟过场中庭副本	content/unova_native/b2/unova_b2_zone_139.json
+合众	两年后	unova_b2_zone_147	联合塔	联合塔按网络交换国家生成访客楼层	content/unova_native/b2/unova_b2_zone_147.json
+合众	两年后	unova_b2_zone_148	联合塔·148	联合塔按网络交换国家生成访客楼层	content/unova_native/b2/unova_b2_zone_148.json
+合众	两年后	unova_b2_zone_149	联合塔·149	联合塔按网络交换国家生成访客楼层	content/unova_native/b2/unova_b2_zone_149.json
+合众	两年后	unova_b2_zone_150	联机接待厅·150	本地联机接待区或通信对战房间	content/unova_native/b2/unova_b2_zone_150.json
+合众	两年后	unova_b2_zone_151	联机接待厅·151	本地联机接待区或通信对战房间	content/unova_native/b2/unova_b2_zone_151.json
+合众	两年后	unova_b2_zone_162	古代城·162	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_162.json
+合众	两年后	unova_b2_zone_163	古代城·163	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_163.json
+合众	两年后	unova_b2_zone_164	古代城·164	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_164.json
+合众	两年后	unova_b2_zone_165	古代城·165	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_165.json
+合众	两年后	unova_b2_zone_166	古代城·166	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_166.json
+合众	两年后	unova_b2_zone_167	古代城·167	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_167.json
+合众	两年后	unova_b2_zone_168	古代城·168	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_168.json
+合众	两年后	unova_b2_zone_169	古代城·169	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_169.json
+合众	两年后	unova_b2_zone_170	古代城·170	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_170.json
+合众	两年后	unova_b2_zone_171	古代城·171	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_171.json
+合众	两年后	unova_b2_zone_172	古代城·172	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_172.json
+合众	两年后	unova_b2_zone_173	古代城·173	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_173.json
+合众	两年后	unova_b2_zone_174	古代城·174	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_174.json
+合众	两年后	unova_b2_zone_177	古代城·177	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_177.json
+合众	两年后	unova_b2_zone_179	古代城·179	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_179.json
+合众	两年后	unova_b2_zone_183	古代城·183	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_183.json
+合众	两年后	unova_b2_zone_184	古代城·184	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_184.json
+合众	两年后	unova_b2_zone_185	古代城·185	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_185.json
+合众	两年后	unova_b2_zone_186	古代城·186	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_186.json
+合众	两年后	unova_b2_zone_187	古代城·187	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_187.json
+合众	两年后	unova_b2_zone_188	古代城·188	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_188.json
+合众	两年后	unova_b2_zone_189	古代城·189	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_189.json
+合众	两年后	unova_b2_zone_190	古代城·190	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_190.json
+合众	两年后	unova_b2_zone_215	冠军之路·215	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_215.json
+合众	两年后	unova_b2_zone_216	冠军之路·216	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_216.json
+合众	两年后	unova_b2_zone_217	冠军之路·217	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_217.json
+合众	两年后	unova_b2_zone_218	冠军之路·218	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_218.json
+合众	两年后	unova_b2_zone_219	冠军之路·219	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_219.json
+合众	两年后	unova_b2_zone_220	冠军之路·220	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_220.json
+合众	两年后	unova_b2_zone_221	冠军之路·221	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_221.json
+合众	两年后	unova_b2_zone_222	冠军之路·222	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_222.json
+合众	两年后	unova_b2_zone_223	冠军之路·223	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_223.json
+合众	两年后	unova_b2_zone_224	冠军之路·224	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_224.json
+合众	两年后	unova_b2_zone_225	冠军之路·225	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_225.json
+合众	两年后	unova_b2_zone_226	冠军之路·226	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_226.json
+合众	两年后	unova_b2_zone_227	冠军之路·227	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_227.json
+合众	两年后	unova_b2_zone_229	试炼之间·229	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_229.json
+合众	两年后	unova_b2_zone_262	村庄桥·262	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_262.json
+合众	两年后	unova_b2_zone_265	Ｎ的城堡·265	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_265.json
+合众	两年后	unova_b2_zone_266	Ｎ的城堡·266	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_266.json
+合众	两年后	unova_b2_zone_267	Ｎ的城堡·267	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_267.json
+合众	两年后	unova_b2_zone_268	Ｎ的城堡·268	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_268.json
+合众	两年后	unova_b2_zone_269	Ｎ的城堡·269	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_269.json
+合众	两年后	unova_b2_zone_270	Ｎ的城堡·270	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_270.json
+合众	两年后	unova_b2_zone_271	Ｎ的城堡·271	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_271.json
+合众	两年后	unova_b2_zone_272	Ｎ的城堡·272	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_272.json
+合众	两年后	unova_b2_zone_275	Ｎ的城堡·275	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_275.json
+合众	两年后	unova_b2_zone_276	Ｎ的城堡·276	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_276.json
+合众	两年后	unova_b2_zone_279	连入	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_279.json
+合众	两年后	unova_b2_zone_280	连入之森·280	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_280.json
+合众	两年后	unova_b2_zone_281	连入之森·281	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_281.json
+合众	两年后	unova_b2_zone_282	连入之森·282	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_282.json
+合众	两年后	unova_b2_zone_283	连入之森·283	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_283.json
+合众	两年后	unova_b2_zone_284	连入之森·284	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_284.json
+合众	两年后	unova_b2_zone_285	连入之森·285	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_285.json
+合众	两年后	unova_b2_zone_286	连入之森·286	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_286.json
+合众	两年后	unova_b2_zone_287	连入之森·287	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_287.json
+合众	两年后	unova_b2_zone_288	连入之森·288	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_288.json
+合众	两年后	unova_b2_zone_289	雷文市	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_289.json
+合众	两年后	unova_b2_zone_290	帆巴市	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_290.json
+合众	两年后	unova_b2_zone_291	吹寄市	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_291.json
+合众	两年后	unova_b2_zone_292	雪花市	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_292.json
+合众	两年后	unova_b2_zone_293	双龙市	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_293.json
+合众	两年后	unova_b2_zone_294	黑色市	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_294.json
+合众	两年后	unova_b2_zone_295	白色森林	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_295.json
+合众	两年后	unova_b2_zone_296	冷冻仓库	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_296.json
+合众	两年后	unova_b2_zone_297	电气石洞穴	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_297.json
+合众	两年后	unova_b2_zone_298	罗斯山	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_298.json
+合众	两年后	unova_b2_zone_299	龙螺旋之塔	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_299.json
+合众	两年后	unova_b2_zone_3	黑色市·3	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_3.json
+合众	两年后	unova_b2_zone_301	帆巴吊桥	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_301.json
+合众	两年后	unova_b2_zone_302	圆筒桥	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_302.json
+合众	两年后	unova_b2_zone_303	奇幻桥	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_303.json
+合众	两年后	unova_b2_zone_304	5号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_304.json
+合众	两年后	unova_b2_zone_305	6号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_305.json
+合众	两年后	unova_b2_zone_306	7号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_306.json
+合众	两年后	unova_b2_zone_307	8号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_307.json
+合众	两年后	unova_b2_zone_308	9号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_308.json
+合众	两年后	unova_b2_zone_309	11号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_309.json
+合众	两年后	unova_b2_zone_310	12号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_310.json
+合众	两年后	unova_b2_zone_311	13号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_311.json
+合众	两年后	unova_b2_zone_312	14号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_312.json
+合众	两年后	unova_b2_zone_313	15号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_313.json
+合众	两年后	unova_b2_zone_314	16号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_314.json
+合众	两年后	unova_b2_zone_315	笼目镇	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_315.json
+合众	两年后	unova_b2_zone_316	涟漪镇	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/b2/unova_b2_zone_316.json
+合众	两年后	unova_b2_zone_352	修行岩屋	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_352.json
+合众	两年后	unova_b2_zone_353	修行岩屋·353	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_353.json
+合众	两年后	unova_b2_zone_354	修行岩屋·354	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_354.json
+合众	两年后	unova_b2_zone_356	10号道路·356	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_356.json
+合众	两年后	unova_b2_zone_357	10号道路·357	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_357.json
+合众	两年后	unova_b2_zone_358	10号道路·358	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_358.json
+合众	两年后	unova_b2_zone_359	10号道路·359	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_359.json
+合众	两年后	unova_b2_zone_360	10号道路·360	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_360.json
+合众	两年后	unova_b2_zone_361	10号道路·361	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_361.json
+合众	两年后	unova_b2_zone_362	10号道路·362	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_362.json
+合众	两年后	unova_b2_zone_363	10号道路·363	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_363.json
+合众	两年后	unova_b2_zone_364	10号道路·364	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_364.json
+合众	两年后	unova_b2_zone_386	迷幻森林·386	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_386.json
+合众	两年后	unova_b2_zone_4	黑色市·4	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_4.json
+合众	两年后	unova_b2_zone_417	涟漪镇·417	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_417.json
+合众	两年后	unova_b2_zone_422	联机接待厅	本地联机接待区或通信对战房间	content/unova_native/b2/unova_b2_zone_422.json
+合众	两年后	unova_b2_zone_90	合众关口·90	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_b2_zone_90.json
+合众	两年后	unova_ns_castle_entry	Ｎ的城堡	同一空置矩阵 / 未使用的旧版或测试场景	content/unova_native/b2/unova_ns_castle_entry.json
+合众	两年前	unova_bw_zone_147	联合塔	联合塔按网络交换国家生成访客楼层	content/unova_native/bw/unova_bw_zone_147.json
+合众	两年前	unova_bw_zone_148	联合塔·148	联合塔按网络交换国家生成访客楼层	content/unova_native/bw/unova_bw_zone_148.json
+合众	两年前	unova_bw_zone_149	联合塔·149	联合塔按网络交换国家生成访客楼层	content/unova_native/bw/unova_bw_zone_149.json
+合众	两年前	unova_bw_zone_150	联机接待厅·宝可梦中心	本地联机接待区或通信对战房间	content/unova_native/bw/unova_bw_zone_150.json
+合众	两年前	unova_bw_zone_151	联机接待厅·宝可梦中心	本地联机接待区或通信对战房间	content/unova_native/bw/unova_bw_zone_151.json
+合众	两年前	unova_bw_zone_279	连入	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_279.json
+合众	两年前	unova_bw_zone_280	连入之森·280	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_280.json
+合众	两年前	unova_bw_zone_281	连入之森·281	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_281.json
+合众	两年前	unova_bw_zone_282	连入之森·282	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_282.json
+合众	两年前	unova_bw_zone_283	连入之森·283	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_283.json
+合众	两年前	unova_bw_zone_284	连入之森·284	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_284.json
+合众	两年前	unova_bw_zone_285	连入之森·285	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_285.json
+合众	两年前	unova_bw_zone_286	连入之森·286	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_286.json
+合众	两年前	unova_bw_zone_287	连入之森·287	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_287.json
+合众	两年前	unova_bw_zone_288	连入之森·288	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_288.json
+合众	两年前	unova_bw_zone_289	雷文市	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_289.json
+合众	两年前	unova_bw_zone_290	帆巴市	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_290.json
+合众	两年前	unova_bw_zone_291	吹寄市	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_291.json
+合众	两年前	unova_bw_zone_292	雪花市	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_292.json
+合众	两年前	unova_bw_zone_293	双龙市	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_293.json
+合众	两年前	unova_bw_zone_294	黑色市	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_294.json
+合众	两年前	unova_bw_zone_295	白色森林	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_295.json
+合众	两年前	unova_bw_zone_296	冷冻仓库	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_296.json
+合众	两年前	unova_bw_zone_297	电气石洞穴	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_297.json
+合众	两年前	unova_bw_zone_298	罗斯山	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_298.json
+合众	两年前	unova_bw_zone_299	龙螺旋之塔	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_299.json
+合众	两年前	unova_bw_zone_301	帆巴吊桥	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_301.json
+合众	两年前	unova_bw_zone_302	圆筒桥	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_302.json
+合众	两年前	unova_bw_zone_303	奇幻桥	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_303.json
+合众	两年前	unova_bw_zone_304	5号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_304.json
+合众	两年前	unova_bw_zone_305	6号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_305.json
+合众	两年前	unova_bw_zone_306	7号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_306.json
+合众	两年前	unova_bw_zone_307	8号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_307.json
+合众	两年前	unova_bw_zone_308	9号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_308.json
+合众	两年前	unova_bw_zone_309	11号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_309.json
+合众	两年前	unova_bw_zone_310	12号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_310.json
+合众	两年前	unova_bw_zone_311	13号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_311.json
+合众	两年前	unova_bw_zone_312	14号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_312.json
+合众	两年前	unova_bw_zone_313	15号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_313.json
+合众	两年前	unova_bw_zone_314	16号道路	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_314.json
+合众	两年前	unova_bw_zone_315	笼目镇	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_315.json
+合众	两年前	unova_bw_zone_316	涟漪镇	C-Gear 连入 / 无线造访其他玩家世界的专用矩阵	content/unova_native/bw/unova_bw_zone_316.json
+合众	两年前	unova_bw_zone_422	联机接待厅·宝可梦中心	本地联机接待区或通信对战房间	content/unova_native/bw/unova_bw_zone_422.json

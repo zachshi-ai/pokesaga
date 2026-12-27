@@ -37,6 +37,21 @@ def corral(p,x,y,w,h,stock,handle):
     p.objects[-1].update(reading=True,pen_bell=True)
     def draw(im):
         d=ImageDraw.Draw(im)
+        # The inside is occupied by live companions, including those
+        # left by the player. Straw is flush and the trough hugs the rail.
+        from .tiles import speckle
+        for i,j in sorted(inner):
+            n=speckle(i,j,p.salt)
+            if n%3==0:continue
+            a=i*16+6+n%5;b=j*16+5+(n//7)%6
+            for k in range(3):
+                d.line((a-4+k*3,b+2,a+k*2,b-3+k),fill="#aa8847",width=2)
+                d.line((a-4+k*3,b+1,a+k*2,b-4+k),fill="#f0ce78")
+        a=x*16+22;b=y*16+11
+        wood(d,a,b,a+42,b+12)
+        d.rectangle((a+2,b+2,a+40,b+8),fill="#52899d",outline=INK)
+        d.line((a+8,b+4,a+18,b+4),fill="#aeefe6")
+        d.line((a+28,b+6,a+34,b+6),fill="#aeefe6")
         u=handle*16;v=bottom*16
         wood(d,u,v+3,u+15,v+13)
         d.rectangle((u+5,v+1,u+10,v+6),GOLD,INK)
@@ -74,7 +89,13 @@ def ranch(p):
     p.lane(2,(56,51),(62,49),(68,49),(69,56))
     p.lane(2,(82,61),(82,47),(74,42),(69,42),(63,47),(62,49))
     p.lane(2,(73,79),(82,77),(82,68))
-    p.plaza("trail",(53,57,61,64),(27,51,36,57),(47,18,55,24))
+    p.plaza("trail",(54,59,59,63),(29,52,34,56),(48,19,54,23))
+    p.verge("meadow",(58,57,61,59),(60,62,63,63),(67,62,69,63),(69,58,72,60),(37,50,39,52))
+    p.bed("mix",(58,57,59,59),(71,58,72,60),(37,50,39,52))
+    p.rail("fence",(60,58),(62,58))
+    p.rail("fence",(70,60),(72,60))
+    p.prop("hay",(61,59),(71,59),(42,49))
+    p.grove("tree",(37,72,41,77),(39,46,43,49),(74,55,78,58))
     p.square("teak",(68,50,76,52))
     p.venue("nursery",72,50,3,6,house)
     crossing(p,56,38,46,True,"fence","plank")
@@ -194,7 +215,9 @@ def yard(p):
     p.lane(2,(16,37),(20,37),(25,37))
     p.lane(2,(30,53),(21,57),(14,57),(8,54))
     p.lane(2,(30,53),(38,53),(43,56),(49,54))
-    p.plaza("trail",(27,39,33,44),(27,51,33,55),(39,37,46,42))
+    p.plaza("trail",(28,39,32,43),(28,51,32,54),(40,38,45,41))
+    p.verge("meadow",(20,38,21,39),(33,40,35,41),(40,39,42,40),(23,42,26,43))
+    p.bed("mix",(20,38,21,39),(33,40,35,41),(23,42,26,43))
     crossing(p,30,45,51,True,"white","plank")
     porch(p,30,37)
     corral(p,28,18,14,10,[],34)

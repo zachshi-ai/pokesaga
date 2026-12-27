@@ -28,6 +28,7 @@ func walkway()->void:
 			var y1:int=int(bay[0 if x==9 else 1])
 			if not seek(x,y0):return
 			if j==3:resume()
+			await preload("walk_photo.gd").save(self,era+"-bay"+str(x)+"-"+str(j))
 			for y in range(y0,y1,signi(y1-y0)):
 				if not world.step(Vector2i(0,signi(y1-y0))):report("panel blocked");return
 				world.tick_walk(1.)
@@ -41,6 +42,7 @@ func walkway()->void:
 	seek(7,33)
 	leave(Vector2i.UP,zone(349),1,8)
 	read_at(1,4,"up")
+	await field_view(era+"-north-hall")
 	read_at(11,10,"down")
 	seek(13,9)
 	leave(Vector2i.RIGHT,"9",16,15)
@@ -49,6 +51,7 @@ func walkway()->void:
 	seek(1,7)
 	leave(Vector2i.LEFT,"tubeline_bridge",7,33)
 	seek(15,36)
+	await preload("walk_photo.gd").save(self,era+"-top")
 	seek(15,154)
 	seek(7,158)
 	leave(Vector2i.DOWN,zone(347),14,8)
@@ -76,10 +79,16 @@ func tour(period:String)->void:
 			world.warp_to(Vector2i(18,31) if code=="8" else Vector2i(29,48))
 			world.finish_walk()
 			world.running=false
+			game._refresh_hud()
 			if code=="8":
 				seek(41,6)
 				seek(51,20)
 			else:
+				if Vector2i(weather.spawn[0],weather.spawn[1])!=Vector2i(29,46):report("wetland start "+str(weather.spawn))
+				seek(29,46)
+				await field_view(era+"-south-"+str(month))
+				seek(12,17,true)
+				await field_view(era+"-north-"+str(month))
 				seek(31,16,true)
 				seek(27,41)
 			weather_checks+=1
@@ -106,10 +115,11 @@ func tour(period:String)->void:
 	seek(51,20)
 	leave(Vector2i.RIGHT,zone(347),2,7)
 	read_at(10,4,"up")
+	await field_view(era+"-south-hall")
 	read_at(8,10,"down")
 	seek(14,8)
 	leave(Vector2i.RIGHT,"tubeline_bridge",7,158)
-	walkway()
+	await walkway()
 
 func run()->void:
 	db=root.get_node("Data")
@@ -122,8 +132,8 @@ func run()->void:
 	game._close_all_dialogs()
 	game.save_data.party=[load("res://core/party.gd").make(130,55,[33,57,127])]
 	world=game.world
-	tour("bw")
-	if issues.is_empty():tour("b2")
+	await tour("bw")
+	if issues.is_empty():await tour("b2")
 	Save.clear_test_slot()
 	if meetings!=2 or weather_checks!=8 or panels!=28 or transitions!=24 or signs!=24 or restores!=6 or gathered!=8:
 		report("incomplete gallery")

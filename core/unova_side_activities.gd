@@ -117,9 +117,10 @@ static func musical(g) -> void:
 	FR.pick_party(g,"选择登台的伙伴",func(m):return not m.get("is_egg",false),func(slot):
 		g._pick("想参加哪一出音乐剧？",SONGS,func(i):
 			g._pick("为%s选择舞台装饰"%g.save_data.party[slot].name,owned,func(p):
-				dance(g,i,0,2 if str(owned[p]) in PROPS[i] else 0,g.save_data.party[slot].name))))
+				dance(g,i,0,2 if str(owned[p]) in PROPS[i] else 0,g.save_data.party[slot],owned[p],-1))))
 
-static func dance(g,song: int,beat: int,score: int,name: String) -> void:
+static func dance(g,song:int,beat:int,score:int,mon:Dictionary,prop:String,previous:int) -> void:
+	var stage=load("res://scenes/unova_stage.gd").new()
 	if beat==3:
 		var applause:=score>=4
 		var props: Array=g.save_data.unova_props
@@ -128,10 +129,13 @@ static func dance(g,song: int,beat: int,score: int,name: String) -> void:
 		if applause and not extra.is_empty():gift=extra[0];props.append(gift)
 		g.save_data.unova_dances=int(g.save_data.get("unova_dances",0))+1
 		g._persist()
-		g._dialog(["%s向观众谢幕，收获了%s掌声。"%[name,"热烈的" if applause else "零星的"]]+(["一位观众送来了%s。"%gift] if gift!="" else []),SONGS[song]);return
+		var dlg=g._dialog(["%s向观众谢幕，收获了%s掌声。"%[mon.name,"热烈的" if applause else "零星的"]]+(["一位观众送来了%s。"%gift] if gift!="" else []),SONGS[song])
+		stage.bow(g,dlg,mon,prop,previous)
+		return
 	var cue:=int([song,(song+1)%4,song][beat])
 	var options:=["潇洒亮相","轻盈转身","甜蜜挥手","活力跳跃"]
-	g._pick("%s · 第%d拍 · %s"%( [SONGS[song],beat+1,STYLES[cue]]),options,func(choice):dance(g,song,beat+1,score+(1 if choice==cue else 0),name))
+	stage.musical(g,mon,prop,previous,beat,"%s · 第%d拍 · %s"%[SONGS[song],beat+1,STYLES[cue]],options,
+		func(choice):dance(g,song,beat+1,score+(1 if choice==cue else 0),mon,prop,choice))
 
 static func restore_dressing_room(save: Dictionary) -> void:
 	var journal: Dictionary=save.get("unova_films",{})

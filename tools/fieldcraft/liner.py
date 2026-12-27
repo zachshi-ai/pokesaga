@@ -7,6 +7,7 @@ from .platforms import decks,relocate,balcony,STEEL
 from .courts import tile
 from .native import coords
 from .pastures import patch
+from . import nautical
 
 # Crew and passengers face the aisle, with a spare tile for the player.
 PASSENGERS=[
@@ -57,7 +58,7 @@ def cabin(pic,d,x,y,parts,theme):
     for a in (u-46,u+40):
         d.rectangle((a,b-110,a+5,b+3),fill=theme[1],outline=INK)
         d.line((a+1,b-109,a+1,b+1),fill=theme[3])
-    for a in (u-4,u+18):window(d,a,b-94)
+    for a in (u-15,u+28):window(d,a,b-96)
     d.rectangle((u-41,b,u+40,b+4),fill=theme[1],outline=INK)
     carpet(d,(x-1,y-3,x+1,y-1),theme)
     doormat(d,x-1,y,3,theme)
@@ -96,7 +97,8 @@ def royal(p):
         style=PALETTES[(0,2,3,1,5)[n%5]]
         g,name,text=PASSENGERS[n]
         inside(p,*row["at"],g,name,text)
-        parts=[(["books","tv","tank","drawers","work"][n%5],x-2,y-5,2),("leaf",x+2,y-5,n%3)]
+        parts=[("drawers",x-2,y-5,2),("leaf",x+2,y-5,n%3)]
+        if n==14:parts=[("bed",x-2,y-5),("drawers",x+2,y-5,1)]
         if n%3==0:parts.append(("tea",x-2,y-2,2))
         elif n%3==1 and row["at"]!=[x+1,y-3]:parts.append(("sofa",x+1,y-2,2))
         else:parts.append(("sofa",x-2,y-2,2))
@@ -115,7 +117,10 @@ def royal(p):
                     ("乘客","听见海风，我就知道又要出发了。"),
                     ("旅客","站在这里能看见船首破浪。")])
     decks(p,(29,28),mask=floor,box=(0,0,p.w,p.h),zoom=1.41)
-    p.art["compartments"]=views
+    # Number the deck in horizontal rows, nearest gangway first. Keep
+    # the same actors in the same cabins and the same physical return points.
+    order=sorted(range(15),key=lambda k:(-rooms[k][1],rooms[k][0]))
+    p.art["compartments"]=[views[i] for i in order]
     p.data["name"]="皇家合众号"
     def paint(pic):
         d=ImageDraw.Draw(pic)
@@ -159,12 +164,17 @@ def royal(p):
                 d.rectangle((a+k,b-10,a+k+8,b+8),fill="#3e6885",outline=INK)
                 d.line((a+k+1,b-2,a+k+6,b-7),fill="#76b4c4",width=3)
                 d.line((a+k+1,b+3,a+k+6,b-2),fill="#72a2b5")
+        nautical.roofs(d,holes)
         balcony(pic,d,route,"plank",(INK,"#46557b","#b1cad5",PALE),thick=8)
         carpet(d,(3,15,51,17),PALETTES[2],1)
         carpet(d,(28,19,30,28),PALETTES[0],1)
-        for a,b,x,y,parts,theme in rooms:
+        nautical.promenade(d)
+        for num,i in enumerate(order,1):
+            a,b,x,y,parts,theme=rooms[i]
             cabin(pic,d,x,y,parts,theme)
+            nautical.visitor(d,pic,x,y,i,num)
             cabin_door(d,a,b,theme[2])
+            nautical.label(d,a*16+8,max(8,b*16-19),num)
         for x in (26,32):
             for y in (19,23):
                 d.ellipse((x*16+1,y*16-3,x*16+14,y*16+10),fill="#cd5644",outline=INK)

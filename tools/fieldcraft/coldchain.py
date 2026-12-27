@@ -274,6 +274,19 @@ def depot(p):
         for l,r,y in [(21,31,6),(35,42,6),(19,23,18),(32,35,19)]:
             for a in range(l*16,r*16,24):
                 d.line((a,16*y+8,a+10,16*y+8),fill="#fff2cc",width=2)
+        # Wheel tracks and two loading berths parallel to the river.
+        for y in (5,8):
+            for x in range(20,44):
+                if not p.dry[y,x] or p.encounters[y,x] or (x,y) in p.ports:continue
+                u=x*16;v=y*16+(13 if y==5 else 4)
+                d.line((u,v,u+15,v),fill="#919293",width=3)
+                d.line((u,v-1,u+15,v-1),fill=PALE)
+                if x in (20,29,34,43):
+                    d.line((u+7,v-6,u+7,v+6),fill=GOLD,width=3)
+        for a,k in ((22,1),(37,2)):
+            x=a*16+8;v=7*16+9
+            d.rounded_rectangle((x-11,v-7,x+11,v+7),3,fill=IRON,outline=PALE)
+            for j in range(k):d.line((x-(k-1)*3+j*6,v-4,x-(k-1)*3+j*6,v+4),fill=GOLD,width=3)
         for x,y in [(7,25),(17,3),(11,16)]:
             a=x*16+8;v=y*16+8
             for i in (-3,3):
@@ -410,6 +423,12 @@ def cold_aisles(p):
             d.rectangle((u+2,v-2,u+13,v+7),fill="#315188",outline=IRON)
             d.line((u+4,v+2,u+11,v+2),fill="#9de7cd",width=2)
             for i in (3,9):d.line((u+i,v+11,u+i+2,v+11),fill=GOLD)
+        for i in (5,10):
+            u=i*16+7
+            for k in range(3):
+                v=16*28+k*13
+                d.line((u-4,v+3,u,v,u+4,v+3),fill=IRON,width=4)
+                d.line((u-4,v+3,u,v,u+4,v+3),fill=PALE,width=2)
         doormat(d,7,31,3,PALETTES[2])
     p.depth.append(inlay)
     medallion(p,5,7,"up")
@@ -432,12 +451,32 @@ def locker(p):
         anchors=[(4,12),(5,12),(6,12),(2,14),(7,13),(4,15)])
     # The original exit-scene party assembled on the three trigger tiles.
     # Use the actual meeting positions only while the story is active.
+    p.art["field_framing"]={"zoom":1.5,"views":[[4,13,9,9,48,1.34]]}
     p.data["unova_staging"]={"u1_freezer":{"story":[4,12],"guest1":[4,8],"guest2":[6,13]}}
     for w in p.warps:
         w["to"].update(at=[5,8],facing="down")
     def decor(pic):
         d=deck_floor(pic,1,6,8,16)
-        for spec in stacks:freight(pic,*spec)
+        # A pair of freezer fans and two inset runners. A scratched
+        # yellow outline shows where the last pallet was removed.
+        for u in (56,75):
+            d.ellipse((u-9,67,u+9,85),fill=IRON,outline=NIGHT)
+            for dx,dy in [(0,7),(0,-7),(-7,0),(7,0)]:
+                d.polygon([(u,76),(u+dx,76+dy),(u+dx//2+dy//2,76+dy//2-dx//2)],fill=BRIGHT)
+            d.ellipse((u-2,74,u+2,78),fill=NIGHT)
+        for x in (57,87):
+            d.line((x,102,x,255),fill="#7196a5",width=2)
+            d.line((x+1,102,x+1,255),fill=BRIGHT)
+        for v in range(162,204,7):
+            for x in (99,127):
+                d.line((x,v,x,v+3),fill="#d5a753",width=2)
+        for v in (161,205):d.line((98,v,128,v),fill="#d5a753",width=2)
+        for spec in stacks:
+            freight(pic,*spec)
+            x,y,w,h,c=spec
+            u=(x+w)*16-10;v=(y+h)*16-10
+            d.rectangle((u-4,v-9,u+3,v+3),fill=PALE,outline=NIGHT)
+            for i in (1,4,7):d.line((u-2,v-9+i,u+1,v-9+i),fill=IRON)
         for u in (1,8):
             for v in (6,11):
                 if (u,v)==(8,6):continue

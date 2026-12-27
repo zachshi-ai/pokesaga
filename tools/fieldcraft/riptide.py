@@ -182,7 +182,10 @@ def peninsula(p):
     p.lane(2,(12,12),(12,14))
     p.lane(2,(17,12),(17,19),(14,19),(14,22),(11,22))
     stairs(p,16,18,15,16)
-    shop(p,"brass",21,7,depth=2)
+    # Bind the cliff lip to a single stair apron. The small sand cuts on
+    # the south side otherwise leave unconnected diamonds of grass.
+    p.square("trail",(13,13,21,14),(16,17,18,17))
+    shop(p,"signal_lab",21,7,depth=2)
     p.lane(2,(21,14),(21,12),(25,12))
     p.bed("mix",(17,9,19,10),(22,13,23,14),(16,18,17,18))
     p.bed("iris",(11,10,13,11))
@@ -195,6 +198,9 @@ def peninsula(p):
     else:
         fixture(p,"lantern",24,12)
     p.linking([(21,8),(21,14),(23,12),(10,12),(12,14),(17,17),(14,19),(11,22)])
+    from .relic import start
+    start(p,(21,12))
+    p.art["field_framing"]={"zoom":1.46,"views":[[21,9,8,11,60]]}
     p.sail((10,12),(7,12),(0,12),(5,21),(6,30),(5,31),(14,27),(18,31))
 
 
@@ -204,8 +210,8 @@ def lab_room(p):
     # spawn and every story anchor. The actual laboratory occupies y2..9.
     theme=PALETTES[2]
     p.data["name"]="P2实验室·研究室"
-    pieces=[("work",5,2,3),("tv",2,2,2),("books",9,2,2),("tank",1,4,2),
-            ("work",1,6,2),("tank",10,5,2),("books",10,7,2),("leaf",1,8)]
+    pieces=[("work",5,2,3),("tv",2,2,2),("books",9,2,2),("work",1,4,2),
+            ("work",1,6,2),("work",10,5,2),("books",10,7,2),("leaf",1,8)]
     init(p,(6,6),(0,0,13,10),cells(1,2,11,8)|cells(5,9,7,9),
          wall=footprints(pieces),anchors=[(6,4),(4,4),(8,4),(3,6),(9,6),(6,5)])
     exhibit(p,6,2,"旧终端的指示灯一直闪着。屏幕里留下了一幅结构图，右上角标着四个不同颜色的插槽。")
@@ -219,6 +225,29 @@ def lab_room(p):
                     pic.paste(surface("slate",speckle(u,y,col)%6),((col+u)*16,y*16))
         clock(d,72,14)
         furnish(d,theme,pieces)
+        from .workbench import INK,PALE,JADE
+        # The four ports of the retired terminal match the log at this
+        # very desk. Leave the specimen on the floor in front of it.
+        d.rounded_rectangle((83,23,124,42),2,fill="#8b9ba0",outline=INK)
+        d.rectangle((85,24,122,40),fill="#1d3b53",outline="#bec6bd")
+        for i,c in enumerate(("#ffe478","#db6969","#84cfed","#9d77c8")):
+            u=88+i*9
+            d.rectangle((u,28,u+5,37),fill=JADE,outline="#819aa6")
+            d.rectangle((u+1,29,u+4,35),fill=c)
+            d.point((u+2,30),fill=PALE)
+        d.rectangle((34,26,61,35),fill="#273d53")
+        d.line((35,31,40,31,42,28,47,34,49,30,57,30),fill="#81d5bc",width=2)
+        for x,y in ((16,57),(160,73)):
+            d.rectangle((x+2,y,x+29,y+14),fill="#2d5065",outline=INK)
+            for i in range(3):
+                u=x+6+i*8
+                d.rectangle((u-2,y+2,u+3,y+12),fill="#419599",outline="#70c9c2")
+                d.line((u-1,y+5+i,u+2,y+5+i),fill="#fbe0a9")
+                d.point((u,y+3),fill=PALE)
+        for u in (20,28,36):
+            d.rounded_rectangle((u,92,u+5,103),2,fill="#72b9bd",outline=INK)
+            d.line((u,92,u+5,92),fill=PALE)
+            d.line((u+3,98,u+3,101),fill=PALE)
         carpet(d,(5,6,7,7),theme,1)
         doormat(d,5,9,3,theme)
     p.depth.append(workshop)
@@ -230,7 +259,7 @@ def house(p):
     theme=PALETTES[5]
     pieces=[("chart",3,2,3),("stove",8,2,2),
             ("bed",1,2),("books",8,5,2),("tea",6,6,2),("sofa",7,8,3),("leaf",1,9)]
-    init(p,(5,4),(0,0,11,11),cells(1,2,9,9)|cells(3,10,5,10),wall=footprints(pieces))
+    init(p,(4,9),(0,0,11,11),cells(1,2,9,9)|cells(3,10,5,10),wall=footprints(pieces))
     exhibit(p,4,2,"海图的西南角画着一处浅滩。北边那行字说，顺着白浪走，就能绕回实验室。")
     conversation(p,[("护林员","小屋前面的石阶通往山下。西边是沙滩，东边是海湾。"),
                     ("旅人","赶了一天的路，总算能在这里喝口热茶。")])
@@ -239,6 +268,8 @@ def house(p):
         d=trim_room(pic,1,2,9,9,theme,windows=[(1,2),(6,2)])
         carpet(d,(3,4,6,7),theme)
         furnish(d,theme,pieces)
+        from .keepsakes import routes
+        routes(d,388,p.region=="b2")
         doormat(d,3,10,3,theme)
     p.depth.append(lounge)
 

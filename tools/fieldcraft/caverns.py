@@ -139,6 +139,9 @@ def wayward(p):
     if p.id.endswith("_1f"):
         chamber(p,"limestone",{(28,54):False,(55,54):False})
         def openings(pic):
+            seams(p,pic,[(30,52,0),(56,52,2),(40,42,1),(18,40,0),(7,26,0),(8,1,0),
+                         (26,1,0),(24,14,0),(34,25,1),(43,25,1),(44,14,1),(46,1,1),
+                         (58,26,1),(76,26,2),(81,36,2),(90,25,2),(88,7,2),(70,7,2),(66,37,2)])
             d=ImageDraw.Draw(pic)
             for q in ((41,53),(30,55)):daylight(d,*q)
             # Two warm mineral seams at the southern forks. Keep the
@@ -153,6 +156,8 @@ def wayward(p):
     p.retire_sheet("dbb8082b")
     chamber(p,"limestone",{(16,40):True,(43,38):True},flights=[(38,20,39,22),(38,29,39,31),(38,36,39,37)])
     def catwalk(pic):
+        seams(p,pic,[(14,38,0),(5,28,0),(6,15,0),(5,5,0),(24,3,3),(15,14,3),(24,22,3),
+                     (33,22,3),(37,3,2),(41,8,2),(42,36,2)])
         d=ImageDraw.Draw(pic)
         track(pic,16,6,25)
         track(pic,15,13,22)
@@ -166,3 +171,45 @@ def wayward(p):
         [(7,6),(25,6),(30,4)],[(32,4),(32,8)],[(34,4),(40,8),(39,32),(43,38)],
         [(35,17),(32,15),(31,15),(25,15)],[(24,17),(25,21)],
     ]:p.linking(section)
+
+# The traveller's path crosses three mineral belts. The two tiny entrances
+# that connect to the cycle course share a colour with the far side of
+# their own stairs. No trail marks reveal the dead ends of this maze.
+BANDS=(
+    ("#67415a","#a34e59","#ec8067","#ffc879"),
+    ("#49417d","#6859a0","#aa84da","#f3d2ff"),
+    ("#294e66","#357b8f","#64c0ae","#bdfff1"),
+    ("#784853","#bc7357","#e39d60","#ffe3a1"),
+)
+
+
+def seams(p,pic,sites):
+    from .summits import crags
+    crags(p,pic,"limestone")
+    d=ImageDraw.Draw(pic)
+    seen=set()
+    held=p.ports|p.guests|p.interactions
+    face=coords(p.fixed & np.roll(p.dry,-1,axis=0))
+    for x,y,index in sites:
+        near=[(u,v) for u,v in face if (u,v) not in held and
+              0<u<p.w-1 and 0<v<p.h-1 and p.fixed[v-1,u] and
+              not {(u-1,v),(u+1,v),(u,v-1)}&held and abs(x-u)+abs(y-v)<7]
+        if not near:raise ValueError((p.id,"no wall",x,y))
+        a,b=min(near,key=lambda q:(abs(q[0]-x)+abs(q[1]-y),abs(q[1]-y),q))
+        assert (a,b) not in seen
+        seen.add((a,b))
+        ox,oy=16*a+8,16*b+14
+        edge,shadow,body,light=BANDS[index]
+        d.ellipse((ox-7,oy-4,ox+6,oy+1),fill="#312734")
+        for i,h in ((-4,9),(2,14),(0,7),(5,5)):
+            u=ox+i;v=oy-h
+            k=-1 if i<0 else 1
+            d.polygon([(u-2,oy),(u-3,v+5),(u+k,v),(u+3,v+3),(u+2,oy)],
+                      fill=shadow,outline="#292738")
+            d.polygon([(u-2,v+5),(u+k,v+1),(u+1,v+4),(u,oy-1)],fill=body)
+            d.line((u-2,v+5,u+k,v+2,u+1,v+3),fill=light)
+            d.line((u+2,v+4,u+1,oy-1),fill=edge)
+            d.point((u+k,v+2),fill="#fff6df")
+        if index in (1,2):
+            d.line((ox-6,oy-13,ox-4,oy-13),fill=light)
+            d.line((ox-5,oy-14,ox-5,oy-12),fill=light)

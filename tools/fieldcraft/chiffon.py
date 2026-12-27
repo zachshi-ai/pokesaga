@@ -245,6 +245,19 @@ def waterside(p):
     patio(p,10,15)
     fixture(p,"fountain",15,16,depth=2)
     mosaic(p,15,15,radius=32)
+    # The two inset bands meet the plaza but leave the party's meeting
+    # area free. The uninterrupted centre lane goes up to the fountain.
+    def entry(pic):
+        from PIL import ImageDraw
+        d=ImageDraw.Draw(pic)
+        for s in (-1,1):
+            a=15*16+8+s*33
+            d.line([(a,428),(a,348),(a+27*s,320)],"#b6987a",3)
+            d.line([(a+s,428),(a+s,348),(a+27*s+s,320)],"#fff6ce",2)
+            for b in (366,400):
+                d.polygon([(a,b-7),(a+5,b),(a,b+7),(a-5,b)],"#fff6ce","#a97960")
+                d.polygon([(a,b-4),(a+2,b),(a,b+4),(a-2,b)],"#609ea3")
+    p.depth.append(entry)
     stairs(p,13,27,17,29)
     outdoor_fixtures(p,lamps=[(11,10),(19,10),(11,24),(19,24),(12,30),(18,30)],
         seats=[(5,11),(20,11)],urns=[(4,22),(23,15),(27,15),(27,24)])

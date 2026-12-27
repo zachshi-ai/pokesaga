@@ -208,6 +208,109 @@ def rug_stair(d,stage):
         d.point((18*16+8,19*16+6),fill=MOON)
 
 
+def phases(d,stage):
+    u=18*16+8
+    v=24*16+13
+    for a in (-1,1):
+        for j in (22,25,28):
+            x=u+a*29;y=j*16+7
+            d.line((x,y-12,x,y+12),fill="#aa5a65")
+            d.polygon([(x,y-6),(x+3,y),(x,y+6),(x-3,y)],outline=THREAD)
+    d.ellipse((u-19,v-19,u+19,v+19),outline="#ad6262",width=2)
+    for a in (-1,1):
+        d.line((u,v+a*36,u,v+a*19),fill=THREAD)
+        d.polygon([(u,v+a*33),(u-4,v+a*28),(u,v+a*23),(u+4,v+a*28)],outline=THREAD)
+        for b in (-1,1):d.ellipse((u+15*a-1,v+15*b-1,u+15*a+1,v+15*b+1),fill=THREAD)
+    d.ellipse((u-13,v-13,u+13,v+13),fill=BLUE,outline=THREAD)
+    d.ellipse((u-9,v-9,u+9,v+9),fill=MOON if stage==2 else GOLD)
+    if stage<2:
+        if stage==0:d.ellipse((u-6,v-10,u+10,v+5),fill=BLUE)
+        else:d.rectangle((u+1,v-10,u+10,v+10),fill=BLUE)
+    else:
+        d.point((u,v-6),fill=THREAD)
+        for x,y in ((3,4),(-4,-3),(-3,2)):d.ellipse((u+x,v+y,u+x+2,v+y+1),fill="#d3b999")
+
+
+def scuffs(p,d,late):
+    # The first visit uses the low aisle. After the shelves move the
+    # drag marks climb past the label, then cross under the far window.
+    route=([(4,14),(4,11),(12,11),(12,9),(18,9),(18,7),(26,7),(26,12),(29,12),(29,15)] if late else
+           [(4,14),(4,13),(13,13),(13,11),(26,11),(26,13),(29,13),(29,15)])
+    for (x,y),(a,b) in zip(route,route[1:]):
+        dx,dy=int(np.sign(a-x)),int(np.sign(b-y))
+        for t in range(16*(abs(x-a)+abs(y-b))):
+            u,v=x*16+8+t*dx,y*16+8+t*dy
+            if not p.dry[v//16,u//16]:raise ValueError((p.id,"scratch in wall",u,v))
+            for off in (-3,3):
+                s=speckle(u+off,v-off)
+                if s%15<4:continue
+                i=u+off*dy;j=v+off*dx
+                d.point((i,j),fill="#dec290" if late else "#785749")
+                if s%6>1:d.point((i+dy,j+dx),fill="#b39880" if late else "#bd926c")
+    for x,y in route[1:-1]:
+        u=x*16+8;v=y*16+8
+        d.ellipse((u-3,v-3,u+3,v+3),outline="#c1a17a" if late else "#825a45")
+    for x in (4,29):
+        u=x*16+8
+        sconce(d,u,110,x==29)
+        if late and x==29:sconce(d,u-13,110,True)
+
+
+def easel_view(d,x,y,width,bridge=False):
+    d.rectangle((x,y,x+width-1,y+14),fill="#46567e" if not bridge else MOON,outline=BEAM)
+    if bridge:
+        for u in (x+6,x+width-7):
+            d.line((u,y+3,u,y+12),fill=RIM,width=2)
+        d.line((x+2,y+10,x+width-3,y+10),fill=BLUE)
+        d.arc((x+6,y-4,x+width-7,y+7),0,180,fill=WOOD)
+    else:
+        u=x+width//2
+        d.ellipse((u-5,y+2,u+4,y+11),fill=MOON)
+        d.ellipse((u-1,y+1,u+5,y+8),fill="#46567e")
+        for i in range(3,width-3,7):d.point((x+i,y+2+i%9),fill=GOLD)
+        d.line((x+4,y+12,x+width-5,y+12),fill=SKY)
+
+
+def room_clue(d,n):
+    from .hearthpieces import papers
+    from .workbench import lamp,easel
+    if n==513:easel_view(d,67,36,26,True)
+    elif n==569:
+        for x in (108,131):
+            d.ellipse((x-7,47,x+7,53),fill=NURSERY[2],outline=BEAM)
+            d.ellipse((x-5,47,x+5,51),fill=MOON,outline=THREAD)
+            for a in (x+7,x+9):d.line((a,46,a,53),fill=BEAM)
+        d.line((120,42,120,52),fill=MOON,width=3)
+        d.line((120,41,120,39),fill=BEAM)
+        d.line((120,38,122,36,120,34,121,31),fill="#aba3a8")
+    elif n==570:
+        d.rectangle((99,132,140,147),fill=MOON,outline=RIM)
+        for x,y,w in ((105,136,9),(115,142,11),(124,139,4),(129,135,7)):
+            d.rectangle((x,y,x+w,y+2),fill=RIM)
+        d.line((104,143,109,143,112,140,116,140,116,135,127,135),fill="#b95648")
+        lamp(d,144,150)
+    elif n==571:
+        papers(d,120,51,RIM,True)
+        d.line((132,53,136,47),fill=RIM,width=2)
+        lamp(d,88,127)
+        for x in (147,156):d.line((x,128,x,139),fill=THREAD,width=2)
+    else:
+        easel_view(d,99,36,42)
+        easel_view(d,163,84,42,True)
+        easel(d,72,135)
+        for i,c in enumerate((GOLD,SKY,"#ca5054",MOON)):
+            d.ellipse((155+i*7,160,160+i*7,164),fill=c,outline=BEAM)
+        d.line((173,162,182,153),fill=WOOD,width=2)
+        d.line((181,155,184,151),fill=SKY,width=2)
+        # Frame the shallow alcove that contains the loose item.
+        for x in (159,221):d.rectangle((x,2,x+3,34),fill=RIM,outline=BEAM)
+        d.rectangle((158,1,225,9),fill=RIM,outline=BEAM)
+        d.line((161,8,223,8),fill=THREAD)
+        d.rectangle((166,11,216,24),fill=BLUE,outline=RIM)
+        for x in range(169,215,9):d.line((x,12,x,23),fill=THREAD)
+        d.line((167,18,215,18),fill=THREAD)
+
+
 def wing(picture,p,n,group,rails,locks):
     d=trim_room(picture,1,14,35,30,HALL,windows=((3,2),(14,2),(21,2),(32,2)),void=NIGHT)
     u=18*16+8
@@ -217,6 +320,7 @@ def wing(picture,p,n,group,rails,locks):
     for x in (4,31):marquetry(d,(x,23,x+1,28))
     for x in (6,23):carpet(d,(x,23,x+7,28),HALL,1 if x==6 else 2)
     carpet(d,(16,21,20,30),HALL,1)
+    phases(d,n)
     carpet(d,(14,15,22,17),NURSERY,1)
     for x in (1,33):
         for i in range(9):
@@ -394,6 +498,7 @@ def basement(p):
                 for x in range(a,a+4):
                     pic.paste(surface("plank",speckle(x,y)%8),(x*16,y*16))
             d.line((a*16,256,(a+4)*16-1,256),fill=WOOD,width=3)
+        scuffs(p,d,late)
         for x,y,w in walls:cellar_wall(d,x,y,w)
         for x,y,w in piles:
             for i in range(w):(keg if (x+y)%3==0 else crate)(d,x+i,y)
@@ -449,7 +554,7 @@ def bedrooms(p):
     if n==572:anchors[3]=(4,10)
     lay(p,name,(7,11),room,group,[[(6,12),(7,10),(5,5),(9,5),(10,8),(9,11),(8,12)]],
         anchors=anchors,frame=(0,0,15,15))
-    p.art["field_framing"]={"zoom":1.68}
+    p.art["field_framing"]={"zoom":1.55,"views":[[7,10,7,4,22,1.44]]}
     exhibit(p,x,y,note)
     def chamber(pic):
         d=trim_room(pic,1,3,13,12,palette,windows=[(6,3)] if n==513 else [(2,2),(10,2)],void=NIGHT)
@@ -470,6 +575,7 @@ def bedrooms(p):
             for i in (-9,9):ray.line((120+i,55,120+2*i,123),fill=(254,246,255,57),width=2)
             pic.paste(shade,(0,0),shade)
         furnish(d,palette,group)
+        room_clue(d,n)
         for i in (1,13):sconce(d,i*16+8,45,n!=570)
         doormat(d,6,13,3,palette)
         if n in (569,570,571):lace(d,17,19)

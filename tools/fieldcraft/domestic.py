@@ -248,13 +248,18 @@ class Room:
             if any(o["at"]==[x,y] for o in p.objects):continue
             if not p.fixed[y,x]:raise ValueError((p.id,x,y,"floating sign"))
             p.objects.append({"at":[x,y],"kind":"sign","text":line,"name":caption,"interior_note":True})
-        if p.id in ("sinnoh_route_205_house","sinnoh_route_227_house"):
+        berth={
+            "sinnoh_route_205_house":"Shelter_Bed",
+            "sinnoh_route_227_house":"Shelter_Bed",
+            "sinnoh_canalave_city_sailor_eldritch_house":"CanalaveHouse_Berth",
+        }.get(p.id)
+        if berth:
             for x,y,tag,*size in self.fittings:
                 if tag=="bed":
                     from .plan import adjacent
                     for pos in sorted(cells(x,y,x+1,y+1)):
                         if not any(p.dry[b,a] for a,b in adjacent(pos)):continue
-                        p.objects.append({"at":list(pos),"kind":"sign","source_script":"Shelter_Bed","interior_note":True})
+                        p.objects.append({"at":list(pos),"kind":"sign","source_script":berth,"interior_note":True})
         if self.runs:aisle(p,*self.runs)
         else:house_calls(p)
         p.depth.append(lambda pic:self.draw(pic,p))

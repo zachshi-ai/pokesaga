@@ -129,7 +129,7 @@ def run(adb_path, serial, out):
         tap(350,75)
         portrait(869,"ALCREMIE_MATCHA_CREAM_RIBBON",True,"08-alcremie-star")
         tap(320,150)
-        tap(110,120)
+        tap(110,218)
         portrait(869,"ALCREMIE_MATCHA_CREAM_RIBBON",True,"09-alcremie-square")
     finally:
         write_save(raw)

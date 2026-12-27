@@ -16,8 +16,7 @@ func menu() -> void:
 	label_for(service_name(),19)
 	hint=label_for("两至四人各投入一颗树果，共用同一台混合机。",13)
 	action("和大厅训练家练习",func():start_mix([berry,"cheri" if berry!="cheri" else "aspear"],0,true))
-	action("同一 Wi-Fi · 创建房间",host_room)
-	action("同一 Wi-Fi · 加入房间",join_menu)
+	room_actions()
 	action("离开",func():leave(0))
 
 func lobby() -> void:
@@ -43,6 +42,7 @@ func begin_mix() -> void:
 
 func start_mix(berries: Array,index: int,practice_mode:=false) -> void:
 	phase="mixing"
+	card.hide()
 	participant_index=index
 	machine=Wheel.new()
 	add_child(machine)
@@ -89,6 +89,7 @@ func _process(delta: float) -> void:
 
 func result(block: Dictionary) -> void:
 	phase="result"
+	card.show()
 	paid=block.duplicate(true)
 	if is_instance_valid(machine):machine.hide()
 	clear_panel()
@@ -126,7 +127,13 @@ func peer_left(id: int) -> void:
 
 func fail(value: String) -> void:
 	if is_instance_valid(machine):machine.hide()
+	card.show()
 	super.fail(value)
+
+func handle_back()->void:
+	if phase=="mixing" and role=="practice" and is_instance_valid(machine):
+		machine.handle_back()
+	else:super.handle_back()
 
 func leave(_reward: int) -> void:
 	if phase=="closed":return

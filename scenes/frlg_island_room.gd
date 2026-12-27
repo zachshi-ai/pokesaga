@@ -38,20 +38,10 @@ func menu() -> void:
 	label_for(title(),18)
 	hint=label_for("带着伙伴参加两岛游戏角",13)
 	action("与工作人员练习",practice)
-	action("同一 Wi-Fi · 创建房间",host_room)
-	action("同一 Wi-Fi · 加入房间",join_menu)
+	room_actions()
 	action("离开",func():leave(0))
 
-func join_menu() -> void:
-	clear_panel()
-	phase="address"
-	label_for("加入"+title(),18)
-	hint=label_for("输入同伴屏幕上的房间地址",13)
-	address=LineEdit.new()
-	address.placeholder_text="192.168.1.100"
-	layout.add_child(address)
-	action("连接",func():join_room(address.text.strip_edges()))
-	action("返回",menu)
+func service_name() -> String:return title()
 
 func lobby() -> void:
 	clear_panel()
@@ -267,6 +257,12 @@ func result_for(points: int,combo: int,prize: Array,highest: int) -> void:
 	if role=="host" and not outstanding.is_empty():
 		confirm_button.disabled=true
 		receipt_timeout=4.0
+
+func handle_back()->void:
+	if phase=="arena" and is_instance_valid(arena):
+		arena.finish()
+		return
+	if phase!="result" or not confirm_button.disabled:super.handle_back()
 
 func leave(_reward: int) -> void:
 	if phase=="closed":return

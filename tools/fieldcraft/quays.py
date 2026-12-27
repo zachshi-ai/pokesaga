@@ -156,13 +156,40 @@ def harbour(p):
                     (49,65,"rooftops"),(56,64,"factory"),(61,57,"rowan"),
                     (63,51,"westwing"),(66,43,"rooftops"),(67,33,"westwing"),(72,25,"river_tower")]:
         fixture(p,building(key),x,y,depth=1)
+    from .skyway import seat
+    for x,y,line in [(21,35,"坐在长椅上就能看清西北角的航班。"),
+                     (28,34,"穿过斑马线向西是码头，向东的阶梯通往市内。"),
+                     (22,46,"沿海是最长的一条散步路。沿路向南能到自由码头。"),
+                     (22,56,"船一靠岸，报童就沿着码头叫卖。")]:
+        seat(p,x,y,line)
+        for part in p.objects[-3:]:part["seat_prompt"]="在海边的长椅上吹会儿风吗？"
+    # Cross the paved sidewalks at each bench. Keep the avenue itself
+    # narrow and do not extend the asphalt under the furniture.
+    p.visit=np.zeros_like(p.dry)
+    for y,l,r in [(57,21,25),(47,21,25),(35,25,29),(36,20,23)]:
+        p.visit[y,l:r+1]=p.dry[y,l:r+1]
+    p.linking([(18,61),(22,57),(22,47),(28,35),(21,36),(18,37)])
+    row(p,"planter",(19,34),(27,32),(22,44),(22,51),(28,51),(23,62))
     row(p,"lantern",(20,38),(31,35),(27,54),(31,62),(35,65),(40,68),(48,68),(54,68),
         (61,64),(66,56),(70,39),(74,33),(77,61))
     p.linking([(18,37),(30,38),(29,45),(28,57),(29,61),(18,61),(28,70),(42,69),(43,69),
                (47,69),(45,79),(51,71),(52,78),(63,64),(73,66),(77,60),(66,57),(69,56),
                (77,33),(72,30),(75,29),(77,27),(20,32)])
+    for actor in p.npcs:
+        if not str(actor.get("local_id","")).startswith("unova_ambient_"):continue
+        if actor["at"]==[22,57]:
+            assert p.dry[59,21] and (21,59) not in (p.reserved | p.arrivals)
+            for group in p.guests,p.reserved:
+                group.discard((22,57))
+                group.add((21,59))
+            actor["at"]=[21,59]
+            actor["facing"]="right"
+        # Only the office staff use the black suit. Preserve event ids.
+        model={(21,59):21,(22,42):24,(69,52):44,(55,68):31,
+               (58,72):51,(68,66):35,(74,42):107}.get(tuple(actor["at"]))
+        if model:actor["unova_gfx"]=model
     neighbors(p,{
-        (22,57):("报童","西侧长街尽头是自由码头。我每天从那儿一路跑到这里。"),
+        (21,59):("报童","西侧长街尽头是自由码头。我每天从那儿一路跑到这里。"),
         (22,42):("办事员","问卷总部就在东边。再往北一点，就是去道馆街的路口。"),
         (34,64):("上班族","对战公司在东边那栋高楼里。我刚在那儿打了一场。"),
         (34,70):("职员","第一码头在东南边，沿着弧形街道走就行。"),

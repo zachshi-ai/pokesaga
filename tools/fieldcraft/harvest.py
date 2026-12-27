@@ -76,16 +76,22 @@ def furrows(pic,l,t,r,b,crop):
     u=l*16;v=t*16;end=(r+1)*16-1;bottom=(b+1)*16-1
     d.rounded_rectangle((u,v,end,bottom),4,fill="#ad7447",outline="#77543c")
     d.line((u+2,v+2,end-2,v+2),fill="#f7c36a")
-    for y in range(v+10,bottom,8):
+    if crop==0 and end-u>62:
+        d.line((u+4,v+4,end-4,v+4),fill="#795744",width=5)
+        d.line((u+3,v+3,end-3,v+3),fill="#469b9a",width=3)
+        for j in range(u+5,end-8,13):
+            d.line((j,v+2,j+5,v+2),fill="#b5eacf")
+    for y in range(v+(14 if crop==0 and end-u>62 else 10),bottom,8):
         d.line((u+2,y+1,end-2,y+1),fill="#804638",width=2)
         d.line((u+3,y+3,end-3,y+3),fill="#da9757")
         for x in range(u+5,end-2,8):
             k=speckle(x,y,crop)
+            if k%20==0:continue
             if crop==0:
                 for j in [-2,1,3]:
                     h=(k+j)%3
                     d.line((x,y,x+j,y-6-h),fill="#715b2b",width=2)
-                    d.line((x+j-1,y-6-h,x+j,y-2),fill="#f1b93f",width=2)
+                    d.line((x+j-1,y-6-h,x+j,y-2),fill=("#f1b93f","#e2a542","#ffcd4d")[k%3],width=2)
                     d.point((x+j-1,y-6-h),fill="#ffff97")
             else:
                 d.ellipse((x-4,y-6,x+3,y),fill="#579847",outline="#497343")
@@ -100,7 +106,7 @@ def rural(p):
     later=p.region=="b2"
     # The original first encounter had a staging position above the
     # canopy. Keep both events next to the same shrine, off the stairs.
-    start(p,(50,52),[(27,20),(25,19),(25,23),(24,13),(21,13),(24,15)])
+    start(p,(51,50),[(27,20),(25,19),(25,23),(24,13),(21,13),(24,15)])
     water=p.wet.copy()
     land=p.dry.copy()
     mark(land,True,(10,29,20,30),(13,30,15,41),(14,41,15,46),(14,46,21,47),
@@ -201,7 +207,7 @@ def home(p):
     group=[("books",1,2,2),("chart",5,2,2),("leaf",8,2,1),
            ("bed",7,4),("tea",1,6,2),("leaf",8,7,1)]
     theme=PALETTES[3]
-    init(p,(5,7),(0,0,10,11),cells(1,2,8,8)|cells(4,9,6,9),
+    init(p,(5,8),(0,0,10,11),cells(1,2,8,8)|cells(4,9,6,9),
          wall=footprints(group),anchors=[(4,4),(3,4),(6,4),(6,6),(2,5),(7,8)])
     neighbors(p,{(3,5):("守田人","灌渠的水声一停，我就知道上游蓄满水了。站在门前向西走，就是下池。")})
     exhibit(p,5,2,"表上记着庄稼的轮作顺序。春天种菜，夏天插秧，秋天把最好的谷穗送到北边神祠。")
@@ -209,6 +215,20 @@ def home(p):
         d=trim_room(pic,1,2,8,8,theme,windows=[(3,2)])
         carpet(d,(4,5,6,8),theme,2)
         furnish(d,theme,group)
+        # The inspected board displays the same three crops as the fields.
+        d.rectangle((83,20,108,34),fill="#fff0bb",outline="#806047")
+        for i,c in enumerate(("#549758","#daab40","#d45645")):
+            u=85+i*8
+            d.rectangle((u,22,u+5,26),fill=c)
+            d.line((u,29,u+5,29),fill=STONE)
+            d.line((u,31,u+3,31),fill=STONE)
+        for u in (88,100):d.point((u,21),fill=DARK)
+        d.ellipse((22,96,43,103),fill="#9b5f40",outline=INK)
+        for u,v,c in [(26,95,"#cd6541"),(32,93,"#e8ad44"),(39,96,"#93b64c"),(31,97,"#ef8553")]:
+            d.ellipse((u-3,v-3,u+3,v+3),fill=c,outline=DARK)
+            d.line((u-2,v-4,u,v-3),fill="#557543")
+            d.point((u-1,v-1),fill="#fff1ad")
+        d.line((23,99,41,99),fill="#f3c278",width=2)
         doormat(d,4,9,3,theme)
     p.depth.append(interior)
     p.linking([(4,8),(3,6),(5,3),(6,7),(5,8)])

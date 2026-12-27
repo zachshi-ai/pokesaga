@@ -131,10 +131,12 @@ def entrance(p):
     p.bed("iris",(16,22,17,22),(15,24,16,24))
     rail(p,"fence",(9,21,12,21),(14,21,17,21),(10,29,11,29),(24,22,26,22))
     notice(p,9,24,"算木牧场　穿过爪印门，北边红屋顶是休息室。往西经过羊圈可以去林地。")
+    notice(p,17,24,"牧场渡口　两岸各有一座下水台，学会冲浪就能去对岸找放牧人。")
     local(p,26,25,"放牧人","上游水浅。出了南门，顺流钻过两座桥就能到下游的石滩。",20,"left")
     p.depth.append(lambda pic:timber(pic,13,21))
     p.arrow(13,21,"up")
-    p.linking([(14,31),(9,25),(13,22),(18,26)])
+    p.linking([(14,31),(9,25),(13,22),(17,25),(18,26)])
+    p.linking([(24,26),(25,25)])
     p.sail((18,26),(19,26),(24,26),(21,25),(21,31))
 
 
@@ -188,6 +190,8 @@ def lodge(p):
         carpet(d,(6,3,9,8),theme,1)
         carpet(d,(1,5,5,7),theme,0)
         furnish(d,theme,pieces)
+        from .home_studies import farmhouse
+        farmhouse(d,p.data["unova_zone_id"])
         doormat(d,6,9,3,theme)
     p.depth.append(inside)
 
@@ -283,6 +287,13 @@ def fields(p):
     p.lane(1,(58,14),(59,14),(59,13))
     p.sail((46,14),(54,14),(57,14),(58,14),(59,13))
     stable(p)
+    from .relic import start
+    # The stockade is entered from the south. Never drop into the
+    # search loop beyond the one-way ledges on a direct visit.
+    start(p,(45,47))
+    p.rural=True
+    p.art["field_framing"]={"zoom":1.19,"views":[[45,47,15,10,109,1.08],[40,39,11,9,29]]}
+    tack(p)
     # Hold the two gates level with the marked track. A sign is set
     # beside the west fork, not on the short cut across the sheep pen.
     rail(p,"fence",(16,36,16,39),(16,42,16,45),(17,46,28,46),(20,49,29,49),(20,50,20,50),
@@ -621,6 +632,8 @@ def mill_homes(p):
         carpet(d,(6,5,8,8),theme,1)
         carpet(d,(9,4,12,7) if mill else (1,4,4,7),theme,0)
         furnish(d,theme,pieces)
+        from .home_studies import farmhouse
+        farmhouse(d,p.data["unova_zone_id"])
         doormat(d,6,9,3,theme)
     p.depth.append(inside)
 
@@ -697,6 +710,8 @@ def autumn(p,ground):
         ("89d57c 69c56c 5dd02e","f5b154"),("313939","503837")]:
         idx=mask&np.isin(palette,[int(col,16) for col in shades.split()])
         pixels[idx]=list(bytes.fromhex(target))+[255]
+    from .windbreaks import season
+    season(palette,pixels,"autumn")
     pic=Image.fromarray(pixels)
     d=ImageDraw.Draw(pic)
     edge=p.dry&~p.encounters&ndimage.binary_dilation(p.fixed,iterations=2)&~p.paths
@@ -708,3 +723,49 @@ def autumn(p,ground):
             d.line((u-2,v,u+1,v),fill="#91613d")
             d.line((u-1,v-1,u+1,v-2),fill="#ffc353" if a%2 else "#dd693a",width=2)
     return pic
+
+def tack(p):
+    """Keep a gate behind the hay cart so a player entering the yard can
+    turn either west toward the flock or north to the lodge."""
+    from .districts import support
+    from .habitation import exhibit
+    support(p,cells(33,50,35,51))
+    support(p,cells(39,51,40,51))
+    rail(p,"fence",(34,55,38,55))
+    p.lane(1,(44,52),(42,52),(40,53),(37,53),(36,52),(34,52))
+    p.lane(1,(40,46),(40,41),(39,40))
+    p.bed("mix",(37,54,41,54),(42,43,42,44),(9,41,10,41),(17,52,18,52))
+    p.bed("iris",(34,40,35,41),(18,44,20,44),(12,38,13,38),(47,48,48,48),(51,39,52,40))
+    exhibit(p,34,51,"草料车上夹着一张巡场图。往北是休息室，西边隔着两道木栏的是羊圈。")
+    def load(pic):
+        d=ImageDraw.Draw(pic)
+        u,v=34*16+8,51*16+8
+        d.ellipse((u-23,v-10,u+22,v+6),fill="#578658")
+        d.line((u-18,v-5,u+18,v-5),fill=INK,width=3)
+        d.rectangle((u-22,v-23,u+21,v-4),fill=WOOD,outline=INK)
+        for j in (-22,-18,-14):
+            d.line((u-21,v+j,u+20,v+j),fill=OAK,width=2)
+        for j in (-17,-4,10):
+            d.rounded_rectangle((u+j-4,v-24,u+j+10,v-11),3,fill=HONEY,outline=WOOD)
+            d.line((u+j,v-23,u+j,v-12),fill=OAK,width=2)
+            d.line((u+j+6,v-23,u+j+6,v-12),fill=WOOD)
+            d.line((u+j-2,v-20,u+j+8,v-20),fill="#ffdb7d")
+        for t in (-11,-7):
+            d.rectangle((u-22,v+t,u+21,v+t+3),fill=OAK,outline=WOOD)
+        for j in (-15,14):
+            x=u+j
+            d.ellipse((x-6,v-7,x+6,v+5),fill=WOOD,outline=INK)
+            d.line((x-4,v-1,x+4,v-1),fill=HONEY)
+            d.line((x,v-5,x,v+3),fill=HONEY)
+            d.rectangle((x-1,v-2,x+1,v),fill=INK)
+        bale(d,39,51,2)
+        for x,y in ((17,53),(16,53),(13,54),(11,54),(10,55),(9,55),
+                    (10,39),(11,39),(13,43),(14,44),(22,53),(23,53),(45,43),(46,43)):
+            if p.encounters[y,x] or p.fixed[y,x] or (x,y) in p.reserved:continue
+            a=x*16+3+speckle(x,y)%6
+            b=y*16+5+speckle(x+1,y)%7
+            c="#b48b5e" if p.road[y,x] else "#608e5e"
+            for t,j in ((0,0),(7,3)):
+                d.polygon([(a+t,b+j),(a+t+1,b-3+j),(a+t+2,b+j)],fill=c)
+                d.line((a+t+4,b-2+j,a+t+4,b+j),fill=c)
+    p.depth.append(load)

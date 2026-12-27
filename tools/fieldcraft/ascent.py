@@ -287,6 +287,8 @@ def terraces(p):
                     (45,61),(51,60),(70,56),(20,44),(26,54),(86,48),(7,46)):
             if p.fixed[y,x]:cairn(d,x*16+8,y*16+14)
     p.depth.insert(-1,markers)
+    from .alpenglow import trails
+    trails(p)
 
 
 def outcrops(pic,p,areas,substrate=None):

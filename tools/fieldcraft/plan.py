@@ -550,11 +550,12 @@ class Plan:
                     self.road[y,x]=""
                 else:
                     self.fences.setdefault(p,self.rim)
+        from .wayside import woodland,stand
         build_cover=set(self.cover)
         for key,rect in self.plantings:
             x1,y1,x2,y2 = rect
             for y in range(y2,y1-1,-2):
-                for x in range(x1+1,x2+1,2):
+                for x in stand(self,key,rect,y):
                     foot = cells(x-1,y-1,x,y)
                     over = cells(x-1,y-2,x,y)
                     if any(not self.inside(p) or self.terrain(p) in STONE.keys() | WET or self.is_lane(p) for p in foot):
@@ -563,8 +564,9 @@ class Plan:
                         continue
                     if any(self.is_lane(p) for p in over):
                         continue
-                    im=sprite(graphic(key))
-                    canopy=raw_prop(key,x,y,[8+im.width//2,im.height])
+                    kind=woodland(self,key,x,y)
+                    im=sprite(graphic(kind))
+                    canopy=raw_prop(kind,x,y,[8+im.width//2,im.height])
                     self.props.append(canopy)
                     self.bearings[canopy[0],x,y]=(x-1,x)
                     self.hard.update(foot)
@@ -726,6 +728,8 @@ class Plan:
                 else:tile=joined(k,base,edge,inner,v, self.is_lane(p) and k in BOND)
                 im.paste(tile,(x*16,y*16))
         finish(self,im)
+        from .wayside import shoulders
+        shoulders(self,im)
         from . import decks
         decks.trim(self,im)
         if hasattr(self,"track_underlay"):
@@ -739,12 +743,14 @@ class Plan:
             links=sum(1<<i for i,n in enumerate(adjacent((x,y))) if self.fences.get(n)==k)
             layer=rail(k,links,speckle(x,y,self.salt)%8)
             im.paste(layer,(x*16,y*16),layer)
+        from .groves import wild_border, flowers
+        wild=wild_border(self)
         for (x,y),k in self.accents.items():
             v=speckle(x,y,self.salt)
             if k=="golden":continue # Melemele's blooms share one pass with the tall grass.
             if k in ("rose","iris","mix"):
                 idx=3527 if k=="rose" or (k=="mix" and v%3) else 3531
-                tile=meadow_sprig(idx+v%4)
+                tile=flowers(self,x,y,k) if wild else meadow_sprig(idx+v%4)
                 im.paste(tile,(x*16,y*16),tile)
             elif k=="crop":
                 tile=meadow_sprig(4221)

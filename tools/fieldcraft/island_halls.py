@@ -4,6 +4,9 @@ from .island import island, landmark
 from .plan import VECTORS, FACES, cells
 from .details import flowerbox, mosaic, stairs, inlay
 from .venues import Facade
+from . import research_floor as station
+from .aisles import abandoned_floor
+from .hideout import worn,pennant,fixture,briefing
 
 # Outer edge, wall, inlay, lit edge and carpet.
 JADE=("#284053","#557787","#82c8bf","#fff4b9","#407b85")
@@ -179,8 +182,22 @@ def league(p):
     p.lane(3,(12,5),(12,11))
     p.lane(3,(24,5),(24,11))
     carpet(p,(17,5,19,22),JADE)
+    doors=[(5,"fighting",STEEL if p.ultra else ROSE),(12,"rock",AMBER),(24,"ghost",IRIS),(31,"flying",ICE)]
+    def spokes(im):
+        d=ImageDraw.Draw(im)
+        for x,room,col in doors:
+            outer=x in (5,31)
+            sign=1 if x<18 else -1
+            a=x*16+8
+            b=(13 if outer else 11)*16+8
+            end=18*16+8
+            for size,c in [(13,col[0]),(9,col[2]),(5,col[4])]:
+                d.line([(a,152),(a,b-14),(a+sign*14,b),(end,b)],fill=c,width=size,joint="curve")
+            for i in range(a+sign*27,end,sign*24):
+                d.polygon([(i-5,b),(i,b-4),(i+5,b),(i,b+4)],fill=col[3],outline=col[0])
+    p.feature(spokes)
     medallion(p,18,12,4,JADE)
-    for x,room,col in [(5,"fighting",STEEL if p.ultra else ROSE),(12,"rock",AMBER),(24,"ghost",IRIS),(31,"flying",ICE)]:
+    for x,room,col in doors:
         carpet(p,(x-1,4,x+1,9),col)
         portal(p,"e4_"+room,x,4,"up",col)
     portal(p,"champion_room",18,3,"up",JADE,"steps")
@@ -196,6 +213,8 @@ def league(p):
 
 
 def arena_room(p,theme,emblem):
+    from .island_inlay import prepare
+    prepare(p,theme)
     hull(p,theme,emblem not in ("moon","rock"))
     p.square(p.path,(9,4,19,13),(7,14,21,17))
     p.lane(3,(14,11),(14,22))
@@ -256,6 +275,9 @@ def lobby(p):
     p.lane(3,(15,3),(15,21))
     p.lane(3,(1,10),(29,10))
     p.square("pavers",(6,8,24,12),(17,14,26,17))
+    guide_line(p,[(2,10),(11,10)],station.CYAN)
+    guide_line(p,[(19,10),(28,10)],station.GOLD)
+    station.wayfinding(p,(4,10,"W",station.CYAN),(26,10,"E",station.GOLD))
     carpet(p,(14,4,16,20),ICE)
     medallion(p,15,10,4,JADE,"lift")
     portal(p,"aether_docks",15,21,"down",ICE)
@@ -285,7 +307,11 @@ def residence(p):
     portal(p,"rr_mansion",13,3,"up",WINE)
     p.object("capsule",(4,7),(22,7),(4,14),(22,14))
     p.prop("bookshelf",(8,5),(10,5),(17,5),(19,5))
-    p.prop("desk",(7,18),(20,18))
+    station.zone(p,(3,16,9,19),"#8c7d90",(170,118,142,34))
+    station.zone(p,(17,16,23,19),"#7c96a4",(71,143,171,33))
+    p.prop("desk",(7,18))
+    p.prop("bookshelf",(19,18),(21,18))
+    p.prop("plant_indoor",(4,17),(23,18),(6,22),(20,22))
     p.prop("statue",(9,22),(17,22))
     p.rail("white",(2,8),(6,8))
     p.rail("white",(20,8),(24,8))
@@ -300,7 +326,8 @@ def castle(p):
     p.lane(3,(16,3),(16,22))
     p.lane(3,(1,12),(30,12))
     p.lane(2,(6,6),(6,17),(25,17),(25,6))
-    carpet(p,(2,11,29,13),IRIS)
+    carpet(p,(2,11,16,13),IRIS)
+    carpet(p,(17,11,29,13),ROSE)
     carpet(p,(15,4,17,21),WINE)
     medallion(p,16,12,4,WINE,"shield")
     portal(p,"rr_left",1,12,"left",IRIS)
@@ -322,6 +349,11 @@ def wing(p,right):
     p.lane(3,(8,7),(8,17),(24,17),(24,7),(8,7))
     p.lane(3,(16,7),(16,17))
     p.square(p.path,(11,10,21,14))
+    # Each pair of terminals feeds its own switch. Their cables stay
+    # beneath the discs and never compete with the active puzzle icons.
+    for u in (8,24):
+        guide_line(p,[(u,7),(u,17)],theme[2])
+        guide_line(p,[(u,7),(u,9),(16,12),(u,15),(u,17)],theme[2])
     for u,v,r in [(8,7,2),(8,17,2),(24,17,2),(24,7,2),(16,12,3)]:
         medallion(p,u,v,r,theme,"gear" if r>2 else "rock")
     p.prop("column",(4,9),(27,9),(4,16),(27,16))
@@ -351,6 +383,8 @@ def summit(p):
     hull(p,WINE,False)
     p.lane(3,(16,9),(16,22))
     p.square("slate",(9,8,23,14))
+    carpet(p,(5,6,9,17),STEEL)
+    carpet(p,(23,6,27,17),STEEL)
     carpet(p,(14,7,18,21),WINE)
     medallion(p,16,11,4,WINE,"shield")
     portal(p,"rr_mansion",16,22,"down",WINE)
@@ -365,6 +399,10 @@ def summit(p):
 
 def old_house(p,theme=WINE,day=False):
     hull(p,theme,day)
+    if p.id.startswith("alola_shady_house"):
+        worn(p)
+        if p.w<50:
+            for x in (p.w//2-4,p.w//2+4):pennant(p,x)
     # The broken slats run against the walls, clear of the lit floor.
     def draw(im):
         for x in (4,p.w-5):
@@ -381,11 +419,13 @@ def hideout(p):
     p.lane(3,(19,18),(30,18),(30,5))
     p.lane(2,(6,21),(14,21),(19,25),(29,25),(29,18))
     p.square("clay",(13,14,23,20))
+    carpet(p,(7,11,11,14),STEEL)
+    carpet(p,(26,23,31,26),IRIS)
     carpet(p,(17,10,21,29),WINE)
     portal(p,"po",19,30,"down",WINE)
     portal(p,"shady_house_122",30,4,"up",AMBER,"steps")
-    p.prop("bookshelf",*((x,5) for x in [5,7,9,16,18,20,22,24]))
-    p.prop("desk",(9,17),(29,24))
+    fixture(p,"shelf",*((x,5) for x in [5,7,9,16,18,20,22,24]))
+    fixture(p,"desk",(9,17),(29,24))
     p.object("archive",(9,14),(24,8))
     p.object("barrel",(26,14),(33,12),(4,26))
     p.object("cargo",(5,10),(23,23),(32,27))
@@ -407,14 +447,17 @@ def upstairs(p):
     p.lane(3,(8,14),(26,14),(26,25))
     p.lane(2,(16,13),(16,26))
     p.square("basalt",(14,18,20,23))
+    carpet(p,(14,14,19,19),WINE)
+    p.lane(3,(15,11),(15,14))
+    carpet(p,(12,9,17,11),AMBER)
     carpet(p,(7,12,9,26),IRIS)
     carpet(p,(23,12,28,15),IRIS)
     carpet(p,(27,27,31,30),AMBER)
     portal(p,"shady_house",29,31,"down",AMBER)
     portal(p,"shady_house_123",4,4,"up",IRIS)
     p.lane(3,(4,4),(4,7))
-    p.prop("bookshelf",*((x,5) for x in [11,13,15,24,26,28]))
-    p.prop("desk",(15,10),(26,10),(21,23))
+    fixture(p,"shelf",*((x,5) for x in [11,13,15,24,26,28]))
+    fixture(p,"desk",(15,10),(26,10),(21,23))
     p.object("cargo",(4,16),(12,21),(22,29),(31,11))
     p.prop("crate",(6,28),(8,28),(20,9),(13,17),(28,22),(24,6))
     p.object("barrel",(21,18),(31,21))
@@ -434,9 +477,10 @@ def corridor(p,source,target,tone,left=9,right=9):
 
 @island("shady_house_123",base="plank",path="clay")
 def cabinet(p):
-    p.prop("bookshelf",*((x,5) for x in [5,7,9,14,16,18]))
-    p.prop("desk",(6,14))
+    fixture(p,"shelf",*((x,5) for x in [5,7,9,14,16,18]))
+    fixture(p,"desk",(6,14))
     p.object("archive",(16,13))
+    p.prop("bench",(14,16),(9,16))
     p.object("cargo",(19,16))
     corridor(p,"shady_house_122","shady_house_124",AMBER,11,8)
     carpet(p,(7,7,14,10),AMBER)
@@ -445,6 +489,7 @@ def cabinet(p):
 @island("shady_house_124",base="slate",path="plank",size=(23,19),spawn=(11,10))
 def storage(p):
     p.object("cargo",(4,6),(8,7),(16,14),(19,6))
+    carpet(p,(6,9,16,11),STEEL)
     p.object("barrel",(4,14),(7,14),(14,6))
     p.prop("crate",(8,5),(17,6),(19,14),(16,7),(6,16))
     corridor(p,"shady_house_123","shady_house_125",AMBER,10,10)
@@ -452,9 +497,11 @@ def storage(p):
 
 @island("shady_house_125",base="plank",path="clay",size=(23,20),spawn=(11,12))
 def bedroom(p):
-    p.prop("ceilingbed",(5,7),(16,7),size=(1,2))
-    p.prop("bookshelf",(10,5),(12,5))
-    p.prop("desk",(16,16))
+    carpet(p,(4,5,7,8),STEEL)
+    carpet(p,(15,5,18,8),IRIS)
+    fixture(p,"bed",(5,7),(16,7))
+    fixture(p,"shelf",(10,5),(12,5))
+    fixture(p,"desk",(16,16))
     p.prop("tv",(4,15))
     p.object("cargo",(8,17))
     corridor(p,"shady_house_124","shady_house_127",WINE,10,12)
@@ -463,7 +510,7 @@ def bedroom(p):
 
 @island("shady_house_127",base="plank",path="basalt",size=(27,18),spawn=(13,10))
 def passage(p):
-    p.prop("bookshelf",*((x,5) for x in [4,6,12,14,20,22]))
+    fixture(p,"shelf",*((x,5) for x in [4,6,12,14,20,22]))
     p.prop("column",(9,6),(18,6),(9,13),(18,13))
     p.object("broken_sign",(5,14))
     p.object("crate",(22,14))
@@ -480,7 +527,9 @@ def balcony(p):
     portal(p,"shady_house_131",25,10,"right",WINE)
     p.rail("iron",(2,14),(24,14))
     p.box("pine",(1,15,25,16))
-    p.box("plank",(2,8,24,12))
+    p.box("plank",(2,8,24,13))
+    p.rail("iron",(8,7),(11,7))
+    p.rail("iron",(15,7),(18,7))
     p.prop("streetlamp",(4,13),(22,13))
     p.prop("bench",(7,13),(19,13))
     flowerbox(p,8,4,4)
@@ -496,14 +545,18 @@ def hideout_boss(p):
     p.lane(3,(28,32),(43,32),(47,34),(50,34))
     p.lane(3,(11,13),(45,13))
     p.square("slate",(21,7,35,20))
+    briefing(p)
+    carpet(p,(10,29,17,32),STEEL)
+    carpet(p,(39,23,42,28),STEEL)
+    p.prop("barrier",(19,21),(35,23))
     carpet(p,(26,7,30,38),WINE)
     medallion(p,28,15,5,WINE,"gear")
     carpet(p,(7,24,12,28),AMBER)
     carpet(p,(43,24,48,28),AMBER)
     carpet(p,(22,9,34,10),WINE)
     portal(p,"shady_house_129",28,40,"down",AMBER)
-    p.prop("desk",(28,8),(10,23),(46,23))
-    p.prop("bookshelf",*((x,5) for x in [5,7,9,13,15,17,39,41,43,47,49,51]))
+    fixture(p,"desk",(28,8),(10,23),(46,23))
+    fixture(p,"shelf",*((x,5) for x in [5,7,9,13,15,17,39,41,43,47,49,51]))
     p.prop("column",*((x,y) for x in (19,37) for y in (8,16,24,31)))
     p.object("barrel",(7,11),(8,34),(14,32),(39,38),(47,9),(51,24))
     p.object("cargo",(5,18),(15,19),(41,11),(47,19),(44,36),(50,32))
@@ -585,6 +638,8 @@ def clues(p):
 @island("megamart",base="slate",path="pavers")
 def mart(p):
     old_house(p,STEEL)
+    abandoned_floor(p,"register")
+    p.feature(floor_cracks)
     p.lane(3,(18,35),(18,6),(30,6),(30,4))
     p.lane(3,(18,29),(6,29),(6,10),(15,10),(15,18),(30,18))
     p.lane(3,(28,7),(28,29),(18,29))
@@ -601,9 +656,10 @@ def mart(p):
     p.roster((18,17),side=[(10,27),(24,20),(11,11),(15,16),(27,24),(7,7),(20,31)])
 
 
-@island("megamart_133",base="pavers",path="slate")
+@island("megamart_133",base="slate",path="quay")
 def stockroom(p):
     old_house(p,STEEL)
+    abandoned_floor(p,"supply")
     p.lane(3,(1,10),(29,10))
     p.lane(3,(6,10),(6,15),(21,15),(21,11))
     portal(p,"megamart",1,10,"left",STEEL)
@@ -627,6 +683,7 @@ def floor_cracks(im):
 @island("megamart_134",base="slate",path="basalt")
 def abandoned(p):
     old_house(p,IRIS)
+    abandoned_floor(p,"studio")
     p.lane(3,(1,19),(18,19),(18,9))
     p.lane(3,(6,19),(6,27),(17,27))
     p.square("basalt",(12,14,24,24))
@@ -648,6 +705,8 @@ def sky_lobby(p):
     p.lane(3,(14,19),(14,9),(22,9),(22,4))
     p.lane(2,(5,7),(5,15),(21,15),(21,10))
     p.square("quay",(7,8,17,12))
+    guide_line(p,[(7,7),(7,9),(16,9),(19,6),(22,6),(22,3)])
+    guide_line(p,[(4,13),(8,13),(8,11),(22,11),(24,13)],"#ffcd7d")
     carpet(p,(13,10,15,18),ICE)
     portal(p,"hokulani",14,19,"down",ICE)
     portal(p,"observatory_151",22,3,"up",STEEL)
@@ -683,6 +742,10 @@ def sky_workshop(p):
     p.square("slate",(12,8,23,13),(27,7,34,13))
     p.lane(3,(1,11),(5,11))
     portal(p,"observatory",1,11,"left",ICE)
+    guide_line(p,[(3,7),(3,9),(7,9),(9,7),(9,5),(15,5)])
+    guide_line(p,[(16,6),(20,6),(23,9),(28,9),(30,7),(30,6)])
+    guide_line(p,[(6,15),(10,15),(12,13),(21,13),(23,15),(35,15)],"#ffcd7d")
+    guide_line(p,[(26,7),(26,6),(28,4),(31,4),(33,6)],"#ffcd7d")
     medallion(p,29,11,4,STEEL,"gear")
     workbench(p,(8,7),(22,7))
     p.object("telescope",(33,8),(30,6))
@@ -702,6 +765,20 @@ def dome(p):
     p.lane(3,(17,27),(17,7))
     p.lane(3,(4,19),(30,19))
     p.square("pavers",(9,8,25,17))
+    def railings(im):
+        q=ImageDraw.Draw(im)
+        for a,b,y,color in ((2,8,8,ICE),(2,8,12,ICE),(26,32,8,JADE),(26,32,12,JADE),
+                            (2,8,16,ROSE),(2,8,25,ROSE),(26,32,16,AMBER),(26,32,25,AMBER)):
+            u,v=a*16,y*16-7
+            q.rectangle((u,v,(b+1)*16-1,v+6),fill=color[4],outline=color[0])
+            for c in range(u+6,(b+1)*16-5,14):
+                q.polygon([(c-4,v+3),(c,v+1),(c+4,v+3),(c,v+5)],fill=color[2])
+        for u in (13,21):
+            for y in range(20,26):
+                x=u*16;a=y*16
+                q.rectangle((x+3,a,x+12,a+15),fill=AMBER[0])
+                q.polygon([(x+8,a+2),(x+11,a+8),(x+8,a+14),(x+4,a+8)],fill=AMBER[2])
+    p.feature(railings)
     carpet(p,(16,13,18,26),ROSE)
     medallion(p,17,13,7,AMBER,"four")
     portal(p,"royal",17,27,"down",ROSE)
@@ -723,7 +800,17 @@ def field_base(p):
     p.lane(3,(1,15),(26,15),(26,9))
     p.lane(3,(8,15),(8,9),(22,9),(22,15))
     portal(p,"8",1,15,"left",ICE)
+    station.zone(p,(5,5,16,8))
+    station.zone(p,(20,5,27,8))
+    station.zone(p,(19,18,28,21),"#bc9165",(239,191,94,50))
+    station.zone(p,(8,10,16,13),"#638994",(64,154,152,45))
+    guide_line(p,[(2,15),(8,15),(8,9),(22,9)],station.CYAN)
+    station.wayfinding(p,(4,15,"W",station.CYAN))
     p.prop("officecounter",(12,12))
+    p.visitor(9,11,"驻站研究员","scientist","我们在这里比较不同海岸的水样。最右边那台是刚从潜水艇上拆下来的。","down")
+    p.visitor(22,19,"实验助理","woman","这些是今天采的样本，先贴好标签才能送出去。","right")
+    p.prop("bench",(6,19),(10,19))
+    p.prop("plant_indoor",(3,6),(29,5),(30,20))
     p.prop("pc",(6,7),(22,6))
     workbench(p,(10,7),(25,20))
     p.object("capsule",(15,6),(26,7))
@@ -873,10 +960,17 @@ def lab(p):
     p.lane(3,(65,63),(75,63))
     portal(p,"aether_entrance",12,89,"down",ICE)
     portal(p,"aether_lab_b",75,63,"right",STEEL)
-    p.notice(15,79,"蓝线在西边转弯。沿着它往北，第二个路口向东通往B实验室。")
+    p.notice(15,79,"蓝线在西边转弯。沿线往北，过了左手边的货箱再向东走，前面就是B实验室。")
     p.notice(28,65,"东侧通往B实验室，西南角是大堂电梯。")
     p.notice(43,26,"北面是样本库，南面是中央隔离仓。")
     guide_line(p,[(12,87),(12,81),(7,81),(7,63),(74,63)])
+    guide_line(p,[(41,61),(41,12),(27,12)],station.GOLD)
+    station.wayfinding(p,(12,85,"S",station.CYAN),(7,71,"N",station.CYAN),
+                       *((x,63,"E",station.CYAN) for x in (13,32,49,60,71)),
+                       *((41,y,"N",station.GOLD) for y in (55,36,20)))
+    for rect in [(9,14,14,17),(27,16,32,19),(48,8,53,11),(50,35,55,38),
+                 (10,46,15,49),(26,57,31,60),(8,69,13,72),(47,70,52,73)]:
+        station.zone(p,rect)
     p.visitor(18,63,"运货员","man","沿着这条走廊往右，经过两排机柜就是B实验室。我送货都走这条路。","right")
     p.visitor(36,12,"档案员","scientist","观察记录全在这里。今天从B实验室送上来的那份，单独装了一只箱子。","up")
     p.roster((26,61))
@@ -947,7 +1041,14 @@ def lab_b(p):
     p.lane(3,(40,14),(56,14))
     p.square("quay",(8,79,26,87),(12,58,31,65),(38,36,55,49),(25,31,31,38))
     guide_line(p,[(16,88),(16,61),(48,61),(48,51)])
-    guide_line(p,[(26,58),(26,35),(40,35)],"#ffee9a")
+    guide_line(p,[(26,58),(26,35),(40,35)],station.GOLD)
+    guide_line(p,[(48,37),(48,14)],station.BLUE)
+    station.wayfinding(p,(16,85,"S",station.CYAN),(16,71,"N",station.CYAN),
+                       (20,61,"E",station.CYAN),(39,61,"E",station.CYAN),
+                       (26,50,"N",station.GOLD),(26,39,"N",station.GOLD),
+                       (48,30,"N",station.BLUE),(48,19,"N",station.BLUE))
+    station.zone(p,(7,75,13,80),"#aa906d",(234,198,104,52))
+    station.zone(p,(20,75,26,80),"#aa906d",(234,198,104,52))
     portal(p,"aether_lab",16,89,"down",STEEL)
     medallion(p,48,43,5,STEEL,"gear")
     workbench(p,(11,79),(23,79),(24,29),(38,12),(54,12),(43,29),(53,29),(62,41))

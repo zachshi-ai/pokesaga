@@ -51,6 +51,10 @@ def rooms(p):
     if n in exits:
         for gate in p.warps:
             gate["to"]["at"]=list(exits[n])
+    if n in (5,426,478,479):
+        from .relic import start
+        from .districts import DOORSTEPS
+        start(p,DOORSTEPS[str(n)])
     if n in (426,478,479):
         from .reception import cabin,lodge
         if n==426:cabin(p)
@@ -74,15 +78,13 @@ def rooms(p):
             pen.line([(u-4,y+6),(u,y+10),(u+4,y+6)],fill=color[3],width=2)
     if n not in (426,478,479):p.depth.append(frame)
     if n in (2,3,4):
-        p.lane(3,(7,11),(7,6),k="teak")
-        finish(p,{"525252 676658 393939":"teak" if n!=3 else "plank"},finish_walk=False)
-        runner(p,7,10,11,17,{2:INDIGO,3:AMBER,4:RED}[n])
+        from .workbench import apartment
+        apartment(p,n)
         voices(p,[
             ("房东","摩天楼在钟楼北边。顺着中央大街走就能看见。" if late else
              {2:"我喜欢听街上的钟声。听到十二响，就去东边的摊子买午饭。",3:"窗子正对着钟楼。等钟声响起来，我也跟着轻摇两下门铃。",4:"这间屋子里有不少唱片，都是从钟楼的交易厅淘来的。"}[n]),
             ("住户","出了门沿街向北，就能找到宝可梦中心。" if late or n==4 else
                 "１５号道路在城市的西南角，记住关口门前的灯就不会迷路。")])
-        p.linking([(7,11),(7,6)])
     elif n==5:
         if not late:p.counter((13,19))
         p.lane(3,(13,23),(13,21),(8,21),(8,9),(18,9),(18,21),(13,21),k="slate")

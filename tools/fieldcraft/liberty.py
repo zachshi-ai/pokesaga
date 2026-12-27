@@ -299,7 +299,16 @@ def retreat(p):
     exhibit(p,6,6,"被子上还留着两个小小的凹印。")
     def paint(pic):
         d=trim_room(pic,1,3,7,9,theme,windows=[(3,3)])
-        carpet(d,(3,5,5,7),theme,3)
+        carpet(d,(3,5,5,7),theme,1)
         furnish(d,theme,pieces)
+        from .workbench import lamp as desk_lamp
+        desk_lamp(d,40,71)
+        # Eight-point compass in the rug echoes the lower gallery.
+        d.ellipse((59,91,85,117),fill=SLATE,outline=CREAM)
+        for i in range(4):
+            dx,dy=[(1,0),(0,1),(-1,0),(0,-1)][i]
+            d.polygon([(72-4*dy,104+4*dx),(72+dx*12,104+dy*12),
+                       (72+4*dy,104-4*dx)],fill=CREAM if i!=3 else "#ffad63")
+        d.ellipse((69,101,75,107),fill=SLATE,outline=CREAM)
         doormat(d,3,10,3,theme)
     p.depth.append(paint)

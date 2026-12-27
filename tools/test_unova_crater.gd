@@ -100,6 +100,7 @@ func frigate()->void:
 	leave(U,"giant_chamber",16,29)
 	pass_at(16,2,U,604,15,45)
 	seek(16,22)
+	await preload("walk_photo.gd").save(self,"fusion")
 	progress("u2_fusion")
 	progress("u2_kyurem")
 	progress("u2_ghetsis")
@@ -138,7 +139,7 @@ func run()->void:
 	for i in range(1,9):game._flags()["u1_badge_"+str(i)]=true
 	ring()
 	blizzard()
-	frigate()
+	await frigate()
 	Save.clear_test_slot()
 	if phases!=4 or solutions!=5 or gathered!=11 or gates!=2:report("incomplete survey")
 	print("UNOVA CRATER ","PASS" if issues.is_empty() else "FAIL"," steps=",steps," warps=",transitions,

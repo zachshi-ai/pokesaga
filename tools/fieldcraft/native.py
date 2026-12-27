@@ -288,6 +288,14 @@ class Native(Plan):
             depots.fit(self)
             from .mainstreet import set_fronts
             set_fronts(self)
+            from . import twin_pass
+            twin_pass.prepare(self)
+            from . import harbour_walk
+            harbour_walk.prepare(self)
+            from . import treeline
+            treeline.prepare(self)
+            from . import streetside
+            streetside.prepare(self)
         if self.region=="sinnoh":
             from .junctions import apron,sight
             apron(self)
@@ -338,6 +346,9 @@ class Native(Plan):
         self.paths=(self.road!="")|through
         if hasattr(self,"visit"):self.paths|=self.visit
         self.network=coords(self.paths)
+        if hasattr(self,"grass_spur"):
+            x,y,r,b=self.grass_spur
+            self.road[y:b+1,x:r+1]=""
         if getattr(self,"rural",False):
             # Keep the walking survey across encounters. Gravel confined
             # to one or two open cells in a grass plot reads as broken
@@ -424,6 +435,12 @@ class Native(Plan):
             from .profile import endpoints
             from .estuaries import coast
             coast(self,pic)
+            from . import shallows, groves
+            groves.undergrowth(self,pic)
+            shallows.finish(self,pic)
+            if self.id=="sinnoh_stark":
+                from .volcanic_rim import crater
+                crater(self,pic)
             endpoints(self,pic)
             from . import threshold_paving
             threshold_paving.finish(self,pic)
@@ -438,6 +455,11 @@ class Native(Plan):
         if self.region in ("bw","b2"):
             from .waterline import trim
             trim(self,pic)
+            from . import windbreaks
+            windbreaks.finish(self,pic)
+        if self.region=="kalos":
+            from .woodland_routes import brooks
+            brooks(self,pic)
         from .impressions import record
         record(self,pic)
         return pic

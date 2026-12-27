@@ -92,6 +92,8 @@ def centre(p):
         p.npcs[-1]["kiloude_duty"]="judge"
     note(p,u-7,13,hint)
     wall_chart(p,u-4,9)
+    from .hallmarks import clinic
+    clinic(p,u,theme)
     resident(p,u-4,16,"camper" if theme%2 else "lass","旅行者",hint,"left")
     p.linking([(u,19),(u,13),(u-6,12),(u-4,10),(u,13),(u+7,13),(u,18)])
 
@@ -268,6 +270,10 @@ def guest_rooms(p):
          ("shelf",6,11,3),("sofa",12,11,3),(kind,17,11,3),("green",26,11))
     resident(p,15,5,"beauty" if tone%2 else "man","住客",hint,"down")
     resident(p,10,10,"clerk","客房服务","走廊西端的楼梯回前台。客房的钥匙要交给楼下的同事。","left")
+    from .hallmarks import rondel
+    for i in [8,17,24]:
+        icon={17:12,25:24,41:40,51:47,161:159,194:190}[number]
+        p.depth.append(lambda pic,i=i:rondel(ImageDraw.Draw(pic),16*i+8,144,icon,p.palette,13))
     note(p,7,11,"客房留言簿　"+hint)
     if number==51:note(p,22,4,"《古代的海》　化石从洞窟中取出后，可以交给镇上研究所的研究员。")
     p.linking([(4,9),(7,5),(17,6),(24,6),(24,10)])
@@ -384,8 +390,12 @@ def villa(p):
     if kind in ("letters","hearth","tea","brew","scope"):
         rug(p,(u-2,y+2,u+2,y+5),pattern=1 if left else 2)
         if kind in ("letters","tea"):
-            furniture(p,("desk" if kind=="letters" else "shelf",u-5,y,3),("tv",u-1,y,2))
-            note(p,u-4,y,"没寄出去的信压在镇上买来的明信片下面。" if kind=="letters" else "玻璃罐里装着晒干的花瓣。")
+            furniture(p,("desk" if kind=="letters" else "shelf",u-5,y,3),("desk" if n==61 else "tv",u-1,y,2))
+            if n==61:
+                note(p,u-4,y,"缎带和里布按色调分开卷好，下层还留了一个空位。")
+                note(p,u-1,y,"针脚刚好停在帽檐的收边处，手轮上缠着一段红线。")
+            else:
+                note(p,u-4,y,"没寄出去的信压在镇上买来的明信片下面。" if kind=="letters" else "玻璃罐里装着晒干的花瓣。")
         else:
             a=u-3 if left else u+3
             support(p,cells(a-1,y,a+1,y))
@@ -394,6 +404,7 @@ def villa(p):
         if n in (19,61,176,199,221,231,219):
             furniture(p,("desk" if kind=="letters" else "tea",u-1,y+3,3),("seat",u,y+2),
                       ("green",u-5,y+5),("seat",u+2,y+5))
+            if n==61:note(p,u,y+3,"草帽边上别着三根针。蝴蝶结的位置还没有定下来。")
             if n==219:p.depth.append(lambda pic:clock(ImageDraw.Draw(pic),u*16+10,y*16-20))
         else:furniture(p,("tea",u-1,y+3,2),("sofa",u+1,y+5,2),("green",u-5,y+5))
         if left:furniture(p,("bed",u+4,y+1),("green",u+5,y+5))
@@ -417,7 +428,7 @@ def villa(p):
             rug(p,(u+1,y+3,u+4,y+5),pattern=2)
             resident(p,u+1,y+2,gfx,host,words,"up")
         if kind=="chart":p.depth.append(lambda pic:map_print(ImageDraw.Draw(pic),u+2,y-1))
-        if kind=="shell":
+        if kind=="shell" and n!=179:
             def shells(pic):
                 d=ImageDraw.Draw(pic)
                 for dx,c in ((3,"#ef9889"),(11,"#8ad0c9"),(19,"#ffd875")):
@@ -425,7 +436,14 @@ def villa(p):
                     d.ellipse((a-4,v-3,a+4,v+4),fill=c,outline=INK)
                     d.arc((a-2,v-2,a+2,v+2),-95,190,fill=PALE,width=2)
             p.depth.append(shells)
-        note(p,u+2,y+4,{"camera":"相框里的主角是刚展翅的粉蝶。","fish":"一排鱼钩挂在软木板上，从小到大。","fossil":"这块石头里有一圈螺旋形的痕迹。","chart":"地图的角落里标着几条细细的岔道。","shell":"贝壳上还有细细的盐霜。"}[kind])
+        if n==170:
+            note(p,u+2,y+4,"镜头上还沾着细沙。取景框正对着墙上那张冲线照。")
+            note(p,u+3,y,"冲线的一刻，前轮刚擦到黑白格。后面的车手只差半个轮子。")
+        elif n==179:
+            note(p,u+2,y+4,"小木船的白帆缝得很细，船舷漆成了红色。")
+            note(p,u+3,y,"浅水船的剖面图。船底做得又宽又平，退潮时也不怕搁浅。")
+        else:
+            note(p,u+2,y+4,{"camera":"相框里的主角是刚展翅的粉蝶。","fish":"一排鱼钩挂在软木板上，从小到大。","fossil":"这块石头里有一圈螺旋形的痕迹。","chart":"地图的角落里标着几条细细的岔道。","shell":"贝壳上还有细细的盐霜。"}[kind])
     elif kind=="greenhouse":
         furniture(p,("green",u+5,y),("shelf",u-4,y,3),("work",u+2,y+2,3),
                   ("desk",u-4,y+4,3),("seat",u-3,y+5))
@@ -446,6 +464,12 @@ def villa(p):
         furniture(p,("green",u-5,y),("green",u+5,y),("shelf",u-4,y+5,2),
                   ("shelf",u+3,y+5,2),("seat",u+4,y+2))
         resident(p,u+2,y+3,gfx,host,words,"left")
+    if n==228:
+        support(p,cells(u-3,y+6,u-2,y+6))
+        note(p,u-2,y+6,"一捆干柴，已经用草绳扎好了。上面压着一张邻居写的谢条。")
+        note(p,u-1,y+3,"推一推这辆木头小火车，三对轮子会一起转起来。")
+    from .kalos_crafts import domestic
+    p.depth.append(lambda pic:domestic(ImageDraw.Draw(pic),n,u,y,kind,p.palette))
     if n==239:
         resident(p,u+2,y+2,"rocker","收藏家","如果你有酋雷姆，能让我看看吗？","left")
         p.npcs[-1]["kiloude_duty"]="splicers"
@@ -565,7 +589,7 @@ def boutique(p):
     if n!=57:
         resident(p,11,8,"woman","试衣间店员","来试顶帽子吧。")
         p.npcs[-1]["kalos_caps"]=True
-    resident(p,15,11,"beauty","买衣服的客人","试过的头饰还可以再换。今天想戴什么颜色呢？","down")
+    resident(p,14,11,"beauty","买衣服的客人","试过的头饰还可以再换。今天想戴什么颜色呢？","right")
     p.linking([(11,15),(11,10),(5,8),(8,11),(14,10),(18,11),(11,14)])
 
 
@@ -602,6 +626,8 @@ def passage(p):
     horizontal=n in PASSES
     a,b,outside,inside,tone,hint=(PASSES if horizontal else VERTICAL)[n]
     p.data["name"]=outside+"－"+inside+"关口"
+    from .kalos_crafts import route_badge
+    p.depth.append(lambda pic:route_badge(ImageDraw.Draw(pic),horizontal,a,b,p.palette))
     if horizontal:
         pin(p,spawn=(10,7),guest5=(14,9))
         room(p,(3,6,18,8),(5,4,16,9),(7,3,14,10),tone=tone,

@@ -118,6 +118,11 @@ static func roster(map: Dictionary, flags: Dictionary, rows: Array) -> Array:
 		var visitor:=Villa.visibility(header,local,flags)
 		if visitor==0:continue
 		var row: Dictionary=original.duplicate()
+		if row.get("source_script","")=="CanalaveCitySailorEldritchHouse_LittleBoy" and flags.get("s_national_dex",false) and not flags.get("s_son_cured",false):
+			# Keep the bedside seat occupied throughout the quest. No one
+			# materializes on top of the player when the child wakes up.
+			row.cabin_rest=true
+			row.display_lift=0
 		if arcs.has(local):
 			var active: Dictionary={}
 			for stage in arcs[local]:

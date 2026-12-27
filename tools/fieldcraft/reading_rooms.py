@@ -98,11 +98,22 @@ def display(d,x,y):
     book(d,a+35,b-13,"#5c998a",True)
 
 
+def gilt_pages(d,x,y):
+    for i in (-1,1):
+        d.polygon([(x,y-7),(x+i*5,y-11),(x+i*14,y-11),(x+i*14,y+6),
+                   (x+i*6,y+6),(x,y+11)],fill="#b16368",outline=GOLD)
+        for v in (-6,-3,0,3):
+            d.line((x+i*3,y+v+1,x+i*8,y+v,x+i*11,y+v),fill="#f7c088")
+        d.line((x-8,y+i*26,x,y+i*18,x+8,y+i*26),fill=GOLD,width=2)
+
+
 def library(p,upstairs=False):
     tone=PEARL if upstairs else JADE
     r=Room(p,(1,4,27,20),tone,[(6,3),(11,2),(16,2),(20,3),(25,2)],floor="teak")
     r.mat((13,5,15,19),1)
-    if upstairs:r.mat((5,5,10,6),1)
+    if upstairs:
+        r.mat((5,5,10,6),1)
+        r.paint(gilt_pages,232,198)
     for x in (8,21):
         r.mat((x-3,12,x+3,17),1)
         r.library(x-2,4,5)

@@ -45,9 +45,24 @@ func neighbourhood(late:bool)->void:
 				report("no strength");return
 			act("up")
 			if game._bag_count(Field.machine_name(game,4,true))!=1:report("duplicate machine")
+		if n==94:
+			var animal:=Vector2i(11,5) if late else Vector2i(2,4)
+			if world._npc_at(animal).get("name","")!="步哨鼠":report("absent companion");return
+			read_at(animal.x,animal.y+1,"up")
+			seek(7,7)
 		await photo("flat-"+str(n))
 		pass_at(7,2,R,n+1,11,2)
 		read_at(3 if n==88 else 5,3,"up")
+		for npc in world.npcs:
+			var who:String={21:"小住户",28:"长者",45:"奶奶",13:"小观众"}.get(int(npc.get("unova_gfx",-1)),"")
+			if who=="" or not npc.has("unova_local_id"):continue
+			if npc.name!=who:report("wrong tenant "+str(npc));return
+			var pos:=vec(npc.at)
+			for d in [D,R,L,U]:
+				if world.is_blocked(pos+d) or not world.warp_at(pos+d).is_empty():continue
+				read_at(pos.x+d.x,pos.y+d.y,DIR[-d])
+				break
+		await photo("upstairs-"+str(n))
 		resume()
 		pass_at(11,2,L,n,7,2)
 		pass_at(7,9,D,"nimbasa",x,40)

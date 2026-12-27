@@ -5,6 +5,7 @@ var read_count:=0
 var duplex:=0
 var appearances:=0
 var contacts:=0
+var gate_desks:=0
 
 func contact(x:int,key:String)->void:
 	if not seek(x,6):return
@@ -56,6 +57,26 @@ func room(mid:String,above:=0)->void:
 	if not seek(landing.x,landing.y):return
 	leave(Vector2i.DOWN,street,pavement.x,pavement.y)
 
+func gate_desk(mid:String,vertical:bool)->void:
+	if not issues.is_empty():return
+	load_walk(mid,Vector2i(5,4) if vertical else Vector2i(5,5))
+	var face:=Vector2i(9,12) if vertical else Vector2i(13,2)
+	var side:=mid==zone(375)
+	if side:face=Vector2i(8,11)
+	var from_tile:=face+(Vector2i.LEFT if side else Vector2i.DOWN)
+	if not seek(from_tile.x,from_tile.y):return
+	if not world.is_desk(face):report(mid+" no desk");return
+	world.facing="right" if side else "up"
+	world.step_interact()
+	if world.last_npc.get("name","")!="关口值班员":
+		report(mid+" unreachable gate post "+str(world.last_event));return
+	world.last_event=""
+	world.last_npc={}
+	game._on_action()
+	if game._dialogs.is_empty():report(mid+" silent post");return
+	game._close_all_dialogs()
+	gate_desks+=1
+
 func tour(period:String)->void:
 	era=period
 	var late:=era=="b2"
@@ -68,6 +89,9 @@ func tour(period:String)->void:
 		room(zone(i))
 	room("opelucid_house",124)
 	for i in [125,127,129,134]:room(zone(i),i+1)
+	for i in [27,91,92,131,133,318,320,366,369,379]+([447] if late else []):gate_desk(zone(i),false)
+	for i in [159,372,375]+([438,453] if late else [90,132]):gate_desk(zone(i),true)
+	gate_desk("castelia_gate_north",true)
 
 func portraits()->void:
 	var cast=load("res://core/unova_cast.gd")
@@ -83,6 +107,9 @@ func portraits()->void:
 				cast.draw(sprite,identity,face,stride)
 				var sheet:Array=cast.records[identity]
 				if sprite.texture.region.position!=Vector2(sheet[0]+j*sheet[2],sheet[1]):report("model collision "+identity)
+				if i==31:
+					var rect:=sprite.texture.get_image().get_used_rect()
+					if rect.size.y<20 or rect.end.y!=32 or j!=cast.DIRECTIONS[face][stride]:report("trainer pose "+face)
 				appearances+=1
 	sprite.free()
 
@@ -101,7 +128,7 @@ func run()->void:
 	if issues.is_empty():tour("b2")
 	portraits()
 	Save.clear_test_slot()
-	if read_count!=28 or duplex!=10 or transitions!=96 or contacts!=5 or appearances!=144:report("incomplete visit")
+	if gate_desks!=33 or read_count!=28 or duplex!=10 or transitions!=96 or contacts!=5 or appearances!=144:report("incomplete visit")
 	print("UNOVA HOMES ", "PASS" if issues.is_empty() else "FAIL"," steps=",steps," transfers=",transitions,
-		" exhibits=",read_count," upper floors=",duplex," poses=",appearances," visits=",contacts)
+		" gates=",gate_desks," exhibits=",read_count," upper floors=",duplex," poses=",appearances," visits=",contacts)
 	quit(0 if issues.is_empty() else 1)

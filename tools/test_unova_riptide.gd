@@ -83,7 +83,11 @@ func passage(period:String)->void:
 	if not issues.is_empty():return
 	seek(10,12,true)
 	read_at(19,12,"up")
+	seek(21,10)
+	await field_view(era+"-peninsula")
 	pass_at(21,8,U,239,5,8)
+	seek(6,5)
+	await field_view(era+"-terminal")
 	read_at(6,3,"up")
 	read_at(9,7,"right")
 	resume()
@@ -107,8 +111,8 @@ func run()->void:
 	game._close_all_dialogs()
 	game.save_data.party=[load("res://core/party.gd").make(130,70,[33,57,70,127])]
 	world=game.world
-	passage("bw")
-	if issues.is_empty():passage("b2")
+	await passage("bw")
+	if issues.is_empty():await passage("b2")
 	Save.clear_test_slot()
 	if water_links!=144 or shoots!=120 or solutions!=4 or gathered!=4:report("incomplete transit")
 	print("UNOVA RIPTIDE ","PASS" if issues.is_empty() else "FAIL"," steps=",steps," warps=",transitions,

@@ -127,6 +127,19 @@ def mining_lobby(p):
     inside(p,9,9,187,"向导","从北边的升降机下井。站上有箭头的黄黑踏板，就能乘吊篮到对面的平台。")
     def draw(pic,d,theme):
         cage(d,7,4)
+        # Hooks and helmet rack share the workbench collision.
+        for u in (168,182,196):
+            d.ellipse((u-6,169,u+5,179),fill=SAND,outline=INK)
+            d.line((u-6,177,u+6,177),fill=GOLD,width=2)
+            d.rectangle((u-2,170,u+2,174),fill=PALE,outline=INK)
+        for u in (70,169):
+            d.ellipse((u-8,18,u+8,34),fill=STEEL,outline=INK)
+            d.ellipse((u-5,21,u+5,31),fill=DARK,outline=GOLD)
+            d.line((u-8,26,u-8,40,u+8,40,u+8,26),fill=INK,width=2)
+            d.line((u,26,119,26),fill=STEEL,width=2)
+        for i in range(3):
+            u=112+i*8
+            d.line((u-3,116,u,113,u+3,116),fill=GOLD,width=2)
         for y in [6,8,10,12]:
             for x in (5,9):
                 u=x*16+(14 if x==5 else 1)
@@ -137,7 +150,9 @@ def mining_lobby(p):
            ("sofa",2,10,3),("sofa",10,6,3),("work",10,11,3)],
           "安全须知  ·  到站后先走下踏板。想返回时，再原路踏上去。",
           service=[("值班员","下井时请看清脚边的黄色箭头。两条轨道相交的地方不能中途下车。")],
-          details=draw,spawn=(7,13),zoom=1.32)
+          subjects=[((11,11),"安全帽按大小排好了。每一顶都装有一盏小灯。")],
+          details=draw,spawn=(7,13),zoom=1.5)
+    p.art["field_framing"]["views"]=[[7,12,9,11,52,1.37]]
 
 
 def shaft(pic,d):
@@ -238,6 +253,8 @@ def hoist(p):
         else:
             arena(d,44,16,48,20,trim="#f8d276",line="#a96b47")
             land=(11,88)
+            from .arena_inlays import mine_index
+            mine_index(d)
             for i in range(6):
                 for j in range(6):
                     if (i,j)==(4,1):continue
@@ -337,7 +354,8 @@ def mist(pic,d):
     for y in range(-10,pic.height+95,86):
         for x in range(-23,pic.width+68,96):
             n=speckle(x,y,12)
-            a=x+n%12;b=y+n%37
+            if n%7==5:continue
+            a=x+n%34+(y//86%2)*30;b=y+n%44
             d.polygon([(a-21,b),(a-18,b-24),(a-2,b-41),(a+9,b-49),(a+26,b-15),(a+27,b)],
                       fill="#293957")
             d.polygon([(a-6,b),(a-2,b-39),(a+10,b-47),(a+14,b-4)],fill="#324263")
@@ -411,6 +429,8 @@ def dragon(p):
         mist(pic,d)
         balcony(pic,d,mask,"slate",(DARK,"#7c4454","#e79166","#ffcf76"),thick=8)
         if later:
+            from .arena_inlays import dragon_rise
+            dragon_rise(d)
             for x in (4,18):
                 crest(d,x,13,"#489893" if x==4 else "#b85751")
                 arena(d,x-2,13,x+2,17,trim=PALE,line=GOLD)
@@ -472,7 +492,8 @@ def lily(p):
     decks(p,(16,74),zoom=1.29)
     def paint(pic):
         d=ImageDraw.Draw(pic)
-        tile(pic,"pool",(0,0,p.w-1,p.h-1))
+        from .arena_inlays import lagoon
+        lagoon(p,pic)
         far=~ndimage.binary_dilation(p.dry,iterations=2)
         for x,y in sorted(coords(far)):
             n=speckle(x,y,152)
@@ -577,6 +598,8 @@ def hangar(p):
                     u=x*16+8+6*i;v=y*16+8
                     d.rectangle((u-1,v-4,u+1,v+4),fill=DARK)
                     d.line((u,v-2,u,v+2),fill="#89f4df")
+        from .arena_inlays import approach
+        approach(d,mask,later,p.ports)
         if later:
             arena(d,9,2,13,6,trim=PALE,line="#597d98")
             doormat(d,10,50,3,PALETTES[2])

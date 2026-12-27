@@ -241,6 +241,7 @@ def basement(p):
                 u=x*16+2+i*5;v=y*16+13-(i%2)*4
                 d.line((u-2,v-6,u,v,u+2,v-7),fill="#39774c",width=3)
                 d.line((u-2,v-6,u,v,u+2,v-6),fill="#94cd66")
+        benches(p,d)
         for x,y,n in [(7,14,2),(11,9,0),(18,9,0),(14,8,2),(22,8,0),(15,16,1),
                       (9,16,2),(23,17,1),(18,25,1),(7,25,1)]:
             if p.fixed[y,x]:beacon(d,x,y,[1,0,3][n])
@@ -254,3 +255,39 @@ def basement(p):
     p.linking([(20,10),(21,14),(24,14),(24,22),(25,27)])
     p.linking([(24,22),(17,22),(15,21),(11,22),(8,24),(4,24)])
     p.linking([(4,20),(5,17),(5,7),(5,3),(6,7),(12,7),(12,3)])
+
+
+def benches(p,d):
+    """Glass, recorders and spools at the old factory below the ruins.
+    The grass floor has already been marked out as encounters. Cracks,
+    dry straws and shoots meet the floorboards exactly at that boundary."""
+    for x,y in sorted(coords(p.step&p.dry)):
+        for i,j in ((0,1),(0,-1),(1,0),(-1,0)):
+            if not p.dry[y+j,x+i] or p.step[y+j,x+i]:continue
+            for t in range(-7,8,2):
+                u=x*16+8+7*i+t*j;v=y*16+8+7*j+t*i
+                k=speckle(u,v)
+                d.line((u-i*2,v-j*2,u+i*(k%4),v+j*(k%4)),fill="#76885b",width=2)
+                d.point((u,v-1),fill="#c0db7e")
+                if not k%4:d.line((u,v,u-2,v-4),fill="#52775c")
+    for index,(x,y,w) in enumerate(((17,5,3),(11,9,4),(12,12,3),(16,12,3),(11,17,1),(16,17,4),(15,25,2))):
+        if not p.fixed[y,x:x+w].all():continue
+        l=x*16;r=l+16*w-1;v=y*16
+        d.rounded_rectangle((l,v-5,r,v+14),2,fill="#495564",outline="#28263c")
+        d.rectangle((l+2,v-3,r-2,v+6),fill="#9aa6a6",outline="#363d4c")
+        d.line((l+1,v-4,r-1,v-4),fill="#d3c89f")
+        for a in range(l+2,r-6,8):
+            d.line((a,v+9,a+5,v+9),fill="#232637",width=2)
+            d.point((a,v+12),fill="#a67455")
+        if index in (2,4):
+            for a in range(l+1,r-10,15):
+                d.rectangle((a,v-8,a+12,v+2),fill="#484654",outline="#252739")
+                d.rectangle((a+2,v-6,a+10,v-1),fill="#4b878c")
+                d.line((a+3,v-3,a+5,v-5,a+7,v-2,a+9,v-4),fill="#8ee5d4")
+        else:
+            for j,a in enumerate(range(l+3,r-4,8)):
+                if (j+index)%4==1:continue
+                c=("#6899a8","#a88a75","#b68b91")[(j+index)%3]
+                d.rectangle((a,v-6,a+5,v+2),fill=c,outline="#333448")
+                d.line((a+1,v-5,a+1,v),fill="#bee2cd")
+                d.line((a,v-7,a+5,v-7),fill="#d4c3a8")

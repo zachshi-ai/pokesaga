@@ -244,16 +244,42 @@ def lawn(d,l,t,r,b):
 
 
 def ridge(d,l,t,r,b,n):
-    if n>0:ridge,light,deep="#bc8d60","#ffde89","#80574b"
-    else:ridge,light,deep="#92cde1","#eefbff","#5b7ca0"
-    d.rectangle((l,t,r,b),deep,EDGE)
-    for v in range(t,b,21):
-        for u in range(l,r-12,19):
-            y=min(v+20,b-1);x=min(r-1,u+19)
-            h=min(v+5+speckle(u,v,2)%7,y)
-            d.polygon([(u,y-1),(u+2,h),(u+8,v+1),(x,h),(x,y-2)],ridge,EDGE)
-            d.line((u+2,h+1,u+8,v+2,x-2,h),light,2)
-            d.polygon([(u+10,v+6),(x,h),(x,y-2)],deep)
+    """Irregular horizontal strata and veins on the two gym cliff faces."""
+    if n>0:
+        edge,low,base,high,cap,vein=("#563a3d","#7b5144","#a7734e","#bf8c56","#efd084","#f5c966")
+    else:
+        edge,low,base,high,cap,vein=("#354768","#526e9b","#6d9bbf","#9dcce1","#d6eff9","#e8fbff")
+    d.rectangle((l,t,r,b),low,edge)
+    if b-t<12 or r-l<12:return
+    y=t+1
+    while y<b:
+        z=speckle(l,y,n+10)
+        end=min(y+10+z%13,b)
+        if end>=b-6:end=b
+        x=l+1
+        while x<r:
+            seed=speckle(x,y,n+12)
+            u=min(r,x+15+seed%18)
+            if r-u<7:u=r
+            if end-y>7 and u-x>6:
+                h=(end-y)//3
+                i=x+(u-x)//2
+                k=2+seed%3
+                d.polygon([(x,y+k),(x+3,y+1),(u-4,y),(u-2,y+3),(u-1,end-4),
+                           (u-6,end-1),(x+2,end-2)],base,edge)
+                d.polygon([(x+2,y+k),(x+4,y+1),(u-5,y+1),
+                           (u-4,y+h),(i,y+h+seed%3),(x+2,y+h)],high)
+                d.line((x+2,y+3,x+4,y+1,i+2,y+1),cap)
+                if h>=4:
+                    d.line((u-3,y+h+1,u-3,end-5,u-6,end-3),low,2)
+                if seed%5==1 and u-x>=14:
+                    d.line((i-4,y+3,i,y+h,i-1,end-5,i+3,end-3),vein,2)
+                elif seed%3:
+                    d.line((x+2,end-4,i-1,end-4,i+2,end-6),low)
+            x=u
+        y=end
+    d.line((l+1,t+1,r-1,t+1),cap)
+    d.line((l+1,b-1,r-1,b-1),edge)
 
 
 def marquee(d,n):

@@ -124,17 +124,21 @@ func express(late:bool)->void:
 	read_at(94,273,"up")
 	seek(113,275)
 	seek(140,290)
+	await preload("walk_photo.gd").save(self,era+"-west")
 	watch(124,300)
 	seek(113,275)
 	world.running=true
 	seek(113,256)
 	resume()
 	watch(117,189)
+	await preload("walk_photo.gd").save(self,era+"-city")
 	read_at(118,193,"right")
 	seek(113,127)
 	watch(117,86)
+	await preload("walk_photo.gd").save(self,era+"-bay")
 	read_at(118,90,"right")
 	read_at(115,18,"right")
+	await preload("walk_photo.gd").save(self,era+"-gate")
 	pass_at(111,17,U,252,8,10)
 	read_at(7,3,"up")
 	pass_at(2,3,L,"castelia",71,31)
@@ -158,7 +162,7 @@ func passage(period:String)->void:
 	for name in ["surf","hm_3","hm_4","badge_2","badge_6"]:game._flags()[prefix+name]=true
 	fringe(late)
 	if issues.is_empty():wood(late)
-	if issues.is_empty():express(late)
+	if issues.is_empty():await express(late)
 
 func run()->void:
 	db=root.get_node("Data")
@@ -171,8 +175,8 @@ func run()->void:
 	game._close_all_dialogs()
 	game.save_data.party=[load("res://core/party.gd").make(130,65,[33,57,70,127])]
 	world=game.world
-	passage("bw")
-	if issues.is_empty():passage("b2")
+	await passage("bw")
+	if issues.is_empty():await passage("b2")
 	Save.clear_test_slot()
 	if watched!=6 or denied!=2 or crossings!=2 or decks!=2 or drops!=8:report("incomplete")
 	print("UNOVA SKYWAY ","PASS" if issues.is_empty() else "FAIL"," steps=",steps," warps=",transitions,

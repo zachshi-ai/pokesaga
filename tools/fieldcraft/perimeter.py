@@ -18,7 +18,7 @@ for region,group in (
          "route_204_north:ES route_212_south:S survival:S twinleaf:S veilstone:S "
          "225:E 229:S great_marsh_2:S pastoria:E stark:S"),
         ("kalos","aquacorde:EW coumarine:WE shalour:W cyllage:S"),
-        ("b2","pwt:WES driftveil:WES humilau:WES floccesy:E lentimas:E virbank:ES aspertia:S 13:S 4:S champion_room:E")):
+        ("b2","pwt:WES driftveil:WES humilau:WES floccesy:E lentimas:E virbank:ES aspertia:WS aspertia_lookout:WS 13:S 4:S champion_room:E")):
     EDGES.update({region+"_"+k:faces for k,faces in (s.split(":") for s in group.split())})
 for era in ("b2","bw"):
     for k,faces in (s.split(":")for s in "6:W 8:W accumula:E icirrus:ES lacunosa:ES giant:S nacrene:W village:S castelia:E".split()):
@@ -78,7 +78,7 @@ def kind(p,side,x,y):
     if k.endswith("_zone_138"):return "summit" if 16<=x<=47 else "basalt"
     if k=="lacunosa":return "terrace"
     if k=="accumula" and y>15:return "garden"
-    if k=="aspertia" and x>=27:return "garden"
+    if k in ("aspertia","aspertia_lookout") and x>=27:return "garden"
     if wet:return "river"
     return "forest"
 
@@ -355,6 +355,9 @@ def margin(p,layer):
         top=0 if p.id=="b2_floccesy" and side=="E" else t
         box={"W":(l,top,0,h),"E":(w,top,r,h),"S":(l,h,r,h+3)}[side]
         im=band(p,side,box,False)
+        if p.id in ("b2_aspertia","b2_aspertia_lookout") and side=="W":
+            from .lookout_park import ridge
+            ridge(im,layer)
         if p.id=="b2_driftveil" and side=="E":viaduct(p,layer,im,t)
         file=p.id+"-rim-band-"+side
         key="res://assets/street_layers/"+file

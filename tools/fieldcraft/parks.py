@@ -255,6 +255,14 @@ def deep_wood(p):
     p.lane(2,(27,41),(16,43),(16,46),(4,46),(4,35),(0,35))
     p.bed("iris",(18,45,20,46),(24,41,25,41),(11,44,12,44),(6,39,6,41))
     p.linking([(0,35),(27,41)])
+    from .wooded_lake import pass_ridge
+    from .porches import TREES
+    # Trim the corners of the former rectangular tree belt.
+    p.props[:]=[r for r in p.props if r[0] not in TREES or not (16<=r[1]<=38 and 15<=r[2]<=32)
+                or ((r[1]-25)**2+(r[2]-23)**2*1.7<57 and r[1]+r[2]%7<33)
+                or ((r[1]-34)**2+(r[2]-27)**2<16)]
+    p.art["p"]=p.props.copy()
+    p.depth.append(lambda im:pass_ridge(p,im))
 
 
 @way("trophy_garden",yards=False,survey=orangery.gate)
@@ -289,6 +297,8 @@ def apiary(p):
     p.bed("mix",(15,48,17,48),(33,47,36,48),(40,48,42,49),(48,14,49,16))
     # Preserve the existing flower drifts except for the narrow walking trail.
     finish(p,{LAWN:"lawn",OLD_PATH:"dust"})
+    from .sinnoh_gardens import honey_meadow
+    p.depth.append(lambda im:honey_meadow(p,im))
     p.linking([(13,54),(14,46),(39,46)])
     p.linking([(51,9),(46,29),(20,28),(14,16),(11,36)])
 

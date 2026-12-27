@@ -58,6 +58,7 @@ func visit_museum(late:bool)->void:
 	seek(36,8)
 	game._refresh_hud()
 	await photo("square")
+	if not preload("walk_photo.gd").fits(world,-66):report("museum cropped")
 	pass_at(36,6,U,"museum",11,27)
 	laboratory()
 	if not issues.is_empty():return

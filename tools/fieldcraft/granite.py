@@ -221,7 +221,7 @@ def annexes(p):
         furniture(p,("chart",6,5,4),("desk",6,7,3),("seat",3,9,2),("seat",3,11,2),
             ("seat",11,9,2),("seat",11,11,2),("shelf",12,5,3))
         resident(p,9,6,"gentleman","教习","训练家戴着钥石，伙伴带着相应的超级石。两颗石头都到位，才能在战斗中回应彼此。")
-        resident(p,4,10,"schoolkid","听课的少年","我坐在窗边，海堤上跑步的人我全看得见。","up")
+        resident(p,5,10,"schoolkid","听课的少年","我坐在窗边，海堤上跑步的人我全看得见。","up")
     if n==184:
         rug(p,(4,8,11,12),tone=0,pattern=1)
         furniture(p,("shelf",2,5,4),("shelf",7,5,3),("shelf",11,5,4),
@@ -253,18 +253,29 @@ def crest(p):
     p.warps[0].update(kalos_label="下楼")
     support(p,{(75,116),(93,116),(77,125),(91,125)})
     def sea(pic,d):
-        from .tiles import surface
-        for j in range(96,144):
-            for i in range(55,113):
-                pic.paste(surface("sea",speckle(i,j,7)%6),(i*16,j*16))
-        # Breakers and a sandbank fall away behind the parapet.
-        for i,j,r in ((68,106,3),(99,110,5),(65,121,6),(87,138,7),(104,132,2)):
-            x=i*16;y=j*16
-            for m,color in ((1.2,"#70bdcf"),(1.,"#91d5db"),(.81,"#c3edef"),(.72,"#edcc88")):
-                a=round(9*r*m);b=round(5*r*m)
-                d.ellipse((x-a,y-b,x+a,y+b),fill=color)
-            for dx in (-1,1):
-                d.line((x+10*dx,y+5,x+20*dx,y+6),fill="#efdd8f",width=2)
+        # A narrow band of deep water far below the deck. Use
+        # asymmetric tidal shoals so they don't suggest landing pads.
+        from .estuaries import paint
+        from .woodland_routes import cloud
+        size=(58*16,48*16)
+        water=Image.new("RGBA",size)
+        yy,xx=np.mgrid[:size[1],:size[0]]
+        depth=7.7+.7*cloud(size,p.salt)
+        for i,j,r,slant in ((68,106,3,-.42),(99,110,5,.26),(65,121,6,-.29),(87,138,7,.34),(104,132,2,-.31)):
+            x=xx-(i-55)*16;y=yy-(j-96)*16
+            d1=np.hypot(x,(y-slant*x)*1.9)
+            d2=np.hypot(x-6*r,(y+2*r-slant*x)*1.35)
+            d3=np.hypot(x+6*r,(y-r+slant*x)*2.3)
+            dist=np.minimum(d1,np.minimum(d2+2*r,d3+4*r))
+            shore=dist+.87*np.sin(y*.56+x*.11)+1.88*np.cos(x*.17+y*.21)+2.4*np.sin(.3*x+y*.08)
+            depth=np.minimum(depth,(shore-r*5.4)*.162)
+        paint(water,np.ones(depth.shape,bool),depth.astype(np.float32),55,96)
+        arr=np.array(water)
+        arr[depth<0,:3]=(247,225,159)
+        arr[depth<-.65,:3]=(232,189,116)
+        arr[depth<-1.5,:3]=(156,178,93)
+        arr[depth<-2.2,:3]=(83,155,103)
+        pic.paste(Image.fromarray(arr),(55*16,96*16))
     def fences(pic,d):
         for j,i in zip(*np.where(deck&~ndimage.binary_erosion(deck))):
             i=int(i);j=int(j)

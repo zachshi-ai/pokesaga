@@ -39,6 +39,8 @@ var time_label: Label
 var dance_label: Label
 var portrait: Control
 var board := Control.new()
+var pause_panel:Control
+var dressing_pages:=1
 
 func start(game, entrant: Dictionary, cat: int, difficulty: int, inventory: Dictionary, practice_stage: int) -> void:
 	g=game;mon=entrant;stock=inventory;category=cat;rank=difficulty;practice=practice_stage
@@ -58,7 +60,7 @@ func start(game, entrant: Dictionary, cat: int, difficulty: int, inventory: Dict
 	timed=60.0
 	if mode=="dance":begin_phrase()
 	else:render()
-	set_meta("choice_back",func():finish(false))
+	set_meta("choice_back",handle_back)
 
 func label(value: String, x: int, y: int, w: int, h: int, font:=15) -> Label:
 	var l:=Label.new();l.text=value;l.position=Vector2(x,y);l.size=Vector2(w,h)
@@ -107,19 +109,28 @@ func show_photo(saved: Dictionary, cat: int) -> void:
 		image_at(accessory(int(a.id)),Rect2(at-Vector2(15,15),Vector2(30,30)),photo_board)
 	label(saved.name,8,204,464,33,21)
 	button("收起照片" if cat<0 else "回到会场",Rect2(122,253,236,52),func():finish(false))
-	set_meta("choice_back",func():finish(false))
+	set_meta("choice_back",handle_back)
+
+func platform() -> Texture2D:
+	var map:Dictionary=get_node("/root/Data").load_map("sinnoh","sinnoh_contest_hall_stage_ongoing_contest")
+	var stage:=AtlasTexture.new()
+	stage.atlas=load(map.hoenn_art.street_layer[0])
+	var rect:Array=map.facility_room.stage_clip
+	stage.region=Rect2(rect[0],rect[1],rect[2],rect[3])
+	return stage
 
 func render() -> void:
 	for child in board.get_children():board.remove_child(child);child.queue_free()
 	time_label=null;dance_label=null
-	var audience := image_at(load("res://assets/contest_audience.png"),Rect2(0,31,480,101),board)
+	var audience := image_at(platform(),Rect2(0,31,480,101),board)
 	audience.stretch_mode=TextureRect.STRETCH_SCALE
 	var header:=ColorRect.new()
 	header.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	header.color=Color("#c79b57")
 	header.position=Vector2(0,29);header.size=Vector2(480,2);board.add_child(header)
 	label("超级华丽大赛　%s组 · %s级"%[Rules.CATS[category],Rules.RANKS[rank]],8,2,356,23,17)
-	button("离场",Rect2(407,3,63,29),func():finish(false))
+	if mode!="results":
+		button("离场",Rect2(399,1,75,38),confirm_exit).name="Return"
 	match mode:
 		"dress":draw_dress()
 		"dance":draw_dance()
@@ -130,7 +141,7 @@ func render() -> void:
 			image_at(Art.battle_texture(winner.species,mon.get("form","") if positions[0]==0 else "",mon.get("shiny",false) if positions[0]==0 else false,false),Rect2(193,57,94,69),board)
 			for i in 4:
 				var p: int=positions[i]
-				label("%d　%s　　装扮 %d　舞蹈 %d　演技 %d"%[i+1,participants[p].name,scores[p][0],scores[p][1],scores[p][2]],10,134+i*27,458,26)
+				label("%d　%s　　装扮 %d　舞蹈 %d　演技 %d"%[i+1,participants[p].name,scores[p][0],scores[p][1],scores[p][2]],10,159+i*24,458,23,14)
 			button("回到会场",Rect2(130,263,220,44),func():finish(true))
 
 func draw_dress() -> void:
@@ -145,14 +156,18 @@ func draw_dress() -> void:
 				dress.append({"id":selected,"at":ev.position});accept_event();render())
 	for a in dress:image_at(accessory(a.id),Rect2(a.at-Vector2(15,15),Vector2(30,30)),portrait)
 	var ids:=stock.keys()
+	dressing_pages=maxi(1,ceili(ids.size()/6.0))
 	var offset: int=page*6
 	for j in mini(6,maxi(0,ids.size()-offset)):
 		var id:=int(ids[offset+j])
 		var b:=button(str(Rules.data().accessories[id]),Rect2(187+(j%2)*141,60+(j/2)*48,138,43),func():selected=id;render())
 		b.icon=accessory(id);b.expand_icon=true;b.modulate=Color("#ffdb8b") if selected==id else Color.WHITE
-	label("点选饰品，再点宝可梦摆放",180,211,286,22,13)
-	button("撤回",Rect2(12,254,85,49),func():if not dress.is_empty():dress.pop_back();render())
-	button("换页",Rect2(104,254,87,49),func():page=(page+1)%maxi(1,ceili(ids.size()/6.0));render())
+		b.disabled=dress.filter(func(a):return a.id==id).size()>=int(stock.get(str(id),0))
+	label("点选饰品，再点宝可梦摆放　%d / %d"%[page+1,dressing_pages] if not ids.is_empty() else "还没收集饰品，可以直接完成装扮。",175,211,298,22,13)
+	var undo:=button("撤回",Rect2(12,254,85,49),func():if not dress.is_empty():dress.pop_back();render())
+	undo.disabled=dress.is_empty()
+	var flip:=button("换页",Rect2(104,254,87,49),func():page=(page+1)%dressing_pages;render())
+	flip.disabled=dressing_pages<=1
 	button("完成装扮",Rect2(210,254,254,49),finish_dress)
 
 func finish_dress() -> void:
@@ -189,7 +204,7 @@ func draw_dance() -> void:
 		var entrant: Dictionary=participants[i]
 		image_at(Art.battle_texture(entrant.species,mon.get("form","") if i==0 else "",mon.get("shiny",false) if i==0 else false,false),Rect2(19+i*115,60,91,68),board)
 	dance_label=label("准备",4,138,468,50,26)
-	label("跟随节拍按方向；轮到你领舞时，自由编排舞步。",4,190,468,24,14)
+	label("跟随节拍按方向。轮到你领舞时，自由编排舞步。",4,190,468,24,14)
 	for j in 4:button(ARROWS[j],Rect2(11+j*116,239,109,61),func():tap(j))
 
 func tap(dir: int) -> void:
@@ -203,6 +218,7 @@ func tap(dir: int) -> void:
 	dance_label.text=ARROWS[dir]
 
 func _process(dt: float) -> void:
+	if pause_panel:return
 	if mode=="dress":
 		timed-=dt
 		if time_label:time_label.text="主题　%s　　饰品 %d/%d　　%02d 秒"%[Rules.THEMES[motif],dress.size(),5*(rank+1),maxi(0,ceili(timed))]
@@ -239,6 +255,7 @@ func draw_acting() -> void:
 			var mid:=int(moves[j]);var profile: Array=Rules.data().moves[str(mid)]
 			button("%s　%s　♡%d"%[g.get_node("/root/Data").move_of(mid).name,Rules.CATS[int(profile[0])],profile[2]],Rect2(10+(j%2)*231,169+(j/2)*62,225,56),func():move_id=mid;mode="judges";render())
 	elif mode=="judges":
+		button("重新选招",Rect2(144,268,192,44),handle_back)
 		for j in 3:button("%s　%d/5"%[Rules.JUDGES[j],voltage[j]],Rect2(9+j*155,202,150,58),func():perform(j))
 	elif mode=="round":
 		label(notes,8,164,464,45,14)
@@ -324,5 +341,32 @@ func total(i: int) -> int:
 		if best>0:sum+=pixels*(100*result/best)/100
 	return sum
 
+func confirm_exit()->void:
+	if pause_panel or mode=="done":return
+	var ui=preload("res://core/field_ui.gd")
+	pause_panel=ui.sheet(self,Color("#08192bc7"))
+	board.hide()
+	ui.center(pause_panel,"现在离场会放弃本场成绩。",18,ui.CARD,12,82,456,56)
+	ui.place(pause_panel,ui.button("继续比赛",resume_show,true),38,161,194,56)
+	ui.place(pause_panel,ui.button("放弃比赛",finish.bind(false)),248,161,194,56)
+
+func resume_show()->void:
+	if not pause_panel:return
+	pause_panel.hide()
+	pause_panel.queue_free()
+	pause_panel=null
+	board.show()
+
+func handle_back()->void:
+	if pause_panel:resume_show()
+	elif mode=="results":finish(true)
+	elif mode=="photo":finish(false)
+	elif mode=="judges":
+		mode="moves"
+		render()
+	else:confirm_exit()
+
 func finish(completed: bool) -> void:
-	mode="done";finished.emit(completed,completed and standings()[0]==0)
+	if mode=="done":return
+	mode="done"
+	finished.emit(completed,completed and standings()[0]==0)

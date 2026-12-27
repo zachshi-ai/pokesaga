@@ -21,7 +21,11 @@ def rock_faces(p,im,theme):
     wall=grid=="crag"
     wet=np.isin(grid,sorted(WET))
     trail=np.isin(grid,["ash","dirt"])
+    if p.id.startswith("crown_") or p.id=="galar_pass_crown_freezington":
+        wall|=np.isin(grid,["icewall","bluff"])
+        trail|=np.isin(grid,["mist","quartz","dust","claypath"])
     rocks=np.isin(grid,["cave","marl"])|trail
+    if theme=="glacier":rocks|=grid=="limestone"
     deep=ndimage.distance_transform_cdt(wall,metric="chessboard")
     pal=BEDROCK[theme]
     dark=Image.new("RGB",(16,16),pal[0])

@@ -215,7 +215,7 @@ def observatory(p):
         ("leaf",11,8,2),("leaf",1,8,4)]
     floor=cells(1,2,11,8)|cells(5,9,7,9)
     blocked=footprints(props)
-    init(p,(5,4),(0,0,13,10),floor,wall=blocked)
+    init(p,(6,8),(0,0,13,10),floor,wall=blocked)
     for row in p.data["unova_cast"]:
         if tuple(row.get("at",())) in blocked:raise ValueError((p.id,row))
     exhibit(p,1,2,"四本采集簿按春、夏、秋、冬放在一起。叶子都是从河边同一棵树上采下来的。")
@@ -235,6 +235,8 @@ def observatory(p):
             u=5*16+5+10*i
             d.rectangle((u,23,u+7,31),fill=k,outline=INK)
             d.point((u+3,26),fill="#fff2b2")
+        from .workbench import seasonal
+        seasonal(d)
         doormat(d,5,9,3,theme)
     p.depth.append(space)
 

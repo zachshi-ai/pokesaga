@@ -54,7 +54,7 @@ def slope(p):
     uplands(p,p.dry.copy(),water,water,water,rock)
     p.lane(3,(15,31),(15,21),(14,19),(14,15),(22,15))
     p.lane(2,(22,15),(22,11),(12,11))
-    p.square("trail",(12,30,19,31),(13,22,16,24),(12,10,12,10),(17,11,23,12))
+    p.square("trail",(12,30,19,31),(13,22,16,24),(12,10,12,10),(10,11,23,12))
     p.lane(2,(16,23),(21,23),(21,21))
     stairs(p,22,23,12,14)
     p.bed("iris",(12,25,13,26),(10,21,11,22),(18,27,19,28),(16,17,16,18),(19,20,21,20))
@@ -410,6 +410,11 @@ def hut(p):
         d=trim_room(pic,1,2,7,9,theme,windows=[(1,2),(6,2)])
         carpet(d,(3,5,5,8),theme,1)
         furnish(d,theme,group)
+        # Wall radiator between the bookcase and the western bed.
+        d.rectangle((18,38,31,48),fill="#a67453",outline=INK)
+        for u in range(20,31,3):
+            d.line((u,39,u,46),fill="#e6bd84",width=2)
+            d.point((u,40),fill="#fff0c1")
         doormat(d,3,10,3,theme)
     p.depth.append(cabin)
     p.linking([(3,9),(4,7),(4,3),(6,6),(5,9)])
@@ -455,10 +460,15 @@ def scree(pic,p,levels,winter):
         if not winter and z%3==0:
             shrub(d,x,y)
         else:
-            boulder(d,a,b,seed)
             if winter:
-                d.line((a-3,b-10,a+3,b-12,a+6,b-9),fill=light,width=3)
-                d.line((a-5,b-7,a-2,b-8),fill=light,width=2)
+                d.ellipse((a-8,b-5,a+9,b),fill="#adc0cd")
+                for dx,dy,h in [(2,-2,6),(-4,0,4)]:
+                    i=a+dx;j=b+dy
+                    d.polygon([(i-h,j-2),(i-h+1,j-h),(i+1,j-h-4),(i+h,j-h),(i+h,j-2),(i,j)],
+                              fill="#9aadc0",outline="#75859c")
+                    d.line((i-h+1,j-h,i+1,j-h-3,i+h-1,j-h+1),fill=light,width=3)
+                    d.line((i-1,j-2,i+2,j-h+1),fill="#c4d3de")
+            else:boulder(d,a,b,seed)
     pic.paste(alt,(0,0),Image.fromarray(cover))
 
 

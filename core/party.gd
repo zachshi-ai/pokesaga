@@ -3,6 +3,8 @@ extends RefCounted
 ## 12 格上限与之前 ROM 版一致，空槽用 {} 占位而不是 null，便于下标运算。
 
 const MAX_SIZE := 12
+# These have separate stat tables. Cosmetic sex differences live in DexCatalog.
+const SEX_FORMS := {678:"MEOWSTIC_F",876:"INDEEDEE_F",902:"BASCULEGION_F",916:"OINKOLOGNE_F"}
 const Growth := preload("res://core/growth.gd")
 
 const SHINY_KINDS := ["none", "star", "square"]
@@ -129,17 +131,23 @@ static func make(species_id: int, level: int, move_ids: Array, form_key: String 
 	if female_ratio != 255:
 		var sex_rng := RandomNumberGenerator.new()
 		mon["sex"] = "female" if female_ratio==254 or sex_rng.randi_range(0,253)<female_ratio else "male"
+	if SEX_FORMS.has(species_id):
+		if form_key==SEX_FORMS[species_id]:mon.sex="female"
+		elif form_key=="" and mon.get("sex","")=="female":
+			set_form(mon,SEX_FORMS[species_id])
 	return mon
 
 ## 进化：换物种、按新种族值重算、保留等级与当前血量比例
 static func evolve(m: Dictionary, to_species: int, to_form := "") -> bool:
 	if m.is_empty():
 		return false
+	if to_form=="" and m.get("sex","")=="female":to_form=SEX_FORMS.get(to_species,"")
 	var sp: Dictionary = Data.stats_of(to_species, to_form)
 	if sp.is_empty():
 		return false
 	m["species_id"] = to_species
 	m["form"] = to_form
+	if SEX_FORMS.has(to_species) and to_form==SEX_FORMS[to_species]:m.sex="female"
 	m["name"] = String(sp.get("name", "?"))
 	m["types"] = sp.get("types", [])
 	m["sprite"] = Data.sprite_path(to_species, to_form)
@@ -154,10 +162,16 @@ static func set_form(m: Dictionary, form_key: String) -> void:
 	if not form_key.is_empty() and Data.form_of(sid, form_key).is_empty():
 		return
 	m["form"] = form_key
+	if SEX_FORMS.has(sid) and form_key in ["",SEX_FORMS[sid]]:
+		m.sex="male" if form_key=="" else "female"
 	var sp: Dictionary = Data.stats_of(sid, form_key)
 	m["name"] = String(sp.get("name", m.get("name", "?")))
 	m["types"] = sp.get("types", m.get("types", []))
 	m["sprite"] = Data.sprite_path(sid, form_key)
+	var traits:Array=sp.get("abilities",[])
+	if traits and not traits.has(int(m.get("ability",0))):
+		m.ability=int(traits[0])
+		m.ability_name=str(Data.abilities.get(m.ability,{}).get("name",""))
 	recalc(m, true)
 
 ## 按当前种族值重算一只的六维与满血（改完种族值、改完等级后调用）
@@ -181,7 +195,7 @@ static func recalc(m: Dictionary, keep_ratio: bool = false) -> void:
 	m["stats"]=stats
 	m["max_hp"]=max_hp
 	if keep_ratio and old_max>0:
-		m["hp"]=clampi(roundi(float(old_hp)*max_hp/old_max),0,max_hp)
+		m["hp"]=clampi(roundi(float(old_hp)*max_hp/old_max),1 if old_hp>0 else 0,max_hp)
 	else:
 		m["hp"]=clampi(old_hp,0,max_hp)
 	m["hp_text"]="%d/%d" % [int(m.hp),max_hp]

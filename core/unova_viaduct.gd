@@ -39,8 +39,8 @@ func _process(delta:float)->void:
 	if not is_instance_valid(host):return
 	var foot:Vector2=host.render_pos*16.0+Vector2(8,12)
 	var depth:=foot.y-position.y
-	visible=depth>=-216. and depth<=392.
-	if not visible:return
+	# The renderer culls the nine panels against the actual viewport.
+	# A distant player needn't hide an entire viaduct from a wider view.
 	elapsed=fmod(elapsed+delta,1120.)
 	for row in sliding:row[0].position.x=roundf(fposmod(row[1]+elapsed*row[2],1120.)-60.)
 	var opacity:=0.0

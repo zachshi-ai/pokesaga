@@ -99,6 +99,7 @@ func room(key:String,rematch:bool)->void:
 	var row:Array=STEPS[key]
 	if not seek(row[0],row[1]):return
 	leave(row[2],"e4_"+key,15,29)
+	await preload("walk_photo.gd").save(self,era+"-"+key+"-in")
 	if era=="bw":
 		seek(15,26)
 		leave(Vector2i.UP,"e4_"+key,row[3]-1,row[4]+1)
@@ -107,6 +108,7 @@ func room(key:String,rematch:bool)->void:
 	if era=="bw" and key=="marshal":contact=Vector2i(15,11)
 	if era=="bw" and key=="caitlin":contact=Vector2i(13,7)
 	if not seek(contact.x,contact.y):return
+	await preload("walk_photo.gd").save(self,era+"-"+key+"-stage")
 	var flag:=prefix+("again_" if rematch else "")+key
 	if not world.npcs.any(func(n):return n.get("role","")==flag):report("missing actor "+flag)
 	game._flags()[flag]=true
@@ -138,12 +140,14 @@ func challenge_round(period:String,rematch:bool)->void:
 	world.warp_to(Vector2i(28,57))
 	world.finish_walk()
 	world.running=true
+	await preload("walk_photo.gd").save(self,era+"-plaza-south")
 	seek(18,48)
 	leave(Vector2i.UP,era+"_zone_146",6,18)
 	leave(Vector2i.DOWN,"league",18,48)
 	if not rematch:
 		barred(31,46)
 		if not seek(30,48):return
+		await preload("walk_photo.gd").save(self,era+"-checkin")
 		world.facing="up"
 		game._on_action()
 		game._close_all_dialogs()
@@ -156,7 +160,7 @@ func challenge_round(period:String,rematch:bool)->void:
 	for k in order:
 		board(turn)
 		barred(31,46)
-		room(k,rematch)
+		await room(k,rematch)
 		turn+=1
 		if turn==2:reload_here()
 	board(4)
@@ -171,12 +175,15 @@ func challenge_round(period:String,rematch:bool)->void:
 		game._close_all_dialogs()
 	seek(31,3)
 	leave(Vector2i.UP,"champion_room",16,60 if late else 28)
+	await preload("walk_photo.gd").save(self,era+"-entry")
 	champions(late,rematch)
 	if late:
 		seek(16,35)
+		await preload("walk_photo.gd").save(self,era+"-champion")
 		seek(16,60)
 	else:
 		seek(16,9)
+		await preload("walk_photo.gd").save(self,era+"-champion")
 		if not rematch:
 			barred(15,2)
 			game._flags().u1_castle_rises=true
@@ -224,8 +231,8 @@ func run()->void:
 	world=game.world
 	game.save_data.hall_of_fame={"unova":[{"name":"不应出现","level":1}]}
 	for period in ["bw","b2"]:
-		challenge_round(period,false)
-		challenge_round(period,true)
+		await challenge_round(period,false)
+		await challenge_round(period,true)
 	Save.clear_test_slot()
 	if seen!=4 or denied!=21 or notices!=22 or victories!=16 or restores!=10 or readings!=30 or rosters!=8 or marks!=18:report("incomplete circuit")
 	print("UNOVA LEAGUE ", "PASS" if issues.is_empty() else "FAIL", " steps=",steps,

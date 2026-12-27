@@ -37,6 +37,11 @@ def main():
     path = os.path.join(ROOT, "content/species.json")
     species = json.load(open(path))
     by_id = {s["id"]: s for s in species}
+    local = os.path.join(ROOT, "content/dex_catalog.json")
+    catalog = json.load(open(local))["species"] if os.path.exists(local) else {}
+    traits = {(v["species_id"], v["form"]): v["abilities"]
+              for entry in catalog.values() for v in entry["variants"]
+              if v.get("abilities") and v.get("form")}
     os.makedirs(OUT, exist_ok=True)
     added = []
     for sid, skey, sub, key, label, battle in TARGETS:
@@ -48,8 +53,10 @@ def main():
         if not sp:
             print("!! 物种缺", sid)
             continue
-        exists = any(f["key"] == key for f in (sp.get("forms") or []))
+        exists = next((f for f in (sp.get("forms") or []) if f["key"] == key), None)
         if exists:
+            if (sid, key) in traits:
+                exists["abilities"] = traits[sid, key]
             print("skip 已存在", key)
             continue
         d = dict(d)
@@ -72,7 +79,7 @@ def main():
             "label": label,
             "types": types,
             "base": base,
-            "abilities": sp.get("abilities", []),
+            "abilities": traits.get((sid, key), sp.get("abilities", [])),
             "kind": "form",
         }
         if battle:

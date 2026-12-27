@@ -57,6 +57,10 @@ func tour(period:String)->void:
 		world.running=y==18
 		stride(Vector2i.RIGHT,7)
 		resume_here(4)
+		var field=world._tile_nodes[0]
+		if field.bridge.texture.get_size()!=Vector2(80,98) or field.vaulted_floor.texture.get_size()!=Vector2(80,98):
+			report("unexpected deck or passage")
+		await field_view(era+"-top-"+str(y))
 		for x in range(14,17):
 			wall(Vector2i.UP if y==17 else Vector2i.DOWN)
 			stride(Vector2i.RIGHT,1)
@@ -71,8 +75,11 @@ func tour(period:String)->void:
 		if not issues.is_empty():return
 		world.warp_to(Vector2i(x,21))
 		world.running=x%2==0
+		if x==14:await field_view(era+"-arch")
 		stride(Vector2i.UP,4)
-		if x==14:resume_here(2)
+		if x==14:
+			resume_here(2)
+			await field_view(era+"-under")
 		if x in [12,16]:wall(Vector2i.LEFT if x==12 else Vector2i.RIGHT)
 		stride(Vector2i.UP,5)
 		stride(Vector2i.DOWN,6)
@@ -84,6 +91,7 @@ func tour(period:String)->void:
 	seek(12,10)
 	seek(17,10)
 	seek(14,26)
+	await field_view(era+"-cobbles")
 
 func run()->void:
 	db=root.get_node("Data")
@@ -95,8 +103,8 @@ func run()->void:
 	game._close_all_dialogs()
 	game.save_data.party=[load("res://core/party.gd").make(130,55,[33,57,127])]
 	world=game.world
-	tour("bw")
-	if issues.is_empty():tour("b2")
+	await tour("bw")
+	if issues.is_empty():await tour("b2")
 	Save.clear_test_slot()
 	if blocked!=40 or resumes!=6:report("incomplete circuit")
 	print("UNOVA VIADUCT ", "PASS" if issues.is_empty() else "FAIL", " steps=",steps,

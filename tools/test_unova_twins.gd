@@ -23,7 +23,12 @@ func junction()->void:
 	leave(U,zone(573),79,57)
 	read_at(81,54,"up")
 	person(80,47,"u2_waterfall")
+	seek(57,49)
+	await preload("walk_photo.gd").save(self,"spans")
+	seek(31,32)
+	await preload("walk_photo.gd").save(self,"checkers")
 	read_at(32,18,"up")
+	await preload("walk_photo.gd").save(self,"gates")
 	for x in [28,36]:
 		seek(x,16)
 		locked(U)
@@ -31,6 +36,7 @@ func junction()->void:
 	resume()
 	leave(D,zone(573),43,17)
 	if not seek(79,47):return
+	await preload("walk_photo.gd").save(self,"crest")
 	progress("u2_waterfall")
 	game._flags().u2_hm_5=true
 	game._flags().u2_badge_3=false
@@ -42,6 +48,7 @@ func junction()->void:
 func torrent(x:int)->void:
 	if not issues.is_empty():return
 	seek(x,21,true)
+	await preload("walk_photo.gd").save(self,"river"+str(x))
 	cross(x,21,true)
 	cascade(35,16,10)
 	if not issues.is_empty():return
@@ -50,6 +57,7 @@ func torrent(x:int)->void:
 	if valleys.is_empty():take_loot(41,11)
 	elif world.object_at(Vector2i(41,11)).has("unova_item"):report("duplicate treasure")
 	seek(35,10,true)
+	await preload("walk_photo.gd").save(self,"cascade"+str(x))
 	downstream(16)
 	valleys[current]=true
 
@@ -60,12 +68,19 @@ func high_path()->void:
 	pass_at(30,2,U,591,13,29)
 	seek(15,21)
 	seek(21,19,true)
+	await preload("walk_photo.gd").save(self,"echo")
 	resume()
 	seek(24,6,true)
 	pass_at(24,6,D,592,29,22)
 	read_at(28,10,"up")
+	await preload("walk_photo.gd").save(self,"peak")
 	pass_at(44,19,U,593,28,11)
+	if not seek(16,16):return
+	await preload("walk_photo.gd").save(self,"jump")
 	hop(16,16,L)
+	if world.player_pos!=Vector2i(14,16) or world.can_step(R):
+		report("broken span allows a reverse jump");return
+	await preload("walk_photo.gd").save(self,"landing")
 	pass_at(12,20,D,592,26,32)
 	read_at(34,35,"up")
 	if not seek(35,32):return
@@ -73,6 +88,8 @@ func high_path()->void:
 		locked(U)
 	else:
 		leave(U,zone(596),4,22)
+		seek(19,7)
+		await preload("walk_photo.gd").save(self,"old-pass")
 		pass_at(28,6,R,273,8,13)
 		leave(L,zone(596),28,6)
 		pass_at(4,22,D,592,35,32)
@@ -111,7 +128,7 @@ func west_hall()->void:
 	seek(81,19)
 	seek(81,24)
 	seek(75,21,true)
-	torrent(81)
+	await torrent(81)
 	seek(30,16,true)
 	pass_at(31,8,U,590,30,26)
 	leave(D,zone(589),31,8)
@@ -123,19 +140,22 @@ func west_hall()->void:
 	take_loot(13,59)
 	seek(25,36,true)
 	cross(27,39,false)
+	await preload("walk_photo.gd").save(self,"cross-"+current)
 	seek(23,11,true)
 	pass_at(23,6,U,589,65,26)
 	seek(81,24,true)
 	pass_at(57,9,U,590,57,26)
-	high_path()
+	await high_path()
 	pass_at(6,26,D,589,7,8)
 	seek(7,23,true)
 	pass_at(7,27,D,588,10,4)
 	read_at(16,22,"up")
+	await preload("walk_photo.gd").save(self,"pair")
 	pass_at(17,23,D,587,7,17)
 	roll(12,36,R,4,false)
 	roll(17,35,D,1)
 	cross(27,39,false)
+	await preload("walk_photo.gd").save(self,"cross-"+current)
 	seek(23,11,true)
 	pass_at(23,6,U,589,65,26)
 	seek(81,24,true)
@@ -158,6 +178,7 @@ func east_hall()->void:
 	leave(D,zone(573),36,16)
 	leave(U,zone(594),50,60)
 	cross(27,39,false)
+	await preload("walk_photo.gd").save(self,"cross-"+current)
 	roll(20,40,L,1,false)
 	roll(18,41,U,2)
 	pass_at(7,17,U,588,21,23)
@@ -167,13 +188,13 @@ func east_hall()->void:
 	seek(7,18)
 	seek(5,25)
 	seek(10,21,true)
-	torrent(7)
+	await torrent(7)
 	seek(30,16,true)
 	pass_at(31,8,U,590,27,26)
 	leave(D,zone(595),31,8)
 	seek(7,18,true)
 	pass_at(7,8,U,590,9,26)
-	high_path()
+	await high_path()
 	pass_at(54,26,D,595,57,9)
 	seek(65,25,true)
 	pass_at(65,26,D,594,23,6)
@@ -208,9 +229,9 @@ func run()->void:
 	game._flags().merge({"u1_started":true,"u1_ghetsis":true,"u2_started":true,"u2_ghetsis":true,
 		"u2_hm_3":true,"u2_surf":true,"u2_hm_4":true},true)
 	for i in range(1,9):game._flags()["u2_badge_"+str(i)]=true
-	junction()
-	west_hall()
-	east_hall()
+	await junction()
+	await west_hall()
+	await east_hall()
 	Save.clear_test_slot()
 	if gates!=6 or solutions!=6 or valleys.size()!=2 or actors!=2 or drops!=5 or climbs!=2:report("short expedition")
 	print("UNOVA TWINS ","PASS" if issues.is_empty() else "FAIL"," steps=",steps," transfers=",transitions,

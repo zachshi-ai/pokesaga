@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Catalog := preload("res://core/dex_catalog.gd")
 const Party := preload("res://core/party.gd")
 
 static func key(species_id: int, form := "", shiny_kind := "none", tera := "") -> String:
@@ -36,8 +37,8 @@ static func record(save: Dictionary, mon: Dictionary, owned: bool) -> void:
 	save["dex"] = dex
 	var variants: Dictionary = save.get("dex_variants", {})
 	var tera := str(mon.get("tera_type", "")) if mon.get("tera_active", false) else ""
-	var id := key(sid, str(mon.get("form", "")), Party.shiny_kind(mon), tera)
-	if mon.get("dynamax_active", false) or (mon.get("gmax_active", false) and str(mon.get("form", "")).is_empty()):
+	var id := key(sid, Catalog.appearance(mon), Party.shiny_kind(mon), tera)
+	if mon.get("dynamax_active", false) or (mon.get("gmax_active", false) and (str(mon.get("form", "")).is_empty() or (mon.has("galar_turns") and not mon.has("galar_original_form")))):
 		id += "|giant"
 	var previous := int(variants.get(id, 0))
 	variants[id] = maxi(previous, 2 if owned else 1)
@@ -54,6 +55,25 @@ static func sync_owned(save: Dictionary, members: Array) -> void:
 			record(save, mon, true)
 			if mon.get("fused_part") is Dictionary:
 				sync_owned(save, [mon.fused_part])
+
+# Count the records Continue will restore without touching a previewed save,
+# inventing form sightings or constructing every page in the notebook.
+static func _preview_party(ids:Dictionary,members:Array)->void:
+	for mon in members:
+		if not mon is Dictionary or not mon.has("species_id"):continue
+		ids[int(mon.species_id)]=true
+		if mon.get("fused_part") is Dictionary:_preview_party(ids,[mon.fused_part])
+
+static func preview_count(save:Dictionary)->int:
+	var ids:={}
+	for column in ["caught","seen"]:
+		for id in save.get("dex",{}).get(column,[])+save.get("dex_"+column,[]):
+			ids[int(id)]=true
+	_preview_party(ids,save.get("party",[]))
+	_preview_party(ids,save.get("box",[]))
+	for box in save.get("boxes",[]):
+		if box is Dictionary:_preview_party(ids,box.get("mons",[]))
+	return Catalog.aggregate(ids.keys()).size()
 
 static func restore(save: Dictionary) -> void:
 	# 旧图鉴只有物种编号，保留总记录。只为实际找到的个体补录外观。

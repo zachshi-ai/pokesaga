@@ -60,8 +60,8 @@ static func visible(flag: Variant, flags: Dictionary, era: String, field_season:
 # The DS script turns or steps aside after validating the visitor's progress.
 const DOOR_STAFF := {
 	"unova_9":[9,"u1_ghetsis",[25,26],"黑带","先走完联盟之旅，再来修行岩屋吧。","现在你可以进岩屋修行了。"],
-	"unova_bw_zone_39":[0,"u1_ghetsis",[18,15],"水手","皇家合众号还没有开放登船。","登船口就在这里。"],
-	"unova_b2_zone_39":[0,"u2_champion",[18,15],"水手","皇家合众号还没有开放登船。","登船口就在这里。"],
+	"unova_bw_zone_39":[0,"u1_ghetsis",[17,15],"水手","皇家合众号还没有开放登船。","登船口就在这里。"],
+	"unova_b2_zone_39":[0,"u2_champion",[17,15],"水手","皇家合众号还没有开放登船。","登船口就在这里。"],
 	"unova_b2_zone_568":[4,"us_dressing_room",[2,5],"护卫","这是专属更衣室。请先让每部电影都以好结局上映。","老板已经交代过了。请进入更衣室。"],
 }
 

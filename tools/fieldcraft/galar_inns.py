@@ -121,7 +121,9 @@ def rose_hotel(p):
     r=house(p,None,10,PLUM,[(13,2),(20,2)],"limestone")
     bay(r,2,"skyline")
     reception(r,16,5,"这里是伦度罗瑟酒店，远道而来的客人可以先歇歇脚。")
-    r.mat((3,5,10,8),3)
+    from .moorland import threads
+    r.mat((3,5,10,8),0)
+    r.paint(threads,112,112,"key")
     r.couch(4,9,4)
     r.couch(3,12,3)
     tea(r,4,10)

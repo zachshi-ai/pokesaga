@@ -2,6 +2,16 @@ extends "res://tools/test_unova_trails.gd"
 ## Continuous circuit from the city. No solved board fixture and no
 ## teleport within the galleries. Return on each numbered pair.
 var rides:=0
+var album:=""
+
+func station_shot(n:int)->void:
+	if album.is_empty() or not issues.is_empty():return
+	game._refresh_hud()
+	game.toast.hide()
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var file:=album.path_join("platform-%02d.png"%n)
+	if root.get_texture().get_image().save_png(file)!=OK:report("no capture")
 var shoves:=0
 
 func crew(x:int,y:int,d:Vector2i,line:int)->void:
@@ -19,6 +29,7 @@ func ride(x:int,y:int,d:Vector2i,number:int,u:int,v:int)->void:
 	if not seek(x,y):return
 	var car:Dictionary=world.warp_at(world.player_pos+d)
 	if car.get("source_warp")!="minecart":report("no car at "+str(world.player_pos+d));return
+	await station_shot(rides)
 	leave(d,zone(number),u,v)
 	if not issues.is_empty():return
 	resume()
@@ -65,9 +76,9 @@ func trip()->void:
 	load_walk("driftveil",Vector2i(7,8))
 	leave(Vector2i.UP,zone(506),16,59)
 	crew(28,39,Vector2i.UP,1)
-	ride(26,38,Vector2i.RIGHT,507,26,14)
+	await ride(26,38,Vector2i.RIGHT,507,26,14)
 	crew(28,15,Vector2i.UP,1)
-	ride(26,14,Vector2i.RIGHT,506,26,38)
+	await ride(26,14,Vector2i.RIGHT,506,26,38)
 	seek(4,13)
 	leave(Vector2i.LEFT,zone(507),23,45)
 	# Use the western rail and follow the gallery, leaving its boulders for later.
@@ -76,15 +87,15 @@ func trip()->void:
 	seek(15,12)
 	leave(Vector2i.UP,zone(508),15,92)
 	crew(20,34,Vector2i.LEFT,2)
-	ride(19,36,Vector2i.UP,506,16,8)
+	await ride(19,36,Vector2i.UP,506,16,8)
 	crew(17,6,Vector2i.LEFT,2)
 	shove(17,23,Vector2i.DOWN,2)
 	shove(19,13,Vector2i.RIGHT,2)
 	crew(25,15,Vector2i.UP,3)
-	ride(24,15,Vector2i.UP,508,56,85)
+	await ride(24,15,Vector2i.UP,508,56,85)
 	crew(57,83,Vector2i.LEFT,3)
 	crew(59,91,Vector2i.UP,4)
-	ride(57,90,Vector2i.RIGHT,508,25,73)
+	await ride(57,90,Vector2i.RIGHT,508,25,73)
 	crew(27,72,Vector2i.DOWN,4)
 	seek(23,66,true)
 	resume()
@@ -95,16 +106,16 @@ func trip()->void:
 	leave(Vector2i.RIGHT,zone(508),37,88)
 	shove(39,88,Vector2i.RIGHT,2)
 	crew(48,87,Vector2i.LEFT,5)
-	ride(47,89,Vector2i.UP,508,25,48)
+	await ride(47,89,Vector2i.UP,508,25,48)
 	crew(27,49,Vector2i.UP,5)
 	shove(19,48,Vector2i.LEFT,1)
-	ride(25,48,Vector2i.RIGHT,508,47,89)
+	await ride(25,48,Vector2i.RIGHT,508,47,89)
 	seek(37,88)
 	leave(Vector2i.LEFT,zone(508),27,56)
 	seek(25,73,true)
-	ride(25,73,Vector2i.RIGHT,508,57,90)
-	ride(56,85,Vector2i.UP,506,24,15)
-	ride(16,8,Vector2i.UP,508,19,36)
+	await ride(25,73,Vector2i.RIGHT,508,57,90)
+	await ride(56,85,Vector2i.UP,506,24,15)
+	await ride(16,8,Vector2i.UP,508,19,36)
 	seek(15,92)
 	leave(Vector2i.DOWN,zone(507),15,12)
 	seek(8,21)
@@ -124,7 +135,11 @@ func run()->void:
 	game._close_all_dialogs()
 	game.save_data.party=[load("res://core/party.gd").make(130,55,[33,57,70])]
 	world=game.world
-	trip()
+	var args:=OS.get_cmdline_user_args()
+	if not args.is_empty() and args[0].is_absolute_path():
+		album=args[0]
+		DirAccess.make_dir_recursive_absolute(album)
+	await trip()
 	Save.clear_test_slot()
 	if denied!=3 or rides!=10 or talks!=10 or restores!=11 or shoves!=7 or transitions!=18:report("short trip")
 	print("UNOVA MINES ","PASS" if issues.is_empty() else "FAIL"," steps=",steps," transfers=",transitions,

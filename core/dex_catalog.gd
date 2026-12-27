@@ -12,18 +12,31 @@ static var _primary := {}
 static var _related := {}
 static var _children := {}
 static var _search := {}
+static var _female := {}
 
 static func _ensure() -> void:
 	if not _species.is_empty(): return
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/dex_catalog.json"))
 	_species = data.species
 	_related = data.related
+	for sid in _species:
+		for option in _species[sid].variants:
+			if option.kind=="gender" and str(option.art_key).ends_with("_FEMALE"):
+				_female[int(sid)]=option.art_key
 	for key in data.paradox:
 		var source := int(key)
 		var parent := int(data.paradox[key])
 		_primary[source] = parent
 		if not _children.has(parent): _children[parent] = []
 		_children[parent].append(source)
+
+## Cosmetic differences use the visual index only. Regional forms, battle
+## transformations and the four stat-changing sex forms take precedence.
+static func appearance(mon:Dictionary)->String:
+	var form:=str(mon.get("form",""))
+	if form!="" or mon.get("sex","")!="female":return form
+	_ensure()
+	return _female.get(int(mon.get("species_id",0)),"")
 
 static func entry_id(species_id: int) -> int:
 	_ensure()
@@ -65,6 +78,10 @@ static func variants(entry: int) -> Array[Dictionary]:
 				view["label"] = String(row.name) if v.kind == "base" else String(row.name) + " · " + String(v.label)
 			list.append(view)
 	return list
+
+static func species_name(sid:int)->String:
+	_ensure()
+	return str(_species.get(str(sid),{}).get("name",""))
 
 static func entry_name(entry: int) -> String:
 	var id := entry_id(entry)

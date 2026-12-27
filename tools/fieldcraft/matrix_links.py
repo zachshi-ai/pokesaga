@@ -89,7 +89,7 @@ def align(p):
 
 # A view along a real link uses the other side of the road. At closed
 # edges keep enough space for a complete 32px player sprite and the roofs.
-NORTH={"nuvema","7","16","20","23","floccesy","humilau","village","22","virbank","driftveil"}
+NORTH={"nacrene","nuvema","7","16","20","23","floccesy","humilau","village","22","virbank","driftveil"}
 
 
 def north(p):
@@ -100,16 +100,16 @@ def north(p):
     from .outlook import woodland
     from .ascent import shrub
     width=p.w*16
-    height=48
+    height=112 if name=="nacrene" else 48
     left,_,right,bottom=p.art.get("camera_bounds",[0,0,width,p.h*16])
     p.art["camera_bounds"]=[left,-height,right,bottom]
     rim=Image.new("RGBA",(width,height),"#417456")
     d=ImageDraw.Draw(rim)
-    for y in range(3):
+    for y in range(height//16):
         for x in range(p.w):
             rim.paste(surface("fern",speckle(x,y,8)%8),(16*x,y*16))
-    for row in [-2,0]:
-        for x in range(-1+(row==-2),p.w+1,2):
+    for row in range(-2,height//16-1,2):
+        for x in range(-1+(row%4==2),p.w+1,2):
             if name=="village" and 33<x<60:continue
             if name=="16" and x in (35,36) and row==0:continue
             woodland(rim,x,row,speckle(x,row,p.salt),False)

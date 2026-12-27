@@ -42,6 +42,9 @@ func market_tour()->void:
 	game._refresh_hud()
 	pass_at(11,70,L,491,7,12)
 	read_at(6,3,"up")
+	if not world.is_desk(Vector2i(6,5)) or world._npc_at(Vector2i(6,4)).get("name","")!="事务员":report("office counter")
+	read_at(6,6,"up")
+	await photo("office")
 	pass_at(8,12,D,490,11,70)
 	seek(15,59)
 	await photo("vacant")
@@ -67,8 +70,8 @@ func market_tour()->void:
 			game._flags().erase("us_avenue_open")
 			resume()
 		await check_signs()
-		if i==0 or i==1:
-			seek(15,59)
+		if i==0 or i%2==1:
+			seek(15,int(world.map_data.avenue_lots[i][1])+1)
 			await photo("entry"+str(i))
 		var balance:=int(game.save_data.money)
 		if i==2:game.save_data.party[0].hp=6

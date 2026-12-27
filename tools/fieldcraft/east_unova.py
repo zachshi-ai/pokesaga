@@ -85,6 +85,8 @@ def terrace(p):
     row(p,"planter_compact",(27,17),(29,17),(2,20))
     disc(p,23,20,16)
     p.linking([(23,30),(28,18),(14,17),(17,7),(9,7),(1,7),(26,9),(3,21)])
+    from .lookout_park import orchestra
+    p.depth.append(orchestra)
     if p.region=="bw":local(p,5,22,"散步的爷爷","上了东边的台阶就是广场。再走到北面的石阶，能找到山坡上的人家。",28)
     neighbors(p,{(30,2):("眺望的少年","从这里往下看，广场上的人都好小。"),
         (18,19):("听众","我还记得那次演说，广场上站满了人。"),
@@ -189,9 +191,13 @@ def frontage_at(p,x,y,name,ax=None):
 
 
 def terrace_view(p):
+    p.art["field_framing"]={"zoom":1.65,"views":[[4.5,7.75,8,8,77],[15,58,6,7,20]]}
     def mark(pic):
         from PIL import ImageDraw
         d=ImageDraw.Draw(pic)
+        from .lookout_park import panorama,school_yard
+        panorama(pic,p.id=="b2_aspertia")
+        school_yard(pic)
         # Outlook binocular stand on the balustrade, and a flat fan
         # inlay at its foot. Only the inlay is the trigger.
         ink="#3d495e"
@@ -242,6 +248,8 @@ def stairs(p):
     boulevard(p)
     from .terraces import banks
     banks(p)
+    from .lookout_park import avenue as detail
+    p.depth.append(detail)
     terrace_view(p)
     next(w for w in p.warps if w["at"]==[6,9])["to"]["at"]=[5,8]
     p.linking([(15,58),(6,58),(11,47),(7,35),(16,36),(27,20),(20,7),(5,9),(5,5)])
@@ -253,15 +261,8 @@ def stairs(p):
 
 @district("b2","aspertia_lookout","pavers","promenade",yards=False)
 def overlook(p):
-    import json
-    from .native import local as source
-    # Two linked event planes depict the same town from the same camera.
-    city=json.loads(source("b2","aspertia").read_bytes())
-    p.art["scene"]=city["hoenn_art"]["scene"]
-    p.art["p"]=city["hoenn_art"]["p"]
-    p.props=p.art["p"][:]
-    from .terraces import mirror
-    mirror(p)
+    from .lookout_park import town_plane
+    town_plane(p)
     p.data["unova_staging"]={"u2_first_battle":{"story":[4,5],"guest1":[2,6],
         "lines":{"guest1":"我和伙伴在旁边等你。先去白露那儿选好一起旅行的伙伴吧。"}}}
     p.lane(2,(6,9),(5,9),(3,9),(3,6),(5,6))

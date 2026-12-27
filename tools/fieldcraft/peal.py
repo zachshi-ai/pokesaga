@@ -57,7 +57,8 @@ def stone(d,x,y,seed,roof):
     d.polygon([(u-2,v),(u,v-2),(u+2,v),(u,v+2)],fill=a)
 
 
-def arch(d,u,v,glass,top=False):
+def arch(d,u,v,glass,top=False,level=0):
+    _,pane,beam,_=PANES[level]
     d.rounded_rectangle((u-14,v-39,u+14,v),12,fill=EDGE,outline=INK,width=2)
     d.rectangle((u-14,v-21,u+14,v+1),fill=EDGE,outline=INK)
     for r,c in [(11,BLUE),(9,GREY),(8,DEEP)]:
@@ -67,8 +68,8 @@ def arch(d,u,v,glass,top=False):
     if glass:
         for x in range(-6,7):
             h=round((36-x*x)**.5)
-            d.line((u+x,v-17-h,u+x,v-4),fill=SEA)
-            d.line((u+x,v-16-h,u+x,v-12),fill=GLOW)
+            d.line((u+x,v-17-h,u+x,v-4),fill=pane)
+            d.line((u+x,v-16-h,u+x,v-12),fill=beam)
             d.line((u+x,v-8,u+x,v-5),fill=WHITE)
         d.line((u,v-23,u,v-3),fill=BLUE,width=2)
         for y in [-17,-8]:d.line((u-7,v+y,u+7,v+y),fill=BLUE,width=2)
@@ -208,7 +209,7 @@ def frieze(pic,p,n,rx,ry):
     colors[(~mask)|(band<0)]=0
     layer=Image.fromarray(colors)
     d=ImageDraw.Draw(pic)
-    for k,c in enumerate([None,BLUE,TIDE,"#9297ad","#cac7cc",HONEY]):
+    for k,c in enumerate([None,BLUE,PANES[n][0],"#9297ad","#cac7cc",HONEY]):
         if k:pic.paste(c,(0,0,512,512),layer.point([255 if i==k else 0 for i in range(256)]))
 
 
@@ -224,6 +225,83 @@ def divider(d,n):
             d.rectangle((u+1,v+2,u+14,v+15),fill=EDGE,outline=INK)
             lamp(d,u+8,v+11)
 
+# The windows, the aisle and the numerals change together as the
+# rotunda becomes narrower. All of these details sit under the player.
+PANES=[
+    ("#385687","#5d9dd3","#a2e0f1","#e1f8f4"),
+    ("#276871","#5aac9d","#97deae","#effbc2"),
+    ("#655286","#9b78b9","#d7a9da","#ffeadc"),
+    ("#944f45","#c38458","#ffd181","#fff1c9"),
+]
+
+
+def daylight(pic,p,n,windows):
+    deep,blue,lit,pearl=PANES[n]
+    # Light falls across the same stone joints on either side of the strip.
+    overlay=Image.new("RGBA",pic.size)
+    d=ImageDraw.Draw(overlay)
+    for x,_ in windows:
+        if (x+n)%4==0:continue
+        u=x*16+8;v=int(np.nonzero(p.dry[:,x-1:x+2])[0].min())*16
+        for k in range(4):
+            a=16*k
+            v0=v+a
+            x0=u+a//3
+            for i in [-1,1]:
+                poly=[(x0+i,v0),(x0+i*7,v0),(x0+5+i*9,v0+14),(x0+5+i,v0+14)]
+                d.polygon(poly,fill=(lit if (i+k)%3 else pearl)+("%02x"%(94-k*19)))
+    mask=np.asarray(overlay.getchannel("A"))*p.dry.repeat(16,0).repeat(16,1)
+    pic.paste(overlay,(0,0),Image.fromarray(mask))
+
+
+def rose(d,u,v,n):
+    deep,blue,lit,pearl=PANES[n]
+    for w,c in [(20,BLUE),(19,EDGE),(17,deep),(16,blue),(12,deep)]:
+        h=w*4//5
+        d.ellipse((u-w,v-h,u+w,v+h),fill=c)
+    for s in (-1,1):
+        for t in (-1,1):
+            x=u+s*12;y=v+t*9
+            d.polygon([(x-3,y),(x,y-3),(x+3,y),(x,y+3)],fill=HONEY,outline=OAK)
+    if n==3:
+        d.line((u,v-5,u+4,v+5,u+8,v-5),fill=lit,width=3)
+        d.line((u-1,v-5,u+3,v+4),fill=pearl,width=2)
+        d.line((u-2,v-5,u+2,v-5),fill=pearl)
+        d.line((u+6,v-5,u+9,v-5),fill=lit)
+    for dx in ([-6] if n==3 else range(-n*3,n*3+1,6)):
+        x=u+dx
+        d.line((x-2,v-5,x+2,v-5),fill=lit)
+        d.line((x-2,v+5,x+2,v+5),fill=lit)
+        d.line((x-1,v-4,x-1,v+5),fill=blue,width=3)
+        d.line((x-1,v-5,x-1,v+4),fill=pearl,width=2)
+
+
+def votives(pic,n,rx,ry):
+    d=ImageDraw.Draw(pic)
+    deep,blue,lit,pearl=PANES[n]
+    # Place level marks on the side aisles, away from the stairs,
+    # memorials, rails, and all story positions.
+    for sign in [-1,1]:
+        rose(d,264+sign*(118-14*n),264,n)
+        for phi in (.86,1.23,1.91,2.28):
+            u=264+round(sign*(rx*16+8)*np.sin(phi))
+            v=264+round((ry*16+6)*np.cos(phi))
+            d.polygon([(u-6,v),(u+6,v),(u+6,v+8),(u,v+13),(u-6,v+8)],fill=GREY,outline=INK)
+            d.line((u,v+4,u,v+10),fill=EDGE,width=2)
+            d.polygon([(u-12,v-9),(u+12,v-9),(u+8,v+5),(u-8,v+5)],fill=deep,outline=INK)
+            d.rectangle((u-12,v-10,u+12,v-7),fill=STONE,outline=BLUE)
+            d.line((u-8,v+2,u+7,v+2),fill=HONEY)
+            for k in (-7,7):
+                x=u+k
+                d.ellipse((x-6,v-15,x+6,v-9),fill="#4d736e",outline=INK)
+                d.line((x-4,v-13,x+2,v-11),fill="#7eaf85",width=2)
+            for k in (-1,1,0):
+                x=u+k*7;y=v-17+abs(k)*4
+                for i,j in [(-3,0),(0,-3),(3,0),(0,3)]:
+                    d.ellipse((x+i-2,y+j-2,x+i+2,y+j+2),fill=pearl if k else lit,outline=blue)
+                d.ellipse((x-2,y-2,x+2,y+2),fill=HONEY,outline=OAK)
+
+
 def gallery(pic,p,n):
     (cx,cy,rx,ry),windows,memorial=APSE[n]
     d=ImageDraw.Draw(pic)
@@ -236,10 +314,11 @@ def gallery(pic,p,n):
         d.ellipse((u-w,v-h,u+w,v+h),fill=color)
     for x,y in windows:
         level=int(np.nonzero(p.dry[:,x-1:x+2])[0].min())
-        arch(d,x*16+8,level*16-6,(x+n)%4!=0)
+        arch(d,x*16+8,level*16-6,(x+n)%4!=0,level=n)
     for x,y in sorted(coords(p.dry|p.step),key=lambda q:q[::-1]):
         stone(d,x,y,speckle(x,y,n),False)
     frieze(pic,p,n,rx,ry)
+    daylight(pic,p,n,windows)
     # Line each railing against the walk grid, including the concave
     # turns around the inscriptions. Never put a post in a landing.
     for x,y in sorted(coords(p.dry|p.step)):
@@ -256,9 +335,10 @@ def gallery(pic,p,n):
                 d.rectangle((u-1,t-1,u+16,t+5),fill=GREY,outline=INK)
                 d.line((u,t,u+15,t),fill=FOAM)
                 d.line((u,t+4,u+15,t+4),fill=BLUE)
+    votives(pic,n,rx,ry)
     for k,(x,y) in enumerate(sorted(memorial,key=lambda q:q[::-1])):
         if p.dry[y,x] or p.step[y,x]:continue
-        memory(d,x*16+8,y*16+13,[None,WHITE,"#f99494",None,GLOW][(k+2*n)%5])
+        memory(d,x*16+8,y*16+13,[None,WHITE,"#f99494",None,PANES[n][2]][(k+2*n)%5])
     if n==0:
         d.rectangle((15*16,22*16,18*16-1,28*16+2),fill=TIDE,outline=INK)
         for a in [243,284]:
@@ -328,11 +408,25 @@ def roof(pic,p):
         d.line((133,y,394,y),fill=GREY)
         for x in range(144+16*(i%2),396,32):
             d.line((x,y+1,x,y+19),fill=GREY)
+    for x,delta in [(132,0),(383,-1)]:
+        d.rectangle((x,254,x+12,511),fill=GREY)
+        d.line((x+8+delta,301,x+8+delta,500),fill=EDGE,width=2)
+    for x in [158,192,238,291,336,370]:
+        a=round(251+125*(1-((x-264)/135)**2)**.5)
+        d.rectangle((x-4,a+24,x+4,501),fill=GREY,outline=BLUE)
+        d.line((x-3,a+25,x-3,503),fill=FOAM,width=2)
     for h,tint in [(60,BLUE),(56,GREY),(50,STONE),(47,EDGE),(42,STONE),(34,GREY),(11,BLUE),(8,STONE),(3,EDGE),(0,BLUE)]:
         d.ellipse((129,124+h,399,375+h),fill=tint,outline=INK if h in [0,60] else None)
     for x in [160,195,240,288,333,368]:
         a=round(250+125*(1-((x-264)/135)**2)**.5)
-        for j in range(4):d.line((x-6,a+14+j*6,x+6,a+14+j*6),fill=BLUE,width=3)
+        d.rounded_rectangle((x-9,a+11,x+9,a+51),8,fill=EDGE,outline=BLUE)
+        d.rounded_rectangle((x-6,a+14,x+6,a+46),6,fill=INK)
+        for j in range(3):
+            b=a+20+j*7
+            d.rectangle((x-4,b,x+4,b+5),fill=SEA if j else TIDE)
+            d.line((x-3,b+1,x-3,b+4),fill=GLOW)
+        d.line((x-8,a+43,x+9,a+43),fill=GOLD,width=3)
+        d.line((x-8,a+42,x+9,a+42),fill=HONEY)
     for x in range(131,395,26):
         h=(x%11)*2
         d.ellipse((x-23,425+h,x+45,486+h),fill="#e0f5ff")

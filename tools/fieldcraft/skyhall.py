@@ -93,9 +93,9 @@ def portico(d,x,y):
 
 
 def skyline(d):
-    for t,b,color in ((64,174,"#304364"),(174,301,"#3e5479"),(301,382,"#5b6b90"),
-                      (382,455,"#9787ac"),(455,613,"#c79aa6")):
-        d.rectangle((284,t,693,b),fill=color)
+    from .scarp import twilight
+    twilight(d,264,744,37,255,"222f51","4e6488")
+    twilight(d,264,744,255,613,"4e6488","c79aa6")
     for i in range(53):
         x=322+speckle(i,981)%331
         y=79+speckle(144,i)%117

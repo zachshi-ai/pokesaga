@@ -269,7 +269,7 @@ def beyond(p,pic):
     d=ImageDraw.Draw(pic)
     for y in range(3,307):
         bend=speckle(y//8,33,5)%9
-        for x in range(70,148):
+        for x in range(0,148):
             a=x*16;b=y*16
             z=speckle(x,y,87)
             q=(2*x+(y//4)+bend)%19
@@ -328,21 +328,8 @@ def beyond(p,pic):
             d.rectangle((x-3,t-5,x+44,t+3),fill="#d3dacc",outline=NIGHT)
             d.rectangle((x+4,t-10,x+24,t-6),fill=IRON,outline=NIGHT)
             d.line((x,y-4,x+39,y-4),fill="#aac9bc",width=2)
-    # Distant tree islands, below the approach. Two distinct canopy
-    # depths, with narrow shelves of rock and foam along the bank.
-    tree=Image.blend(sprite("tree"),Image.new("RGBA",sprite("tree").size,"#417592"),0.32)
-    tree.putalpha(sprite("tree").getchannel("A"))
-    for x0,y0,rx,ry in [(90,257,10,19),(95,291,14,26),(128,267,11,9),(129,239,5,6),
-                        (105,302,9,11),(99,226,4,5),(97,174,3,4),(128,64,4,5)]:
-        u=x0*16;v=y0*16;w=rx*16;h=ry*16
-        for i,c in [(8,"#a4d3d9"),(5,"#67999d"),(2,NIGHT),(0,"#9b816b"),(-3,"#59a76a")]:
-            d.ellipse((u-w-i,v-h-i,u+w+i,v+h+i),fill=c)
-        for y in range(-h+11,h-5,21):
-            for xx in range(-w,w,24):
-                x=xx+(y//21%2)*12
-                if (x/w)**2+(y/h)**2>.95:continue
-                if x0==90 and y0==257 and y>ry*16-20:continue
-                pic.paste(tree,(u+x-16,v+y-29),tree)
+    from .tidal_bank import draw
+    draw(pic)
 
 
 def lay_footbridge(pic,deck):
@@ -468,7 +455,7 @@ def skyarrow(p):
     p.road[p.dry]="quay"
     p.art["camera_bounds"]=[16*75,16*11,148*16,309*16]
     p.art["skyway"]=True
-    p.underlay[:,66:]=True
+    p.underlay[:]=True
     # No water encounter is possible here. The estuary is far below
     # the walking deck. Draw it independently of the solid edge.
     seat(p,117,86,"汽笛从港区传来，桥下的小船拖出一道细细的白线。")

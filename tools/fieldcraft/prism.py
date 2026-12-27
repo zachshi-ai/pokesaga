@@ -153,6 +153,10 @@ def quizzes(p):
         lift(pic,18,9,floor,True)
         lift(pic,18,25,floor,False)
         rosette(d,18,17,47,INK,accent,4+floor)
+        # The visible entry mat repeats the quiz number in the wall notes.
+        from .kalos_crafts import number
+        d.rounded_rectangle((286,360,306,378),radius=4,fill=INK,outline=accent,width=2)
+        number(d,296,369,floor)
         for j in (16,20):
             x=j*16+8
             for t,b in [(11,14),(20,23)]:

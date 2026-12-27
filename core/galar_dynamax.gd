@@ -36,6 +36,7 @@ static func transform(b, side: String) -> Dictionary:
 	if int(mon.species_id)!=292:
 		mon.max_hp = floori(initial*(1.5+0.05*level))
 		b._set_hp(mon,ceili(float(mon.hp)*int(mon.max_hp)/initial))
+	b.variant_seen.emit(side,mon)
 	return {"ok":true,"text":"%s %s了！"%[str(mon.name),"极巨化" if giant.is_empty() else "超极巨化"]}
 
 static func before_move(b, side: String, choice: String) -> void:

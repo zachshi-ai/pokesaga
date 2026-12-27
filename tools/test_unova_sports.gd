@@ -82,6 +82,7 @@ func fixture(index:int,weekday:int)->void:
 	exterior+=1
 	if not observed.has(era+PLACES[sport]):await photo("outside-"+str(sport))
 	pass_at(landing_x,18,U,hall,10,18)
+	if not observed.has(era+PLACES[sport]):await photo("doors-"+str(sport))
 	set_day(weekday)
 	if not issues.is_empty():return
 	var title:String=PLACES[sport]
@@ -107,6 +108,9 @@ func fixture(index:int,weekday:int)->void:
 	if not issues.is_empty():return
 	if world.map_data.get("unova_sport","")!=title:report("wrong sport");return
 	lineup(false)
+	if first:await photo("bench-"+str(sport))
+	if first and sport==82:
+		for xy in [[31,14],[43,28],[47,36],[32,36],[30,50]]:read_at(xy[0],xy[1],"up")
 	resume()
 	if first:
 		var centre:Vector2i={81:Vector2i(18,15),82:Vector2i(32,51),83:Vector2i(48,14),

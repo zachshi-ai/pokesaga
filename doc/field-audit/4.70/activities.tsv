@@ -1,0 +1,42 @@
+地区	场景	地图编号	名称	活动	进入方式	原清单	数据文件
+神奥	白金	sinnoh_battle_tower_battle_room	对战塔·对战室	对战塔	神奥夺冠后到对战塔报名 → 步行前往赛场	另列场景	content/platinum_native/maps/sinnoh_battle_tower_battle_room.json
+神奥	白金	sinnoh_battle_tower_battle_salon	对战塔·对战沙龙	对战塔	神奥夺冠后到对战塔报名 → 步行前往赛场	另列场景	content/platinum_native/maps/sinnoh_battle_tower_battle_salon.json
+神奥	白金	sinnoh_battle_tower_corridor	对战塔·走廊	对战塔	神奥夺冠后到对战塔报名 → 步行前往赛场	另列场景	content/platinum_native/maps/sinnoh_battle_tower_corridor.json
+神奥	白金	sinnoh_battle_tower_corridor_multi	对战塔·多人对战走廊	对战塔	神奥夺冠后到对战塔报名 → 步行前往赛场	另列场景	content/platinum_native/maps/sinnoh_battle_tower_corridor_multi.json
+神奥	白金	sinnoh_battle_tower_elevator	对战塔·升降机	对战塔	神奥夺冠后到对战塔报名 → 步行前往赛场	另列场景	content/platinum_native/maps/sinnoh_battle_tower_elevator.json
+神奥	白金	sinnoh_battle_tower_multi_battle_room	对战塔·多人对战室	对战塔	神奥夺冠后到对战塔报名 → 步行前往赛场	另列场景	content/platinum_native/maps/sinnoh_battle_tower_multi_battle_room.json
+神奥	白金	sinnoh_contest_hall_stage_ongoing_contest	华丽大赛会场·比赛舞台	华丽大赛	家缘市华丽大赛会场 → 选择项目和队员 → 登台	另列场景	content/platinum_native/maps/sinnoh_contest_hall_stage_ongoing_contest.json
+神奥	白金	sinnoh_underground	地下通道	步行探矿	探险套装 → 步行探矿 → 选择矿脉	另列场景	content/platinum_native/maps/sinnoh_underground.json
+合众	两年后	unova_b2_zone_145	合众联盟·145	名人堂	相应时期的合众联盟冠军战后登记队伍	另列场景	content/unova_native/b2/unova_b2_zone_145.json
+合众	两年后	unova_b2_zone_480	白色树洞·480	白色树洞	两年后在白色树洞报名 → 步行前往赛场	另列场景	content/unova_native/b2/unova_b2_zone_480.json
+合众	两年后	unova_b2_zone_481	黑色摩天楼·481	黑色摩天楼	两年后在黑色摩天楼报名 → 步行前往赛场	另列场景	content/unova_native/b2/unova_b2_zone_481.json
+合众	两年后	unova_b2_zone_482	白色树洞·482	白色树洞	两年后在白色树洞报名 → 步行前往赛场	另列场景	content/unova_native/b2/unova_b2_zone_482.json
+合众	两年后	unova_b2_zone_483	黑色摩天楼·483	黑色摩天楼	两年后在黑色摩天楼报名 → 步行前往赛场	另列场景	content/unova_native/b2/unova_b2_zone_483.json
+合众	两年后	unova_b2_zone_484	黑色摩天楼·484	黑色摩天楼	两年后在黑色摩天楼报名 → 步行前往赛场	另列场景	content/unova_native/b2/unova_b2_zone_484.json
+合众	两年后	unova_b2_zone_485	白色树洞·485	白色树洞	两年后在白色树洞报名 → 步行前往赛场	另列场景	content/unova_native/b2/unova_b2_zone_485.json
+合众	两年后	unova_b2_zone_486	黑色摩天楼·486	黑色摩天楼	两年后在黑色摩天楼报名 → 步行前往赛场	另列场景	content/unova_native/b2/unova_b2_zone_486.json
+合众	两年后	unova_b2_zone_487	白色树洞·487	白色树洞	两年后在白色树洞报名 → 步行前往赛场	另列场景	content/unova_native/b2/unova_b2_zone_487.json
+合众	两年后	unova_b2_zone_492	白色树洞·492	白色树洞	两年后在白色树洞报名 → 步行前往赛场	另列场景	content/unova_native/b2/unova_b2_zone_492.json
+合众	两年后	unova_b2_zone_493	黑色摩天楼·493	黑色摩天楼	两年后在黑色摩天楼报名 → 步行前往赛场	另列场景	content/unova_native/b2/unova_b2_zone_493.json
+合众	两年后	unova_b2_zone_526	4号道路 · 石墙	白 2 的另一面	两年后战胜艾莉丝，回到合众主角家 → START → 工具 → 回忆链接 → 白 2 的另一面	另列场景	content/unova_native/b2/unova_b2_zone_526.json
+合众	两年后	unova_b2_zone_527	4号道路 · 旧营地	白 2 的另一面	两年后战胜艾莉丝，回到合众主角家 → START → 工具 → 回忆链接 → 白 2 的另一面	另列场景	content/unova_native/b2/unova_b2_zone_527.json
+合众	两年后	unova_b2_zone_528	4号道路 · 挖掘现场	白 2 的另一面	两年后战胜艾莉丝，回到合众主角家 → START → 工具 → 回忆链接 → 白 2 的另一面	另列场景	content/unova_native/b2/unova_b2_zone_528.json
+合众	两年后	unova_b2_zone_529	4号道路 · 避风处	白 2 的另一面	两年后战胜艾莉丝，回到合众主角家 → START → 工具 → 回忆链接 → 白 2 的另一面	另列场景	content/unova_native/b2/unova_b2_zone_529.json
+合众	两年后	unova_b2_zone_530	4号道路 · 歇脚亭	白 2 的另一面	两年后战胜艾莉丝，回到合众主角家 → START → 工具 → 回忆链接 → 白 2 的另一面	另列场景	content/unova_native/b2/unova_b2_zone_530.json
+合众	两年后	unova_b2_zone_563	驱逐舰 · 旧前舱	白 2 的另一面	两年后战胜艾莉丝，回到合众主角家 → START → 工具 → 回忆链接 → 白 2 的另一面	另列场景	content/unova_native/b2/unova_b2_zone_563.json
+合众	两年后	unova_b2_zone_564	驱逐舰 · 停机以后	白 2 的另一面	两年后战胜艾莉丝，回到合众主角家 → START → 工具 → 回忆链接 → 白 2 的另一面	常规地图	content/unova_native/b2/unova_b2_zone_564.json
+合众	两年后	unova_b2_zone_597	三曜市 · 收店后	两年前的片段	两年后战胜艾莉丝，回到合众主角家 → START → 工具 → 回忆链接 → 两年前的片段	另列场景	content/unova_native/b2/unova_b2_zone_597.json
+合众	两年后	unova_b2_zone_598	七宝市 · 博物馆	两年前的片段	两年后战胜艾莉丝，回到合众主角家 → START → 工具 → 回忆链接 → 两年前的片段	另列场景	content/unova_native/b2/unova_b2_zone_598.json
+合众	两年后	unova_b2_zone_599	涟漪镇 · 海风	两年前的片段	两年后战胜艾莉丝，回到合众主角家 → START → 工具 → 回忆链接 → 两年前的片段	另列场景	content/unova_native/b2/unova_b2_zone_599.json
+合众	两年后	unova_b2_zone_600	算木镇 · 修行	两年前的片段	两年后战胜艾莉丝，回到合众主角家 → START → 工具 → 回忆链接 → 两年前的片段	另列场景	content/unova_native/b2/unova_b2_zone_600.json
+合众	两年后	unova_b2_zone_601	双龙市 · 接棒	两年前的片段	两年后战胜艾莉丝，回到合众主角家 → START → 工具 → 回忆链接 → 两年前的片段	另列场景	content/unova_native/b2/unova_b2_zone_601.json
+合众	两年后	unova_b2_zone_603	帆巴市 · 旧居	两年前的片段	两年后战胜艾莉丝，回到合众主角家 → START → 工具 → 回忆链接 → 两年前的片段	另列场景	content/unova_native/b2/unova_b2_zone_603.json
+合众	两年后	unova_b2_zone_606	雷文市 · 旧节目单	两年前的片段	两年后战胜艾莉丝，回到合众主角家 → START → 工具 → 回忆链接 → 两年前的片段	另列场景	content/unova_native/b2/unova_b2_zone_606.json
+合众	两年后	unova_b2_zone_607	电气石洞穴 · 微光	两年前的片段	两年后战胜艾莉丝，回到合众主角家 → START → 工具 → 回忆链接 → 两年前的片段	另列场景	content/unova_native/b2/unova_b2_zone_607.json
+合众	两年后	unova_b2_zone_75	对战地铁·75	对战地铁	雷文市对战地铁报名 → 步行上车	另列场景	content/unova_native/b2/unova_b2_zone_75.json
+合众	两年后	unova_b2_zone_76	对战地铁·76	对战地铁	雷文市对战地铁报名 → 步行上车	另列场景	content/unova_native/b2/unova_b2_zone_76.json
+合众	两年后	unova_b2_zone_78	音乐剧会馆·78	音乐剧	雷文市音乐剧会馆 → 选择队员、剧目和装饰 → 登台	另列场景	content/unova_native/b2/unova_b2_zone_78.json
+合众	两年前	unova_bw_zone_145	合众联盟·145	名人堂	相应时期的合众联盟冠军战后登记队伍	另列场景	content/unova_native/bw/unova_bw_zone_145.json
+合众	两年前	unova_bw_zone_75	对战地铁·75	对战地铁	雷文市对战地铁报名 → 步行上车	另列场景	content/unova_native/bw/unova_bw_zone_75.json
+合众	两年前	unova_bw_zone_76	对战地铁·76	对战地铁	雷文市对战地铁报名 → 步行上车	另列场景	content/unova_native/bw/unova_bw_zone_76.json
+合众	两年前	unova_bw_zone_78	音乐剧会馆·78	音乐剧	雷文市音乐剧会馆 → 选择队员、剧目和装饰 → 登台	另列场景	content/unova_native/bw/unova_bw_zone_78.json

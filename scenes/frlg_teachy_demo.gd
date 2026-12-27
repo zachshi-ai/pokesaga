@@ -24,17 +24,20 @@ func play_lesson(index: int,record: Dictionary) -> void:
 		var member: Dictionary=Battle.make_combatant(int(entry[2]),int(entry[1]),entry[3])
 		if entry[0]=="PLAYER":first.append(member)
 		else:foe.append(member)
-	setup(first,foe,SEEDS[lesson])
+	setup(first,foe,SEEDS[lesson],[{"name":"精灵球","category":"ball","count":1}] if lesson==3 else [])
+	UI.style_button(proceed,true)
 	proceed.text="演示下一步"
 	proceed.pressed.connect(next_input)
 	add_child(proceed)
 	proceed.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	proceed.offset_left=-123;proceed.offset_top=-48;proceed.offset_bottom=-5;proceed.offset_right=-5
+	proceed.offset_left=-128;proceed.offset_top=-73;proceed.offset_bottom=-21;proceed.offset_right=-17
 	proceed.hide()
+	UI.style_button(leave)
+	leave.name="Return"
 	leave.text="退出教学"
 	add_child(leave)
 	leave.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	leave.offset_left=-85;leave.offset_bottom=34
+	leave.offset_left=-95;leave.offset_top=6;leave.offset_right=-8;leave.offset_bottom=44
 	leave.pressed.connect(handle_back)
 	set_meta("choice_back",handle_back)
 
@@ -42,7 +45,7 @@ func _open_commands(_focus_key: String="fight",_prompt: String="") -> void:
 	menu.hide()
 	move_menu.hide()
 	msg.show()
-	msg.size.x=315
+	msg.size.x=318
 	msg.text=NARRATION[lesson][mini(turn_no,NARRATION[lesson].size()-1)]
 	proceed.show()
 	proceed.grab_focus()

@@ -54,6 +54,11 @@ func old_shore(loc:Vector2i)->void:
 
 func border()->void:
 	load_walk("undella",Vector2i(56,13))
+	await field_view(era+"-sea")
+	seek(48,17)
+	await field_view(era+"-rail")
+	seek(31 if era=="bw" else 30,19)
+	await field_view(era+"-sand")
 	seek(18,31)
 	if world.step(Vector2i.RIGHT):report("walked on the bay from the west")
 	arrival(Vector2i.DOWN,"14",50,0,false)
@@ -171,7 +176,7 @@ func tour(period:String)->void:
 	db.set_unova_era(era)
 	if not late:lessons()
 	if not issues.is_empty():return
-	border()
+	await border()
 	climb_shrine()
 
 func run()->void:
@@ -185,8 +190,8 @@ func run()->void:
 	game._close_all_dialogs()
 	game.save_data.party=[load("res://core/party.gd").make(130,55,[33,57])]
 	world=game.world
-	tour("bw")
-	if issues.is_empty():tour("b2")
+	await tour("bw")
+	if issues.is_empty():await tour("b2")
 	Save.clear_test_slot()
 	if shore_checks!=68 or migrated!=136 or dismounts!=2 or denied!=8 or climbs!=4 or teachers!=2:report("incomplete circuit")
 	print("UNOVA TIDES ", "PASS" if issues.is_empty() else "FAIL", " steps=",steps," warps=",transitions,

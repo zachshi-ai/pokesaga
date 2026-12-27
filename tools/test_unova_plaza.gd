@@ -51,6 +51,7 @@ func tour(period:String)->void:
 		actor(19,45,"等离子队队员")
 		seek(21,47)
 		seek(26,47)
+		await field_view("speech")
 	seek(34,32)
 	leave(Vector2i.UP,"opelucid_house",8,13)
 	if not issues.is_empty():return
@@ -92,9 +93,11 @@ func tour(period:String)->void:
 		leave(Vector2i.DOWN,"opelucid",46,7)
 	room_at(41,27,129)
 	seek(54,33)
+	await field_view(era+"-roses")
 	seek(42,35)
 	seek(34,32)
 	seek(41,45)
+	await field_view(era+"-clinic")
 	seek(62,46)
 	leave(Vector2i.RIGHT,era+"_zone_133",2,4)
 	leave(Vector2i.LEFT,"opelucid",62,46)
@@ -106,6 +109,7 @@ func tour(period:String)->void:
 		actor(58,47,"黑暗铁三角")
 		actor(56,46,"黑连")
 		seek(57,47)
+		await field_view("frozen")
 		scene("u2_shadow",true)
 		actor(58,47,"")
 		actor(52,48,"旅行者")
@@ -127,8 +131,8 @@ func run()->void:
 	game._close_all_dialogs()
 	game.save_data.party=[load("res://core/party.gd").make(130,55,[33,57,127])]
 	world=game.world
-	tour("bw")
-	if issues.is_empty():tour("b2")
+	await tour("bw")
+	if issues.is_empty():await tour("b2")
 	Save.clear_test_slot()
 	if transitions!=34 or phases!=8 or saves!=1:report("incomplete circuit")
 	print("UNOVA PLAZA ", "PASS" if issues.is_empty() else "FAIL", " steps=",steps,

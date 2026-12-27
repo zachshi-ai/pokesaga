@@ -210,6 +210,9 @@ def deep(p):
 @each([], [604])
 def hall(p):
     p.data.update(name="巨人洞窟·最深处")
+    from .relic import start
+    start(p,(15,45))
+    p.art["field_framing"]={"zoom":1.63,"views":[[15,19,10,11,33,1.28]]}
     # Protect the actual staging line, including both positions of N
     # and the later stationary encounter. The southern corridor remains
     # quiet between the water cave and the battle.
@@ -223,7 +226,7 @@ def hall(p):
             crystal(d,x*16+8,y*16+15,size,speckle(x,y))
         # Branching hairline cracks around the two visitors' marks.
         # They are a change in the ice itself, not a second tiled floor.
-        for col in ["#819fcb","#d8f0fe"]:
+        for col in ["#516ea3","#d8f0fe"]:
             for n,(x,y,dx,dy) in enumerate([(15,15,-6,-4),(15,15,3,-6),
                     (15,15,-5,4),(16,15,6,-1),(16,16,4,4),
                     (15,15,-3,-5),(16,16,0,7),(13,22,2,1)]):
@@ -391,6 +394,8 @@ def basin(p):
             if w["to"]["map"]=="unova_giant_chamber":
                 w["to"].update(arrival_from=[16,30],facing="up",unova_requires=["us_bw_enc_646"],unova_denied="风雪封住了洞口，先去林子中央的泉眼看看。")
     spring(p,late)
+    from .relic import start
+    start(p,(26,78))
     if late:
         p.lane(3,(32,66),(42,61),(44,56),(47,54),(47,46),(51,42),(53,37),(56,33),(62,28))
         p.lane(2,(35,62),(37,50),(44,50))
@@ -410,6 +415,7 @@ def basin(p):
         p.linking([(68,46),(65,50),(60,53),(55,51),(50,55),(44,55)])
         local(p,42,55,"修复员","雪融掉以后才看到这里的伤痕。我们沿着这圈碎石种了第一批小树。",39,"right")
         def scar(pic):
+            scar_tints(p,pic,brown)
             d=ImageDraw.Draw(pic)
             # Shallow curved grooves catch the light. The scoured centre
             # is navigable earth. Its deepest pockets have real rock rims.
@@ -531,6 +537,8 @@ def whiteout(p):
             if z%5==0:
                 for k in [4,9,13]:
                     d.line((a+k,b+4,a+k,b+5+(z+k)%7),fill="#b9f4ff",width=2)
+        from .windbreaks import highland
+        highland(p,pic,field,True)
         crown=sprite("res://assets/switch_fields/props/snowtree.png")
         for l,t,r,b in ridges:
             for x in range(l,r,2):
@@ -576,3 +584,33 @@ def whiteout(p):
             crystal(d,x*16+8,21*16+5,21,x)
         mouth(pic,62,21,hue="#b7e4f3")
     p.depth.append(shelf)
+
+
+def scar_tints(p,pic,brown):
+    """Separate compacted earth from the pale paths feeding the basin.
+    Roots reach over hard outcrops. Grass and drops retain their outlines."""
+    from .groves import foliage
+    a=np.array(pic)
+    walkable=p.dry&~(p.step|p.encounters|p.wet)
+    j,i=np.nonzero(walkable[30:66,32:66].repeat(16,0).repeat(16,1))
+    i+=512
+    j+=480
+    c=a[j,i,:3].astype(np.int32)
+    sand=(c[:,0]>c[:,2]+33)&(c[:,1]>c[:,2]+25)&(c[:,0]>=c[:,1]-9)
+    radius=np.hypot((i-780)/175.,(j-759)/227.)
+    erosion=np.sin(i/16+j/72)+.62*np.cos(j/35-i/27)+.35*np.sin(i/6-j/17)
+    relief=radius+.023*erosion
+    groove=np.sin(40*relief+.4*erosion)
+    grain=np.cos(i/1.6+j*.39)*np.sin(j/1.4-i/3)
+    ring=np.where((groove>.85)&(relief<.85),.17,.0)
+    strength=np.clip(2.9-2.6*relief+ring+grain*.08,0,1.)
+    strength*=sand
+    shade=1.-np.clip(4*np.abs(relief-.49),0,1.)
+    delta=np.clip(1.+ring+shade*.19+grain*.12,0,1.34)
+    c=np.clip(c-strength[:,None]*delta[:,None]*np.array([12,41,36]),0,255)
+    a[j,i,:3]=c
+    pic.paste(Image.fromarray(a))
+    for x,y in ((43,41),(44,40),(50,48),(54,45),(46,52),(41,51),(45,53),(52,58)):
+        if not p.fixed[y,x] or not brown[y,x] or (x,y) in p.ports|p.reserved:continue
+        tree=foliage("alder" if (x+y)%2 else "linden").resize((15,18),Image.Resampling.NEAREST)
+        pic.alpha_composite(tree,(x*16,y*16-2))

@@ -204,6 +204,8 @@ def walkway(pic,p,west,east,top,n,entrances):
                     d.polygon([(u-r,v),(u,v-r),(u+r,v),(u,v+r)],fill=ink)
     else:
         weave(d,stripes,("#815d4e","#ba7b5c","#f6be93"))
+    from .rotary import avenue
+    avenue(pic,p,n)
     planters(pic,p,west,east,top,n)
 
 

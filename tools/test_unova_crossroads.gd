@@ -17,8 +17,11 @@ func forest(late:bool)->void:
 	if late:
 		take_loot(6,24)
 		read_at(14,18,"up")
+		await field_view(era+"-clearing")
 		take_loot(28,14)
 	else:
+		seek(16,18)
+		await field_view(era+"-clearing")
 		pass_at(16,18,U,386,4,4)
 		read_at(2,3,"up")
 		seek(5,4)
@@ -50,10 +53,12 @@ func forest(late:bool)->void:
 func concourses()->void:
 	read_at(17,5,"up")
 	pass_at(20,4,U,263,14,32)
+	await field_view(era+"-west-lift")
 	read_at(19,32,"up")
 	var center:Dictionary=game.save_data.get("last_pokemon_center",{}).duplicate()
 	for x in [44,84,124]:
 		if not seek(x,32):return
+		await field_view(era+"-deck-"+str(x))
 		game.save_data.party[0].hp=1
 		world.facing="up"
 		game._on_action()
@@ -67,6 +72,7 @@ func concourses()->void:
 		if mon.hp!=mon.max_hp or game.save_data.get("last_pokemon_center",{})!=center:report("bench service")
 		pauses+=1
 	read_at(156,32,"up")
+	await field_view(era+"-east-lift")
 	pass_at(161,32,U,380,4,2)
 	read_at(8,3,"up")
 	pass_at(22,6,R,"15",8,19)
@@ -82,6 +88,7 @@ func research()->void:
 	pass_at(32,10,U,381,9,22)
 	read_at(5,8,"up")
 	read_at(13,13,"up")
+	await field_view(era+"-telemetry")
 	read_at(5,17,"up")
 	resume()
 	pass_at(11,22,D,"15",32,10)
@@ -118,9 +125,9 @@ func trip(period:String)->void:
 	for id in ["hm_1","surf","hm_3","hm_4","hm_5"]:
 		game._flags()[prefix+id]=true
 	for i in range(1,9):game._flags()[prefix+"badge_"+str(i)]=true
-	forest(late)
-	if issues.is_empty():concourses()
-	if issues.is_empty():research()
+	await forest(late)
+	if issues.is_empty():await concourses()
+	if issues.is_empty():await research()
 
 func run()->void:
 	db=root.get_node("Data")
@@ -133,8 +140,8 @@ func run()->void:
 	game._close_all_dialogs()
 	game.save_data.party=[load("res://core/party.gd").make(130,65,[33,57,70,127]),load("res://core/party.gd").make(503,69,[15,33])]
 	world=game.world
-	trip("bw")
-	if issues.is_empty():trip("b2")
+	await trip("bw")
+	if issues.is_empty():await trip("b2")
 	Save.clear_test_slot()
 	if crossings!=2 or pauses!=6 or solutions!=6 or climbs!=2 or drops!=8:report("unfinished excursion")
 	print("UNOVA CROSSROADS ","PASS" if issues.is_empty() else "FAIL"," steps=",steps," warps=",transitions,

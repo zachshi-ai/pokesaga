@@ -64,6 +64,44 @@ def open_book(d,u,v):
     d.line((u,v,u,v+5),fill="#b09172")
 
 
+def balustrade(d,level,body):
+    """The treads stop a row short of the front rail. Match the solid
+    stair well, including its short dog-leg at the top of the last flight."""
+    l,r=(7,10) if level==1 else (5,10) if level==2 else (5,8)
+    t=64 if level!=3 else 48
+    edge="#5a4041"; wood="#976144"; oak="#c98e5a"
+    def guard(left,right,y):
+        a=left*16+1;b=right*16+14
+        d.rectangle((a,y-6,b,y-1),fill=edge)
+        d.line((a+1,y-5,b-1,y-5),fill=oak)
+        for x in range(a+3,b-1,6):
+            d.rectangle((x,y-14,x+2,y-4),fill=wood,outline=edge)
+            d.line((x+1,y-12,x+1,y-6),fill=oak)
+        d.rectangle((a,y-16,b,y-12),fill=wood,outline=edge)
+        d.line((a+1,y-15,b-1,y-15),fill="#f8ce8c")
+        for x in (a+1,b-1):
+            d.rectangle((x-2,y-17,x+2,y-2),fill=wood,outline=edge)
+            d.line((x-1,y-16,x-1,y-4),fill=oak)
+            d.rectangle((x-3,y-20,x+3,y-16),fill=oak,outline=edge)
+            d.line((x-1,y-19,x+1,y-19),fill=GOLD)
+    # Brass and oak handrails guard only the impassable side. The approach
+    # on either side, in particular both arrow mats on 2F, stays clear.
+    guard(l,r,t+32)
+    if level==3:
+        guard(7,8,96)
+        light(d,128,80,body)
+    elif level==1:
+        # Short returns bookcase under the stairs to the left of the entry.
+        d.rectangle((l*16,51,l*16+14,77),fill=wood,outline=edge)
+        for row in (54,65):
+            for x,c in enumerate(("#587292",body,"#ae4c42","#bc9468")):
+                d.rectangle((114+x*3,row,115+x*3,row+7),fill=c)
+                d.point((114+x*3,row+5),fill=GOLD)
+            d.line((113,row+8,125,row+8),fill=oak)
+    else:
+        for x in (119,135):light(d,x,80,body)
+
+
 def catalog(key,doc):
     if key=="sinnoh_library":
         for field in ("collision","counter"):doc["physics"][field][10][17]=0
@@ -99,6 +137,7 @@ def reading(p):
         brass="#dfb97a";oak="#815441";shadow="#4c3e49"
         body,edge,trim=[("#357274","#2d525b","#78b6a1"),("#446395","#374773","#89aec3"),
                         ("#ac4e4e","#723a45","#e9896c")][level-1]
+        balustrade(d,level,body)
         # End walls and fitted panel moulding frame the rows. The
         # directional mats at a landing stay on the actual action tile.
         for x in (9,335):
@@ -146,6 +185,13 @@ def reading(p):
             open_book(d,271,178)
         elif level==2:
             braid(96,110,161,174)
+            # Two seats tucked beneath a single long desk. Preserve the
+            # scholar's position facing the aisle and the books beyond it.
+            for y in (123,164):
+                d.line((110,y,146,y),fill=edge)
+                d.line((112,y-1,144,y-1),fill=trim)
+            light(d,113,147,"#377e76")
+            book(d,137,142,"#aa5943",True)
             # A brass inlay in the mat immediately below the reading table.
             for i in (-1,1):
                 d.line((128,166,128+i*5,164,128+i*9,164),fill=brass)
@@ -154,6 +200,7 @@ def reading(p):
             # Three two-seat desks are tucked into the shared carpet.
             braid(32,111,213,179)
             for x in (63,127,191):
+                light(d,x-15,146,"#338076")
                 d.line((x-11,116,x+11,116),fill=brass)
                 d.line((x-10,117,x+10,117),fill=edge)
         # Slim coloured book plates. On the top floor each pair indexes

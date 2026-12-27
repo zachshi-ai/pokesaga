@@ -41,7 +41,9 @@ def landmark(p, key, picture, x, y, width, depth, anchor=None):
 
 @passage("dream_cottage", "wall", "plank", "iron")
 def cottage(p):
-    p.data["hoenn_art"]["field_framing"] = {"zoom": 1.9}
+    # The room is twelve tiles tall. Keep the windows, PC and exit in
+    # view at once and give the camera equal margins on either side.
+    p.data["hoenn_art"]["field_framing"] = {"zoom": 5/3}
     r = Room(p,(1,3,13,11),PLUM,[(2,2),(6,3),(11,2)],floor="plank")
     r.entry(7,11,home=False)
     r.plants((1,3),(13,3),(1,10),(13,10),(5,3))
@@ -50,8 +52,8 @@ def cottage(p):
     r.paint(clock,80,28)
     r.library(2,3,3)
     r.cot(11,3)
-    r.mat((2,5,6,9),3,JADE)
-    r.mat((7,8,8,10),2)
+    r.mat((2,5,6,8),3,JADE)
+    r.mat((7,9,8,10),2)
     r.couch(3,6,3)
     r.desk(10,8,3,2,service=False)
     r.paint(teapot,11,8)
@@ -110,7 +112,7 @@ def canopy(medical):
 
 @passage("dream_village")
 def village(p):
-    p.people((10,16,"left"),(24,10),(27,16,"left"),(20,14,"left"))
+    p.people((10,16,"left"),(24,10),(27,16,"left"),(21,13,"left"))
     p.npcs[0]["lines"]=["花田中间的脚印绕着池子转了一圈。清早我来浇水时，它们还没在这儿呢。"]
     p.notice(3,12,"西边的林荫路通往梦之树。")
     p.notice(18,23,"红屋顶小屋以南，沿石板路去洋馆。")
@@ -137,6 +139,8 @@ def village(p):
     p.verge("meadow",(24,17,24,17))
     p.rail("white",(28,16),(30,16))
     p.plaza("promenade",(14,11,23,17))
+    p.verge("garden",(5,14,7,14),(11,14,12,14),(6,18,7,18),(12,20,13,20))
+    p.bed("mix",(11,14,12,14),(12,20,13,20))
     p.bed("rose",(5,14,10,15),(7,17,10,18),(14,7,16,9),(6,10,7,10))
     p.bed("iris",(16,5,21,7),(17,8,18,9),(13,16,13,17),(19,19,22,20),(2,16,3,18),(5,17,6,18))
     p.bed("mix",(5,21,9,22),(10,11,12,11),(28,12,31,13),(28,22,32,23))
@@ -292,6 +296,9 @@ def oak(p):
     p.rail("piling",(8,10),(11,10))
     p.verge("meadow",(23,15,24,17))
     p.plaza("trail",(15,13,23,17))
+    p.verge("fern",(15,13,16,14),(21,16,22,17),(22,14,23,14),(12,16,13,16))
+    p.bed("mix",(15,13,16,14),(21,16,22,17),(22,14,23,14))
+    p.prop("berry",(14,14),(21,17))
     p.field("shade",(7,16,14,19),(13,17,16,19),(10,22,19,24),(26,15,31,18))
     p.rail("fence",(28,14),(31,14))
     p.rail("fence",(27,19),(31,19))
@@ -385,7 +392,8 @@ def manor(p):
     p.notice(17,27,"往南去光辉海洋，浅色路面一直铺到灯塔。")
     p.oval("meadow",(1,4,28,25))
     p.oval("garden",(0,16,14,29),(15,15,30,29))
-    p.box("water",(13,14,17,17))
+    p.oval("water",(13,14,17,17))
+    p.bed("mix",(13,14,13,14),(17,14,17,14),(13,17,13,17),(17,17,17,17))
     p.rail("iron",(13,13),(17,13))
     p.lane(3,(15,0),(15,11),k="promenade")
     p.lane(3,(15,20),(15,30))
@@ -399,6 +407,8 @@ def manor(p):
         p.prop("streetlamp",(15+s*7,12),(15+s*4,23))
         p.prop("bench",(15+s*3,24))
     p.square("promenade",(13,18,17,19))
+    p.verge("garden",(11,16,11,16),(7,18,8,19),(21,18,22,18),(8,15,9,15))
+    p.bed("iris",(7,18,8,19),(21,18,22,18),(8,15,9,15))
     p.field("shade",(5,15,9,19),(6,21,10,23),(21,14,25,19),(20,21,23,23))
     p.bed("rose",(7,14,9,14),(13,13,17,13),(13,19,17,19),(6,22,10,23),(20,22,25,22))
     p.bed("iris",(5,14,6,16),(20,14,23,15),(17,23,18,24),(12,23,13,24))
@@ -508,6 +518,10 @@ def dream_sea(p):
     p.rail("piling",(25,13),(34,13))
     p.rail("piling",(25,17),(34,17))
     p.rail("piling",(10,23),(10,25))
+    p.rail("piling",(9,27),(10,27))
+    p.rail("piling",(14,27),(15,27))
+    p.prop("lantern",(15,26))
+    p.prop("driftwood",(21,17))
     p.rail("piling",(14,23),(14,25))
     p.rail("white",(5,17),(6,17))
     p.rail("white",(9,14),(11,14))
@@ -583,7 +597,7 @@ def pylons(p,*points,amber=False,h=22):
 
 @passage("distortion_threshold","crag","basalt")
 def threshold(p):
-    p.people((17,14,"right"),(21,15,"left"))
+    p.people((17,14,"right"),(23,16,"left"))
     p.npcs[0]["lines"]=["我把仪器的金环对准了送行之泉。回去时，走右上方有金色石柱的那座桥。"]
     p.notice(35,5,"东边的金色石柱通向神奥的送行之泉。")
     p.notice(34,17,"下方的东桥通往倒置石柱群。")
@@ -719,7 +733,8 @@ def fissure(p):
     p.plaza("basalt",(12,10,18,13))
     p.rail("fence",(8,14),(10,14),(10,15))
     p.rail("fence",(26,17),(28,17))
-    p.rail("piling",(16,20),(18,20))
+    p.rail("piling",(16,18),(16,20),(18,20),(18,18))
+    p.square("plank",(16,16,18,17))
     p.rail("white",(9,25),(12,25))
     p.bed("mix",(10,22,11,23),(10,18,11,21),(7,24,8,25))
     p.verge("meadow",(10,21,11,22))
@@ -1049,11 +1064,13 @@ def dream_road(p):
     p.oval("water",(18,11,25,18))
     p.lane(3,(0,11),(7,11),(10,14),(14,14),(17,10),(24,10),(28,12),(34,11))
     p.lane(2,(5,11),(5,8),(10,6),(13,7),(13,13))
-    p.verge("meadow",(8,8,12,11))
+    p.verge("meadow",(8,8,12,11),(7,10,8,10),(10,15,11,15),(13,9,13,10))
+    p.bed("iris",(7,10,8,10),(10,15,11,15),(13,9,13,10))
     p.lane(2,(9,14),(8,17),(12,19),(15,18),(15,15))
     p.lane(2,(26,11),(26,7),(30,7),(31,11))
     p.verge("garden",(28,8,30,10))
-    p.verge("fern",(11,16,13,17))
+    p.verge("fern",(11,16,13,17),(8,12,9,13),(13,15,14,15),(10,16,10,16))
+    p.bed("mix",(8,12,9,13),(13,15,14,15))
     p.spans.append((16,10,24,False,"plank"))
     for y in (8,12):p.rail("piling",(17,y),(23,y))
     p.field("shade",(8,8,12,12),(2,13,7,17),(26,14,32,17))
@@ -1118,6 +1135,7 @@ def stone_pass(p):
     p.rail("white",(11,22),(12,22),(12,25))
     p.rail("fence",(2,13),(4,13))
     p.rail("frost",(21,21),(24,21))
+    p.prop("fir",(24,15),(25,8),(31,17))
     p.rail("frost",(22,14),(22,16))
     p.rail("frost",(29,11),(29,14))
     p.prop("wooloo",(4,23))

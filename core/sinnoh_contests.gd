@@ -220,15 +220,27 @@ static func cook(g) -> void:
 	g._pick("放入哪颗树果？",berries.map(func(r):return "%s ×%d"%[r.name,r.count]),func(i):
 		var berry: Dictionary=berries[i]
 		var pan=load("res://scenes/sinnoh_poffin_pan.gd").new()
-		g._consume_item(berry.name)
-		g._persist()
 		open_panel(g,pan)
+		pan.cancelled.connect(func():
+			close_panel(g,pan)
+			g._show_toast("已收回"+berry.name),CONNECT_ONE_SHOT)
 		pan.finished.connect(func(seconds,mistakes):
 			close_panel(g,pan)
+			var tray: Array=g.save_data.get_or_add("sinnoh_poffins",[])
+			if tray.size()>=100 or g._bag_count("宝芬盒")<1 or g._bag_count(berry.name)<1:
+				g._dialog(["请检查树果和宝芬盒的空位。没有消耗树果。"])
+				return
+			var before: Array=g.bag_items.duplicate(true)
 			var p:=bake(data().berries[berry.berry],seconds,mistakes,g.rng)
-			g.save_data.get_or_add("sinnoh_poffins",[]).append(p)
-			g._persist();g._dialog(["你做好了"+poffin_name(p)+"！"],"宝芬料理屋"))
-		pan.start())
+			g._consume_item(berry.name)
+			tray.append(p)
+			if not g._persist():
+				g.bag_items.assign(before)
+				tray.pop_back()
+				g._dialog(["保存失败，树果已放回背包。"])
+				return
+			g._dialog(["你做好了"+poffin_name(p)+"！"],"宝芬料理屋"),CONNECT_ONE_SHOT)
+		pan.start(berry.name))
 
 static func bake(berry: Array, seconds: float, mistakes: int, rng) -> Dictionary:
 	var tastes := []

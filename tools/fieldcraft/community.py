@@ -295,7 +295,9 @@ COMMON["mining_museum"]=Room((1,2,21,16),COPPER,[
 # visible as the collision edge, even from the lower display aisle.
 def lower_wall(d,p):
     geology(d,p)
-    d.rectangle((16,224,191,271),fill="#1a1d2e")
+    # The museum is L shaped. Cut the two outside rails as well, or
+    # they surround a dark rectangle just below the actual exit.
+    d.rectangle((0,224,191,290),fill="#1a1d2e")
     d.line((16,224,192,224,192,271),fill=INK,width=4)
     d.line((16,224,192,224,192,271),fill=COPPER[2],width=2)
     d.line((16,223,193,223,193,270),fill=COPPER[3])

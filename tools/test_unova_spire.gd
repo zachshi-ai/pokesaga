@@ -63,6 +63,8 @@ func stair(x:int,y:int,d:Vector2i,i:int,a:int,b:int)->void:
 	if i in [208,211,213]:resume()
 
 func ascend(late:bool)->void:
+	seek(21,37)
+	await field_view(era+"-foundation")
 	stair(21,35,Vector2i.UP,207,14,29)
 	stair(25,1,Vector2i.UP,208,15,25)
 	take_loot(22,8)
@@ -84,6 +86,7 @@ func ascend(late:bool)->void:
 	take_loot(13,26)
 	take_loot(18,26)
 	take_loot(30,14)
+	await field_view(era+"-circle")
 	stair(14,6,Vector2i.RIGHT,212,16,28)
 	take_loot(23,7)
 	seek(9,15)
@@ -95,6 +98,7 @@ func ascend(late:bool)->void:
 		phase("u1_n_zekrom",true)
 		cleared("u1_n_zekrom")
 	seek(16,12)
+	await field_view(era+"-summit")
 	stair(12,24,Vector2i.LEFT,212,8,24)
 	stair(16,28,Vector2i.RIGHT,211,14,6)
 	stair(18,32,Vector2i.DOWN,210,15,2)
@@ -127,11 +131,12 @@ func trip(period:String)->void:
 	seek(19,0)
 	arrival(Vector2i.UP,"dragonspiral",19,31,false)
 	seek(8,24)
+	await preload("walk_photo.gd").save(self,era+"-approach")
 	act("up")
 	take_loot(17,18)
 	stair(19,14,Vector2i.UP,206,21,50)
 	shores(late)
-	ascend(late)
+	await ascend(late)
 	seek(21,50)
 	leave(Vector2i.DOWN,"dragonspiral",19,14)
 	seek(19,31)
@@ -148,8 +153,8 @@ func run()->void:
 	game._close_all_dialogs()
 	game.save_data.party=[load("res://core/party.gd").make(130,55,[33,57,70])]
 	world=game.world
-	trip("bw")
-	if issues.is_empty():trip("b2")
+	await trip("bw")
+	if issues.is_empty():await trip("b2")
 	Save.clear_test_slot()
 	if transitions!=60 or laps!=2 or drills!=2 or checks!=4 or months!=48 or chapters!=4 or denied!=1:
 		report("short trip")

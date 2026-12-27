@@ -102,6 +102,14 @@ static func actor(row: Dictionary, spec: Dictionary, flags: Dictionary) -> Dicti
 	return out
 
 static func roster(map: Dictionary, flags: Dictionary) -> Array:
+	if map.has("facility_room"):
+		# Seats listed in the source events may represent multiple phases
+		# of one person. Display only people present for this visit.
+		var cast:Array=[]
+		for visitor in map.facility_room.cast:
+			if not visitor.has("after") or flags.get(visitor.after,false):
+				cast.append(visitor.duplicate(true))
+		return cast
 	var base: Array = map.get("npcs",[])
 	if map.get("region","")=="galar":
 		base=load("res://core/galar_campaign.gd").roster(map,flags,base) + load("res://core/galar_gym.gd").actors(map,flags)

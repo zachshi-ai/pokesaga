@@ -139,6 +139,28 @@ def reception(d,p):
     watch(d,10,4,BERRY)
 
 
+def watch_floors(d,p):
+    if p.id.endswith("2f"):
+        # Prototype straps and a face under test at the service bench.
+        watch(d,9,7,HARBOR)
+        for x,tint in zip((179,188,197),(CORAL,STEEL,HARBOR)):
+            d.rectangle((x,112,x+4,120),fill=tint[2],outline=INK)
+            d.rectangle((x-1,114,x+5,118),fill=tint[3],outline=INK)
+        d.line((164,40,189,40),fill=STEEL[1],width=3)
+        for x,h in ((167,0),(172,2),(177,6),(182,3),(187,8)):
+            d.line((x,48-h,x,50),fill="#8dd8bd",width=2)
+    else:
+        # The four interactive terminals share a green fitting.
+        for obj in p.objects:
+            if not obj.get("source_script","").startswith("PoketchCo3F_PC"):continue
+            x,y=obj["at"];u=x*16;t=y*16
+            d.rectangle((u+2,t+9,u+13,t+14),fill=HARBOR[2],outline=INK)
+            d.line((u+4,t+11,u+6,t+13,u+11,t+10),fill="#bdf0ba")
+        watch(d,17,7,CORAL)
+        for x in (119,130,141):
+            d.line((x,42,x+2,40,x+4,46,x+6,43,x+8,42),fill="#8dd8bd",width=2)
+
+
 STATIONS[CO+"1f"]=Room((1,3,19,12),HARBOR,[
     (1,3,"plant"),(2,3,"tv",3),(10,4,"tray",2),(13,5,"plant"),(19,3,"plant"),
     (1,7,"pc"),(2,7,"study",2),(5,7,"case"),(9,8,"wares",2),(11,8,"pc"),(12,8,"pen"),
@@ -149,21 +171,21 @@ STATIONS[CO+"1f"]=Room((1,3,19,12),HARBOR,[
 STATIONS[CO+"2f"]=Room((1,3,19,12),STEEL,[
     (1,3,"case",2),(3,3,"books",2),(10,3,"tv",2),(16,3,"work",2),(18,3,"pc"),(19,3,"lamp"),
     (1,6,"bloom"),(2,6,"tv",2),(4,6,"pad"),(6,6,"partition",1,4),(8,7,"pc"),
-    (9,7,"pen",2),(11,7,"study",2),(13,7,"plant"),
+    (9,7,"tray",2),(11,7,"tray",2),(13,7,"plant"),
     (15,6,"paper",2),(17,6,"pc"),(18,6,"vials",2),(16,7,"chair"),
     (8,10,"chart",2),(10,10,"pc"),(11,10,"work",2),(13,10,"chair"),
     (16,10,"tea",2),(15,10,"chair"),(18,10,"chair"),(19,12,"bloom"),(1,12,"sofa",2),
     (5,12,"plant"),(8,12,"box",2)],[(1,7,5,11,3,HARBOR),(15,9,18,11,1,COPPER)],
-    ((2,3),(7,2),(11,2),(16,2)),(156,31),stairs=[(6,3,True,2),(15,3,False,2)])
+    ((1,2),(6,2),(12,2),(18,2)),(151,27),stairs=[(6,3,True,2),(15,3,False,2)],after=watch_floors)
 STATIONS[CO+"3f"]=Room((1,3,19,12),ICE,[
     (1,3,"case"),(1,4,"pc"),(2,3,"books",2),(4,3,"case"),(5,3,"study",2),(7,3,"tv",3),(10,3,"pc"),
     (11,3,"box"),(17,3,"tank",2),(19,3,"plant"),(2,7,"work",2),(4,7,"vials",2),(6,7,"lamp"),
-    (9,7,"box",2),(13,7,"study",2),(15,7,"pc"),(17,7,"case",2),
+    (9,7,"box",2),(13,7,"study",2),(15,7,"pc"),(17,7,"tray",2),
     (1,11,"pc"),(2,11,"study",2),(4,11,"chair"),(6,11,"plant"),
     (8,11,"lamp"),(9,11,"pc"),(10,11,"pen",2),(13,11,"plant"),(15,11,"pc"),
     (16,11,"paper",2),(19,12,"box")],
     [(5,4,10,6,1,STEEL),(13,5,16,7,3,HARBOR)],((1,2),(5,2),(9,3),(15,2)),(197,30),
-    stairs=[(15,3,False,2)])
+    stairs=[(15,3,False,2)],after=watch_floors)
 
 
 def assign(key,doc):

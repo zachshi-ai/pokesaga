@@ -199,6 +199,9 @@ def stand(p,x,y,ice=False):
     leaving broken silhouettes here and there along the verge."""
     tones=palette(p,x,y,ice)
     n=speckle(x,y,p.salt)
+    if hasattr(p,"glades"):
+        u,v,k=min(p.glades,key=lambda pt:(pt[0]-x)**2+(pt[1]-y)**2)
+        if (u-x)**2+(v-y)**2 < 114+n%67 and n%5:return k
     a=(x+n%3)//6
     b=(y+n//3%3)//5
     pick=speckle(a,b,p.salt)

@@ -140,6 +140,11 @@ def inlay(p,x,y,kind):
                 circle(u,v,8,fill="#c487ac" if i%2 else "#a88fce",outline="#f3cede",width=2)
             circle(0,0,11,fill="#775c84",outline="#f7dca5",width=2)
             circle(0,0,5,fill="#f3ce7e")
+        elif kind=="record":
+            for r,c in [(22,"#9b685b"),(21,"#ffd394"),(20,"#523d59"),(16,"#705378"),(15,"#604761"),(12,"#786184"),(11,"#5d4b6f"),(8,"#f28685"),(6,"#d46a67"),(3,"#ffdca1")]:
+                circle(0,0,r,fill=c)
+            for s in (-1,1):
+                poly([(s*u,s*v) for u,v in [(12,-15),(16,-11),(9,-6),(7,-9)]],"#c4a8b9")
         elif kind=="sound":
             for i,h in enumerate([4,8,5,13,7,9,15,4,10,4,7,12,9]):
                 u=(i-6)*4

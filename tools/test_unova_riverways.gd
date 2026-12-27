@@ -55,10 +55,12 @@ func crossing_test()->void:
 	db.set_unova_era(era)
 	load_walk(zone(366),Vector2i(14,5))
 	leave(Vector2i.RIGHT,"village",7,31)
+	await preload("walk_photo.gd").save(self,era+"-west")
 	visit_homes()
 	for x in [66,55,41,37]:
 		layer(x,false,false)
 		seek(x,28)
+		await preload("walk_photo.gd").save(self,era+"-upper-"+str(x))
 		if not issues.is_empty():return
 		if world.can_step(Vector2i.UP):report("jumped off bridge")
 		else:denied+=1
@@ -68,6 +70,7 @@ func crossing_test()->void:
 	seek(10,31)
 	seek(10,14)
 	seek(37,24)
+	await preload("walk_photo.gd").save(self,era+"-lower")
 	shallow(37,false)
 	if late:
 		seek(35,39)
@@ -108,7 +111,7 @@ func run()->void:
 	world=game.world
 	for version in ["bw","b2"]:
 		era=version
-		crossing_test()
+		await crossing_test()
 	Save.clear_test_slot()
 	if visited!=12 or denied!=80 or levels!=16 or collected!=4 or restores!=16:report("incomplete crossing")
 	print("UNOVA RIVERWAYS ", "PASS" if issues.is_empty() else "FAIL", " steps=",steps,

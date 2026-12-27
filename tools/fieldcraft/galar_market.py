@@ -414,10 +414,28 @@ def cocoa(p):
     tea(r,2,9)
     r.wares(14,4,3,"honey")
     r.wares(14,8,3,"berry")
-    r.plants((6,11),(10,11),(17,10))
+    r.plants((6,11),(11,11),(17,10))
     r.paint(clock,16*16,30)
+    r.mat((12,10,16,12),1,COIN)
     tea(r,13,11)
+    r.couch(12,11,1)
+    r.couch(16,11,1)
     p.visitor(5,9,"跑腿的少年","youngster","下班的汽笛一响，这些位子就坐满了。赶在那之前来一场对战吧。","left")
+
+
+def pastries(d):
+    # Different orders for the illustrator and the dresser.
+    u=230;v=162
+    d.ellipse((u-6,v-1,u+6,v+6),fill=PALE,outline=WOOD)
+    d.polygon(((u-5,v+1),(u+4,v-4),(u+4,v+3),(u-5,v+3)),fill="#d87955",outline=INK)
+    d.line((u-3,v+1,u+3,v-2),fill=PALE,width=2)
+    d.ellipse((u,v-6,u+3,v-3),fill="#c9584d",outline=INK)
+    u=294
+    d.rectangle((u-4,v-6,u+5,v+4),fill=PALE,outline=WOOD)
+    d.line((u-3,v-4,u+2,v-4),INK)
+    d.ellipse((u-2,v-2,u+1,v+1),fill="#748998")
+    d.line((u,v+1,u+2,v+3),INK)
+    d.line((u+4,v+4,u+6,v-3),fill=WOOD,width=2)
 
 
 @interior("galar_hammerlocke_cafe_room",21,15)
@@ -425,11 +443,14 @@ def library(p):
     r=bistro(p,6,BAMBOO,[(7,2),(12,2)],(4,6),"teak")
     r.library(15,3,5)
     r.read(17,3,"旧菜单夹在童话书里，当年的点心也装饰着糖花。")
-    r.mat((11,7,18,11),3,JADE)
+    r.mat((11,7,18,11),0,JADE)
     r.couch(12,8,3)
     r.couch(16,8,3)
     tea(r,12,10)
     tea(r,16,10)
+    r.paint(pastries)
+    r.read(14,10,"一块刚切下的奶油蛋糕，旁边还有一点树果酱。")
+    r.read(18,10,"小本子上画了一支咖啡勺，勺子背面映出一张笑脸。")
     r.wares(2,10,3,"rolls")
     r.library(2,8,3)
     r.plants((10,10),(19,11),(1,6),(8,8),kind=2)

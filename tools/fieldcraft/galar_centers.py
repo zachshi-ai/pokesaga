@@ -5,7 +5,7 @@ from .galar_rooms import Room,interior
 from .shops import JADE,PEARL,DENIM,RUBY,PLUM,BAMBOO,COIN
 from .habitation import clock
 from .centers import reception
-from .island_care import drinks
+from .island_care import drinks,service_inlay
 from .ohana import tanks
 
 # Town, floor plan, local stock, waiting visitor and the visitor's directions.
@@ -35,11 +35,12 @@ def clinic(p):
     p.data["hoenn_art"]["field_framing"]={"zoom":1.6}
     r=Room(p,(1,2,right,bottom),theme,[(1,3),(11,2),(c+1,2)],floor="pavers")
     r.entry(6,bottom)
-    r.mat((6,4,8,5),1,RUBY)
-    r.mat((5,bottom-3,9,bottom-1),0)
+    r.mat((6,4,8,5),0,RUBY)
+    r.mat((5,bottom-3,8,bottom-1),2)
     r.plants((1,8),(4,8))
-    r.mat((1,6,3,7),1,DENIM)
-    r.mat((c-2,5,c+1,6),2,theme)
+    r.mat((1,6,3,7),0,DENIM)
+    r.mat((c-1,5,c+1,6),0,theme)
+    r.paint(service_inlay,[(2,7,DENIM,"bag"),(7,5,RUBY,"heart"),(c,6,theme,"book")])
     r.block(6,3,8,3,counter=True)
     r.paint(reception,7,2)
     r.sundries(1,2,3)

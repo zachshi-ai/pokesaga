@@ -429,6 +429,9 @@ def hot_pools(p,part):
     melt=patch(p,*shape)&p.fixed
     for x,y in p.ports:
         melt[y-1:y+2,x-1:x+2]=False
+    # Skip one-tile sparks left behind closed walls after masking.
+    groups,count=ndimage.label(melt)
+    if count:melt&=(np.bincount(groups.ravel())[groups]>1)
     # Recess the molten surface below a two-pixel rim. A few clinker
     # rafts and glowing seams follow the flow rather than a tile grid.
     return melt
@@ -472,7 +475,7 @@ def vent(pic,p,hot):
     d=ImageDraw.Draw(pic)
     x,y=10*16+8,13*16+6
     for r,c in [(38,"#362533"),(35,"#aa6953"),(33,"#5b4650"),(29,"#322330"),
-                (26,"#df5d27" if hot else "#da7839"),(23,"#ffbd3e"),(21,"#673e38"),
+                (26,"#df5d27" if hot else "#3e769c"),(23,"#ffbd3e" if hot else "#90e9f8"),(21,"#673e38"),
                 (19,"#8e6051"),(17,"#bb8658")]:
         d.ellipse((x-r,y-r,x+r,y+r),fill=c)
     for i in range(10):
@@ -488,6 +491,37 @@ def vent(pic,p,hot):
     for i in (-20,20):
         d.line((x+i,y-17,x+i,y+36),fill="#593842",width=3)
         d.line((x+i,y-17,x+i,y+36),fill="#eda259")
+
+
+def survey(d,x,y,hot):
+    """Faceted samples from the red and blue drifts sit in a bolted wall tray."""
+    ink="#2a1c32"
+    core,mid,light=("#a83932","#fa6c39","#ffed87") if hot else ("#334c94","#22afdc","#a2fffe")
+    u=x*16+8;v=y*16+13
+    d.rectangle((u-20,v-6,u+20,v+2),fill="#67424b",outline=ink)
+    d.line((u-18,v-5,u+18,v-5),fill="#ebc886")
+    for i in (-16,16):
+        d.rectangle((u+i-2,v-7,u+i+2,v+2),fill="#787585",outline=ink)
+        d.point((u+i,v),fill="#fbefd0")
+    for a,h,lean in ((-9,10,-3),(9,12,3),(0,18,1)):
+        k=u+a;top=k+lean;b=v-5
+        d.polygon([(k-4,b),(top-4,b-h+5),(top,b-h),(top+4,b-h+4),(k+4,b),(k,b+2)],fill=core,outline=ink)
+        d.polygon([(k-2,b),(top-3,b-h+5),(top,b-h+2),(top+1,b-h+5),(k,b+1)],fill=mid)
+        d.line((k-2,b-2,top-3,b-h+5,top,b-h+2,top+2,b-h+4),fill=light)
+        d.point((top,b-h+2),fill="#ffffff")
+
+
+def firelight(pic,p,pool):
+    # Cast the light over land only, never across a cavern or an entrance.
+    from PIL import Image
+    depth=ndimage.distance_transform_edt(~pool.repeat(4,0).repeat(4,1))
+    strength=Image.fromarray(np.clip(100-11*depth,0,94).astype("uint8"))
+    a=np.array(pic)
+    glow=np.asarray(strength.resize(pic.size,Image.Resampling.BILINEAR))
+    cells=p.dry.repeat(16,0).repeat(16,1)&(glow>6)
+    alpha=glow[cells,None]/255.
+    a[cells,:3]=a[cells,:3]*(1-alpha)+np.array([255,99,35])*alpha
+    pic.paste(Image.fromarray(a))
 
 
 @each([],list(range(531,543)))
@@ -527,6 +561,11 @@ def tunnels(p):
         trails(p,[(22,4),(23,9),(26,10),(26,15),(25,20),(26,25)])
         flights=[(24,20,26,22)]
     snug(p)
+    if part==5:p.art["camera_bounds"][0]=14*16
+    if part==1:
+        sample=11 if hot else 13
+        exhibit(p,sample,5,"红晶样本的底部变成了玻璃。采集记录上写着，北边的高温裂口刚刚结出一批新晶体。" if hot else
+                "蓝晶样本上挂着水珠。石板上刻着一幅旧水位图，脚下这条隧道曾经也在湖底。")
     p.land.fill("cave")
     p.base=p.path="cave"
     p.habitat={}
@@ -545,6 +584,8 @@ def tunnels(p):
             for x,y in sorted(coords((gap>0)&(gap<4)&~ndimage.binary_dilation(p.dry))):
                 pic.paste(block(theme,speckle(x,y)%23,y+1<p.h and pool[y+1,x],int(gap[y,x])),(x*16,y*16))
             molten(pic,pool)
+            firelight(pic,p,pool)
+        if part==1:survey(d,sample,5,hot)
         for l,t,r,b in flights:
             assert p.dry[t:b+1,l:r+1].all(),(p.id,l,t,r,b)
             steps(d,l,t,r,b)

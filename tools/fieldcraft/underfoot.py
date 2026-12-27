@@ -74,7 +74,8 @@ def gallery(im,p,theme):
     im.paste(Image.fromarray(a))
     d=ImageDraw.Draw(im)
     away=ground&~p.encounters
-    for x,y in p.reserved|p.support|p.cover:
+    # Naturally cut galleries don't have the structural posts of built rooms.
+    for x,y in p.reserved|getattr(p,"support",set())|p.cover:
         if p.inside((x,y)):away[y,x]=False
     room=ndimage.distance_transform_edt(away)
     material=tracks(p)[2::4,2::4]

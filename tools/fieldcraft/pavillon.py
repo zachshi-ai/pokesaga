@@ -250,7 +250,8 @@ def cabinets(p):
     elif n==299:
         rug(p,(6,5,12,11),pattern=2)
         furniture(p,("chart",7,4,4),("salon",7,7,5),("salon",7,9,5),
-            ("green",4,7),("green",4,9),("desk",12,11,3))
+            ("green",4,7),("green",4,9),("desk",11,11,3))
+        note(p,9,9,"这一条绣着香殿的花园。连草坪里的小径都能看清。")
         note(p,8,7,"用彩线勾出了河上的吊桥，桥中间绣着一团滚圆的影子。")
     else:
         rug(p,(4,5,13,10),pattern=2)
@@ -466,6 +467,7 @@ def booths(p):
     if flower:
         for y in (6,8,10,12):furniture(p,("green",5,y),("green",13,y))
         furniture(p,("sofa",8,13,3),("green",7,12),("green",11,12),("tea",9,10))
+        note(p,9,10,"放在玻璃瓶里的晚香花刚刚开。花枝上绑着金色丝带。")
         resident(p,8,8,"woman","花艺师","把一支晚开的花留到宴会散场时送给客人，这是这里的习惯。","down")
     elif n==330:
         furniture(p,("green",4,5),("tea",8,9,3),("sofa",8,7,3),("seat",7,9),("seat",11,9),

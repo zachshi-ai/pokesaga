@@ -27,6 +27,9 @@ func shop()->void:
 	if game.panel_open!=1:issue("shopping panel");return
 	await photo("gem-stock")
 	if not choose("3000 元"):return
+	if game.save_data.money!=6000 or not game.menu_layer.get_child(-1).overlay:issue("pending payment");return
+	await photo("gem-order")
+	if not choose("确认购买　3000 元"):return
 	await process_frame
 	if game.save_data.money!=3000 or game._bag_count("火之石")!=count+1:issue("purchase")
 	else:purchases+=1

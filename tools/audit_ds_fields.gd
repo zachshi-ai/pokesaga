@@ -101,7 +101,11 @@ func gate(w):
 			world.step_interact()
 			arrival=world.pending_warp
 			world.finish_walk()
-		elif not move(d):continue
+		elif not move(d):
+			# A guard can stand on the gangway itself or on its only
+			# approach. Record a blocked step only if motion really failed.
+			if not world._npc_at(at).is_empty():blocked_npc=true
+			continue
 		var local_move: bool=w.get("mechanism","") in ["distortion_jump","floating_jump","floating_ride"] or str(w.get("source_warp","")).begins_with("ledge_")
 		if local_move and world.player_pos==point(w.to.at):return "local"
 		if arrival.get("map","")==expected.map and arrival.get("region","")==expected.region:

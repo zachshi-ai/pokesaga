@@ -296,7 +296,25 @@ def engine(p):
     units=[(x,y)for x in (4,10,18,24)for y in (43,50)]
     wall=set().union(*(cells(x,y,x+2,y+2)for x,y in units))
     wall|=cells(11,58,13,58)|cells(17,58,19,58)|{(13,37),(17,37)}
-    allowed=init(p,(5,9),(0,5,32,64),floor,wall=wall)
+    allowed=init(p,(15,55) if alt else (15,22),(0,5,32,64),floor,wall=wall)
+    p.art["field_framing"]={"zoom":1.59}
+    if alt:
+        # An isolated White 2 layout. No campaign warp, battle or item flags
+        # are copied into the album. The floor and cast use their own grid.
+        figures=[]
+        for i,name,face,line in [
+            (6,"检修队员","down","蓄能器是从右往左停的。你看，最西边一排的指针还没归零。"),
+            (19,"船医","up","值班表上还有人没回来。我就在这里等到最后一班。"),
+            (4,"等离子队员","left","最后一批冷藏箱卸下来了，轮到我们撤了。"),
+            (2,"等离子队员","down","走左边的栈桥吧，我在上面挂了两盏灯。"),
+            (0,"等离子队员","right","涡轮早就停了，可是脚下的铁板还在发烫。"),
+            (9,"等离子队员","left","连到下层舱门的升降台已经封死。关掉它的时候，整艘船都安静了。"),
+            (18,"等离子队员","down","以前绿灯亮起的时候，东边通实验室，西边通舰桥。")]:
+            actor=p.data["unova_cast"][i]
+            figures.append(dict(at=actor["at"],local_id=actor["local_id"],name=name,
+                                facing=face,role="recollection",unova_gfx=actor["model"],lines=[line]))
+        assert not p.warps
+        p.data["facility_room"]=dict(title="驱逐舰 · 停机以后",kind="alternative",doors=[],cast=figures)
     for person in p.data["unova_cast"]:
         if tuple(person["at"]) not in allowed:raise ValueError(("engine",person))
     exhibit(p,13,58,"西侧检修道　在两排蓄能器之间横穿，可进入左右两侧的器材间。")
@@ -335,6 +353,23 @@ def engine(p):
             accumulator(d,x,y,"#7397c8" if y==50 else SEA)
         for x in (11,17):cabinet_row(d,x,58)
         for x,y in p.ports:engine_plate(d,x,y)
+        if alt:
+            for x,y in [(15,21),(4,10),(26,10)]:
+                a=x*16+8;v=y*16+8
+                for size,c in [(18,RIM),(15,STEEL),(12,DARK)]:
+                    d.ellipse((a-size,v-size,a+size,v+size),fill=c)
+                for i in (-1,1):d.line((a-7,v-7*i,a+7,v+7*i),fill=BRASS,width=3)
+        for x in (10,20):
+            for y in (30,36):
+                u=x*16+(2 if x==10 else 13);v=y*16
+                d.rectangle((u-4,v-10,u+5,v+2),fill=STEEL,outline=DARK)
+                d.rectangle((u-2,v-7,u+3,v-3),fill=BRASS if alt and x==10 else RIM if alt else SEA)
+        for x0,y0 in units:
+            u=x0*16+3;v=y0*16+38
+            d.rectangle((u,v,u+41,v+5),fill=DARK)
+            for j in range(8):
+                a=u+j*5+2
+                d.line((a,v+2,a+2,v+2),fill=(BRASS if x0==4 and j<3 else RIM) if alt else SEA,width=2)
         for x in (7,21):
             for y in range(28,39):
                 for j in (0,38):

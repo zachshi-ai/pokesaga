@@ -173,6 +173,8 @@ def mountainside(p):
             from .relief import ledge
             ledge(d,x*16,y*16+9,"bank",speckle(x,y)%5)
         route_marker(d,264,365)
+        from .volcanic_rim import hills
+        hills(p,im)
     p.depth.append(finish)
     p.linking([(0,15),(12,20),(19,19),(23,19),(23,15),(15,29),(31,18),(9,27)])
     p.linking([(16,6),(31,3),(10,4)])

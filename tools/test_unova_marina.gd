@@ -2,10 +2,24 @@ extends "res://tools/test_unova_tides.gd"
 ## Door alignment, local cast, signed seams, hidden and visible pickups.
 var calls:=0
 var meetings:=0
+var room_talks:=0
+
+func inspect_room(x:int,y:int,companion:=false)->void:
+	if not seek(x,y):return
+	if companion and not world._npc_at(Vector2i(x,y-1)).get("room_partner",false):
+		report("missing house companion");return
+	world.facing="up"
+	game._on_action()
+	if game._dialogs.is_empty():report("nothing to examine at "+str(world.player_pos))
+	else:room_talks+=1
+	game._close_all_dialogs()
 
 func stop(x:int,y:int,id:int)->void:
 	if not seek(x,y+1):return
 	leave(Vector2i.UP,zone(id),5,8)
+	if id==468:inspect_room(3,8)
+	if id==469:inspect_room(8,4,true)
+	if id==470:inspect_room(5,4,true)
 	seek(5,6)
 	seek(5,8)
 	leave(Vector2i.DOWN,"humilau",x,y+1)
@@ -128,6 +142,7 @@ func run()->void:
 	game.save_data.party=[load("res://core/party.gd").make(130,55,[33,57])]
 	world=game.world
 	pier()
+	if room_talks!=3:report("missing home interactions")
 	Save.clear_test_slot()
 	if calls!=5 or collected!=4 or meetings!=4 or denied!=1 or restores!=3 or shore_checks!=9 or migrated!=5:report("incomplete trip")
 	print("UNOVA MARINA ", "PASS" if issues.is_empty() else "FAIL", " steps=",steps,

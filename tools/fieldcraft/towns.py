@@ -39,6 +39,8 @@ def wedgehurst(p):
     p.doorway("wedgehurst_cottage_room",(6,8))
     p.doorway("wedgehurst_boutique_room",(5,17))
     p.doorway("wedgehurst_cottage3_room",(25,19))
+    p.verge("lawn",(8,12,10,12),(8,15,9,16),(15,19,16,20),(19,21,21,21),(23,13,24,13))
+    p.bed("flowers",(8,12,10,12),(8,15,9,16),(15,19,16,20),(19,21,21,21),(23,13,24,13))
     p.people((22,12,"right"),(31,11,"left"),(6,18,"left"))
     p.npcs[0]["lines"]=["往北穿过两排树就是2号道路。研究所在红顶中心左边。"]
     p.visitor(12,13,"等车的学生","schoolkid","我从西南边的石脊古道来，坐车就认准红砖广场。")
@@ -162,6 +164,10 @@ def postwick(p):
     p.square("trail",(11,15,15,17),(26,10,31,14))
     p.lane(2,(16,17),(16,21),(27,21),(27,17))
     p.lane(2,(24,14),(24,18),(27,18))
+    p.verge("lawn",(13,15,17,15),(17,18,20,19),(22,15,23,17),(23,12,24,12),(25,15,27,15))
+    p.bed("rose",(14,15,16,15),(17,18,19,19),(22,15,23,17))
+    p.bed("flowers",(23,12,24,12),(25,15,27,15))
+    p.prop("berry",(20,19))
     p.people((15,22,"right"),(10,16,"right"))
     p.npcs[0]["lines"]=["给毛辫羊留一扇小门，它们就知道傍晚该从哪儿回家。"]
     p.visitor(38,17,"场边的少年","youngster","球飞进湖里三次了。今天我来守这边的球门！","left")
@@ -215,6 +221,10 @@ def turffield(p):
     p.notice(3,11,"西面是4号道路。往北上台阶是眺望台。")
     p.notice(32,14,"向东去5号道路。南边谷仓旁的小径尽头，石头底下好像有东西。")
     p.notice(16,15,"草路竞技场。沿球场西侧的小路可到眺望台。")
+    p.square("plank",(4,6,8,9))
+    p.rail("white",(4,6),(4,9),(5,9))
+    p.verge("meadow",(8,10,9,12),(4,12,5,12),(13,14,15,15),(18,15,19,15),(23,12,24,12),(27,14,28,14))
+    p.bed("mix",(8,10,9,12),(4,12,5,12),(13,14,15,15),(18,15,19,15),(23,12,24,12),(27,14,28,14))
     p.rail("white",(5,5),(9,5))
     p.rail("fence",(3,16),(9,16))
     p.rail("fence",(12,16),(18,16),(18,23),(14,23))
@@ -352,7 +362,11 @@ def hulbury(p):
     p.rail("piling",(2,24),(6,24))
     p.rail("piling",(9,25),(14,25))
     p.box("quay",(7,25,14,25))
-    p.rail("piling",(23,21),(25,21))
+    p.rail("piling",(23,21),(29,21))
+    p.box("teak",(29,21,29,24))
+    p.rail("piling",(29,21),(29,24))
+    p.square("plank",(9,17,12,19))
+    p.rail("piling",(9,17),(10,17))
     p.lane(2,(16,22),(28,22),k="teak")
     p.rail("piling",(23,24),(27,24))
     p.box("teak",(23,24,27,24))
@@ -392,6 +406,8 @@ def stow(p):
     p.doorway("stow_cottage2_room",(12,17))
     p.doorway("stow_center_main",(31,20))
     p.doorway("stow_bazaar_room",(34,14))
+    p.verge("sand",(14,15,15,16),(27,12,27,13),(32,17,33,17),(23,15,24,15))
+    p.prop("cactus",(14,16),(32,17))
     p.people((16,10,"left"),(32,21,"left"),(35,15,"left"))
     p.npcs[0]["lines"]=["老壁画在竞技场右边。出了南门，脚下的砂岩就会慢慢变成林地。"]
     p.visitor(27,16,"古董商","old_man","集市里的石片来自西边的山谷。壁画上的纹路，我在石片上也见过。","up")
@@ -444,6 +460,9 @@ def ballonlea(p):
     from .village import lantern_walk
     lantern_walk(p)
     p.rail("hedge",(5,19),(9,19))
+    p.verge("pine",(12,17,13,17),(14,16,14,16),(17,14,17,15),(15,10,15,11))
+    p.bed("iris",(12,17,13,17),(14,16,14,16),(17,14,17,15),(15,10,15,11))
+    p.prop("bulb",(13,17),(12,11),(19,10))
     p.rail("hedge",(21,21),(23,21))
     p.bed("iris",(20,9,23,10),(9,19,11,19),(24,19,25,20),(28,19,29,20),(15,8,15,8))
     p.box("water",(32,20,34,27))
@@ -486,7 +505,9 @@ def circhester(p):
     p.square("frost",(17,17,17,18),(16,19,19,20))
     # Winter planters border the west hotel and the view from the seats.
     flowerbox(p,22,13,2,"#f79691")
-    flowerbox(p,26,23,2,"#f79691")
+    flowerbox(p,26,23,2,"#98cef0")
+    flowerbox(p,3,17,2,"#faafbe")
+    flowerbox(p,29,25,2,"#98cef0")
     flowerbox(p,9,11,2,"#f79691")
     flowerbox(p,14,11,2,"#f79691")
     # A railing and two lamp standards flank the actual pool, not a second pool sprite.
@@ -551,6 +572,7 @@ def spikemuth(p):
     p.prop("planter",(6,11),(15,16),(30,15),(17,26))
     stairs(p,20,26,22,27)
     inlay(p,21,15,"sound")
+    inlay(p,34,18,"record")
 
 
 @district("galar_wyndon","lawn","rose","hedge")
@@ -668,6 +690,9 @@ def freezington(p):
     p.rail("frost",(5,10),(7,10))
     p.rail("frost",(25,15),(30,15))
     p.rail("frost",(2,17),(6,17))
+    p.prop("fir",(6,15),(13,16),(24,17),(27,21))
+    p.prop("streetlamp",(6,16),(23,18))
+    p.rail("frost",(10,18),(12,18))
     p.rail("frost",(18,19),(23,19))
     p.rail("frost",(17,24),(21,24))
     p.grove("pine",(1,4,6,8),(0,15,3,18),(21,3,30,6),(29,5,34,11),

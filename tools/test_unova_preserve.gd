@@ -94,6 +94,7 @@ func wetland(second:bool)->void:
 		read_at(21,17,"right")
 		seek(20,13,true)
 		if not world.surfing:report("no surf");return
+		await photo("outer-bank")
 		await photo("lake")
 		resume()
 		for loc in [[14,11,7272],[33,19,7273],[45,13,7286]]:

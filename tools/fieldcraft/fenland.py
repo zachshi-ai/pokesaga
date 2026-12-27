@@ -180,6 +180,8 @@ def approach(p):
 
 @each([346])
 def basin(p):
+    from .relic import start
+    start(p,(29,46))
     if p.region=="bw":
         p.data["unova_anchors"]["side1"]=[25,36]
         p.lane(1,(25,37),(27,37),k="trail")

@@ -6,7 +6,6 @@ const CELL := 16
 const CHUNK := 22
 
 static var _catalog: Dictionary = {}
-static var _atlas_columns: int
 static var _tiles: TileSet
 static var _textures: Dictionary = {}
 
@@ -15,6 +14,8 @@ var extent: Vector2i
 var ground_data: PackedByteArray
 var above_data: PackedByteArray
 var ground: TileMapLayer
+var site_columns := 0
+var base_sheet := 0
 var above: TileMapLayer
 var props_by_chunk := {}
 var active := {}
@@ -38,71 +39,98 @@ var previous_focus := Vector2.INF
 var current := Vector2i(-100,-100)
 
 static func plan_for(data: Dictionary) -> Dictionary:
+	# Native plans also use shared anchors for trees and loose props.
+	# A save can start on any map, including before Kanto is ever loaded.
 	if _catalog.is_empty():
 		_catalog = JSON.parse_string(FileAccess.get_file_as_string(INDEX))
 	if data.has("hoenn_art"): return data.hoenn_art
 	return _catalog.maps.get("%s/%s" % [data.get("region",""),data.get("id","")], {})
 
+# The shared atlas spans several generations. Register the cells actually
+# streamed into view, including floor switches and animation frames, not the
+# whole library on the first morning in the player's room.
+const SHEETS:=[
+	ART+"tiles.png",ART+"kanto_puzzles.png",
+	"res://assets/hoenn_native/tiles.png","res://assets/hoenn_native/water.png",
+	"res://assets/platinum_native/tiles.png","res://assets/unova/tiles.png"
+]
+static var _sources:Dictionary={}
+
 static func _tileset() -> TileSet:
-	if _tiles:
-		return _tiles
-	_tiles = TileSet.new()
-	_tiles.tile_size = Vector2i(CELL,CELL)
-	var src := TileSetAtlasSource.new()
-	src.texture = load(ART+"tiles.png")
-	_atlas_columns = floori(float(src.texture.get_width()) / CELL)
-	src.texture_region_size = _tiles.tile_size
-	_tiles.add_source(src,0)
-	for n in int(_catalog.tiles):
-		src.create_tile(_atlas_coord(n))
-	var switches := TileSetAtlasSource.new()
-	switches.texture=load(ART+"kanto_puzzles.png")
-	switches.texture_region_size=Vector2i(CELL,CELL)
-	_tiles.add_source(switches,1)
-	for y in floori(switches.texture.get_height()/float(CELL)):
-		for x in 16: switches.create_tile(Vector2i(x,y))
-	var hoenn := TileSetAtlasSource.new()
-	hoenn.texture=load("res://assets/hoenn_native/tiles.png")
-	hoenn.texture_region_size=Vector2i(CELL,CELL)
-	_tiles.add_source(hoenn,2)
-	var meta: Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://content/hoenn_native/atlas.json"))
-	for n in int(meta.tiles): hoenn.create_tile(Vector2i(n%64,floori(n/64.0)))
-	if meta.has("animated"):
-		var water:=TileSetAtlasSource.new()
-		water.texture=load("res://assets/hoenn_native/water.png")
-		water.texture_region_size=Vector2i(CELL,CELL)
-		_tiles.add_source(water,3)
-		for n in int(meta.animated):
-			var atlas:=Vector2i((n%8)*8,floori(n/8.0))
-			water.create_tile(atlas)
-			water.set_tile_animation_columns(atlas,8)
-			water.set_tile_animation_frames_count(atlas,8)
-			water.set_tile_animation_speed(atlas,3.75)
-	var platinum := TileSetAtlasSource.new()
-	platinum.texture = load("res://assets/platinum_native/tiles.png")
-	platinum.texture_region_size = Vector2i(CELL,CELL)
-	_tiles.add_source(platinum,4)
-	for y in floori(platinum.texture.get_height()/float(CELL)):
-		for x in 16: platinum.create_tile(Vector2i(x,y))
-	var unova := TileSetAtlasSource.new()
-	unova.texture = load("res://assets/unova/tiles.png")
-	unova.texture_region_size = Vector2i(CELL,CELL)
-	_tiles.add_source(unova,5)
-	for y in floori(unova.texture.get_height()/float(CELL)):
-		for x in 16: unova.create_tile(Vector2i(x,y))
+	if not _tiles:
+		_tiles=TileSet.new()
+		_tiles.tile_size=Vector2i(CELL,CELL)
 	return _tiles
 
+static func _source(sheet:int)->TileSetAtlasSource:
+	if _sources.has(sheet):return _sources[sheet]
+	var src:=TileSetAtlasSource.new()
+	src.texture=load(SHEETS[sheet])
+	src.texture_region_size=_tiles.tile_size
+	# All field layers use nearest sampling. Avoid copying and repadding
+	# an entire sheet every time a new map reveals a few more cells.
+	src.use_texture_padding=false
+	_tiles.add_source(src,sheet)
+	_sources[sheet]=src
+	return src
+
 @warning_ignore("integer_division")
-static func _atlas_coord(id: int) -> Vector2i:
-	return Vector2i(id % _atlas_columns, id / _atlas_columns)
+static func _paint(layer:TileMapLayer,pos:Vector2i,sheet:int,id:int)->void:
+	var src:=_source(sheet)
+	var columns:=src.texture.get_width()/CELL
+	var coord:=Vector2i(id%columns,id/columns)
+	if sheet==3:
+		coord=Vector2i((id%8)*8,id/8)
+	if not src.has_tile(coord):
+		src.create_tile(coord)
+		if sheet==3:
+			src.set_tile_animation_columns(coord,8)
+			src.set_tile_animation_frames_count(coord,8)
+			src.set_tile_animation_speed(coord,3.75)
+	layer.set_cell(pos,sheet,coord)
 
 static func prop_texture(kind: String) -> Texture2D:
 	if not _textures.has(kind):
 		_textures[kind] = load(ART+kind+".png")
 	return _textures[kind]
 
+# Centre tight rooms even when they touch one edge of the parent grid.
+# The empty margin is the corner of that room's own background. Sample it
+# with the GPU, avoiding readbacks and leaving adjoining streets in front.
+func extend_matte(tex:Texture2D,plan:Dictionary)->void:
+	if not tex:return
+	if not plan.has("camera_bounds") and not plan.get("indoor_light",false):return
+	var bounds:Array=plan.get("camera_bounds",[0,0,extent.x*CELL,extent.y*CELL])
+	var framing:Dictionary=plan.get("field_framing",{})
+	var z:=float(framing.get("zoom",2.))
+	for view in framing.get("views",[]):
+		if view.size()>5:z=minf(z,float(view[5]))
+	var size:=Vector2(extent*CELL)
+	var center:=Vector2(bounds[0]+bounds[2],bounds[1]+bounds[3])*.5
+	var margin:=Vector2(240,160)/z
+	if center.x>=margin.x and size.x-center.x>=margin.x and center.y>=margin.y and size.y-center.y>=margin.y:
+		return
+	var matte:=Sprite2D.new()
+	matte.texture=tex
+	matte.region_enabled=true
+	matte.region_rect=Rect2(0,0,1,1)
+	matte.centered=false
+	matte.position=Vector2(-256,-176)
+	matte.scale=size-2.*matte.position
+	matte.z_index=-20
+	add_child(matte)
+
 func setup(owner_world: Node2D,plan: Dictionary, overrides: Array = []) -> void:
 	world = owner_world
+	# The compressed layer and the sheet that decodes it belong together.
+	if world.map_data.has("unova_native") or world.map_data.has("kalos_native"):
+		base_sheet = 5
+	elif world.map_data.has("platinum_native"):
+		base_sheet = 4
+	elif world.map_data.has("emerald_original"):
+		base_sheet = 2
+	else:
+		base_sheet = 0
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	extent = Vector2i(plan.s[0],plan.s[1])
 	ground_data = _unpack(plan.t)
@@ -113,6 +141,20 @@ func setup(owner_world: Node2D,plan: Dictionary, overrides: Array = []) -> void:
 		ground_data.encode_u16(offset,int(row[2]))
 		if not above_data.is_empty(): above_data.encode_u16(offset,int(row[3]))
 	ground = _layer()
+	if plan.has("site_atlas"):
+		# A facility can stream a dedicated sheet without expanding the
+		# shared tileset or loading an entire 7,680 px image on mobile.
+		var source := TileSetAtlasSource.new()
+		source.texture = load(plan.site_atlas)
+		source.texture_region_size = Vector2i(CELL,CELL)
+		var tiles := TileSet.new()
+		tiles.tile_size = Vector2i(CELL,CELL)
+		tiles.add_source(source,0)
+		site_columns = floori(source.texture.get_width()/float(CELL))
+		for y in floori(source.texture.get_height()/float(CELL)):
+			for x in site_columns:
+				source.create_tile(Vector2i(x,y))
+		ground.tile_set = tiles
 	if plan.has("scene") and not plan.get("street_backdrop",false):
 		var scene := Sprite2D.new()
 		scene.centered = false
@@ -121,6 +163,7 @@ func setup(owner_world: Node2D,plan: Dictionary, overrides: Array = []) -> void:
 		if world.map_data.has("kalos_native"):
 			scene.scale=Vector2(extent*CELL)/scene.texture.get_size()
 		add_child(scene)
+		if not plan.has("street_layer"):extend_matte(scene.texture,plan)
 		if plan.has("overpass") and not plan.overpass.has("underlay"):
 			var rect: Array = plan.overpass.deck
 			bridge = Sprite2D.new()
@@ -129,14 +172,19 @@ func setup(owner_world: Node2D,plan: Dictionary, overrides: Array = []) -> void:
 			bridge.region_enabled = true
 			bridge.region_rect = Rect2(rect[0],rect[1],rect[2],rect[3])
 			bridge.position = scene.position + bridge.region_rect.position
-			# The same cobbles continue inside the arch, below the walking
-			# sprite. The foreground only opens in a small pool around it.
+			# The lower road can have its own paving. Older maps sample
+			# another strip of the scene as the floor instead.
 			vaulted_floor = bridge.duplicate()
+			if plan.overpass.has("floor_texture"):
+				vaulted_floor.texture = load(plan.overpass.floor_texture)
 			var floor_origin: Array = plan.overpass.floor
 			vaulted_floor.region_rect = Rect2(floor_origin[0], floor_origin[1], rect[2], rect[3])
 			vaulted_floor.modulate = Color(0.58,0.64,0.75)
 			vaulted_floor.visible = false
 			add_child(vaulted_floor)
+			if plan.overpass.has("deck_texture"):
+				bridge.texture = load(plan.overpass.deck_texture)
+				bridge.region_enabled = false
 			bridge.z_index = 996
 			bridge.visible = false
 			bridge.material = ShaderMaterial.new()
@@ -159,6 +207,8 @@ func setup(owner_world: Node2D,plan: Dictionary, overrides: Array = []) -> void:
 		streets.centered = false
 		streets.texture = load(layer[0])
 		streets.position = Vector2(layer[1],layer[2])
+		if layer==plan.get("street_layer",[]) and streets.position==Vector2.ZERO:
+			extend_matte(streets.texture,plan)
 		# A shared field, or a scenic corner beyond it, replaces the
 		# margin when the neighbouring road comes into view.
 		if "-rim-" in str(layer[0]):streets.z_index=-2
@@ -461,7 +511,7 @@ func _change(key: Vector2i,show_chunk: bool) -> void:
 			sprite.centered = false
 			var anchor: Array = p[3] if p.size() > 3 else _catalog.anchors[p[0]]
 			sprite.position = Vector2(p[1]*CELL+8-anchor[0],(p[2]+1)*CELL-anchor[1])
-			sprite.z_index = 99+int(p[2])*2
+			sprite.z_index = world.field_actor_layer(int(p[2]))-1
 			if str(p[0]).ends_with("/bench_north.png"):sprite.set_meta("backrest",true)
 			objects.add_child(sprite)
 			if str(p[0]).ends_with("/clockface.png") and world.map_data.get("id","")=="alola_heahea":
@@ -483,17 +533,12 @@ func _change(key: Vector2i,show_chunk: bool) -> void:
 		active.erase(key)
 
 func _set_tile(layer: TileMapLayer,pos: Vector2i,id: int) -> void:
-	if world.map_data.has("unova_native") or world.map_data.has("kalos_native"):
-		if id: layer.set_cell(pos,5,Vector2i(id%16,floori(id/16.0)))
-	elif world.map_data.has("platinum_native"):
-		if id: layer.set_cell(pos,4,Vector2i(id%16,floori(id/16.0)))
-	elif world.map_data.has("emerald_original"):
-		if id>=49152:
-			var index:=id-49152
-			layer.set_cell(pos,3,Vector2i((index%8)*8,floori(index/8.0)))
-		elif id: layer.set_cell(pos,2,Vector2i(id%64,floori(id/64.0)))
-	elif id>=32768:
-		var n:=id-32768
-		layer.set_cell(pos,1,Vector2i(n%16,floori(n/16.0)))
-	elif id!=0:
-		layer.set_cell(pos,0,_atlas_coord(id))
+	if site_columns>0 and layer==ground:
+		layer.set_cell(pos,0,Vector2i(id%site_columns,floori(id/float(site_columns))))
+	elif id==0:return
+	elif base_sheet==2 and id>=49152:
+		_paint(layer,pos,3,id-49152)
+	elif base_sheet==0 and id>=32768:
+		_paint(layer,pos,1,id-32768)
+	else:
+		_paint(layer,pos,base_sheet,id)

@@ -11,6 +11,7 @@ const FIELD_BATTLE_ITEMS := {
 var species: Dictionary = {}          # id:int -> 种族数据
 var moves: Dictionary = {}            # id:int -> 招式数据
 var tm_map: Dictionary = {}           # "招式学习器 01" -> 招式 id
+var ability_ids:Dictionary={}
 var abilities: Dictionary = {}        # id:int -> 特性（预留）
 var items: Dictionary = {}            # id:int -> 道具（预留）
 var regions: Dictionary = {}          # region_id:String -> region.json
@@ -24,6 +25,7 @@ var held_items: Dictionary = {}       # 携带道具 key -> {name, desc}
 var evo_keys_by_name: Dictionary = {}
 var evo_items: Dictionary = {}        # 进化道具 key -> 中文名
 var held_keys_by_name: Dictionary = {}
+var berry_keys_by_name:Dictionary={}
 var training_values: Dictionary = {}
 var ability_effects: Dictionary = {}  # 特性名 -> 数值化效果（见 content/ability_effects.json）
 var gmax_effects: Dictionary = {}     # 超极巨专属招式的附加效果
@@ -39,6 +41,8 @@ func _ready() -> void:
 	# Install the bundled CJK font after resources are imported, including standalone UI scenes.
 	var theme := ThemeDB.get_default_theme()
 	theme.default_font = load("res://assets/fonts/field-sans.otf")
+	var symbols:Font = load("res://assets/fonts/field-symbols.ttf")
+	theme.default_font.fallbacks = [symbols]
 	ThemeDB.fallback_font = theme.default_font
 
 func load_json(path: String) -> Variant:
@@ -85,6 +89,8 @@ func load_core_tables() -> bool:
 	var berry_table = load_json("res://content/berries.json")
 	if berry_table is Dictionary:
 		berries = berry_table
+		berry_keys_by_name.clear()
+		for key in berries:berry_keys_by_name[berry_name(key)]=key
 
 	# 战斗变化表（Z 招式 / 极巨招式 / 超极巨专属）允许缺失，缺了就不给变化
 	var ae = load_json("res://content/ability_effects.json")
@@ -119,10 +125,13 @@ func load_core_tables() -> bool:
 			table[int(row["id"])] = row
 		set(key, table)
 
+	ability_ids.clear()
+	for id in abilities:ability_ids[abilities[id].key]=id
 	return not species.is_empty() and not moves.is_empty()
 
 var destinations: Dictionary = {}
 var world_passages: Array = []
+var street_guide: Dictionary = {}
 
 func travel_regions() -> Dictionary:
 	if destinations.is_empty():
@@ -130,6 +139,10 @@ func travel_regions() -> Dictionary:
 		if catalog is Dictionary:
 			destinations = catalog.get("regions", {})
 			world_passages = catalog.get("passages", [])
+			street_guide = load_json("res://content/street_guide.json")
+			for key in destinations:
+				if street_guide.has(key):
+					destinations[key].merge(street_guide[key],true)
 			_refresh_unova_atlas()
 	return destinations
 
@@ -147,6 +160,8 @@ func _refresh_unova_atlas() -> void:
 	var charts: Dictionary=load_json("res://content/unova_atlas.json")
 	for key in charts[unova_era]:
 		destinations.unova[key]=charts[unova_era][key]
+	destinations.unova.merge(street_guide[unova_era],true)
+	destinations.unova.ship = street_guide[unova_era].get("ship",[])
 
 
 func load_unova_map(map_id: String, era: String) -> Dictionary:
@@ -269,6 +284,12 @@ func apply_species_overrides(ov: Dictionary) -> void:
 				if patch.has(k):
 					base[k] = int(patch[k])
 			row["base"] = base
+			# An edit affects this species in every form. Preserve each
+			# form's own values for the five (or fewer) untouched stats.
+			for form in row.get("forms",[]):
+				if form.has("base"):
+					for stat in base:
+						if patch.has(stat):form.base[stat]=int(patch[stat])
 			if patch.has("catch_rate"):
 				row["catch_rate"] = int(patch["catch_rate"])
 		species[id] = row
@@ -323,7 +344,13 @@ func stats_of(species_id: int, form_key: String = "") -> Dictionary:
 	if label != "":
 		out["name"] = "%s（%s）" % [String(sp.get("name", "?")), label]
 	if not (f.get("abilities", []) as Array).is_empty():
-		out["abilities"] = f.get("abilities")
+		# Earlier tables store form traits by ID, some additional forms
+		# use the ability key. Never turn a key such as LEVITATE into 0.
+		var traits:Array=[]
+		for ref in f.abilities:
+			var id:=int(ability_ids.get(ref,0)) if ref is String and not ref.is_valid_int() else int(ref)
+			if abilities.has(id) and not traits.has(id):traits.append(id)
+		if not traits.is_empty():out["abilities"]=traits
 	return out
 
 ## 立绘：形态有自己的图就用形态的
@@ -420,6 +447,10 @@ func field_item_fields(row: Dictionary) -> Dictionary:
 		return {"name":evo_item_name(evo_key), "category":"evo", "evo":evo_key}
 	var name := str(row.get("name", ""))
 	var key := str(row.get("item", name)).trim_prefix("ITEM_")
+	if berry_keys_by_name.has(name):
+		return {"name":name,"category":"berry","berry":berry_keys_by_name[name]}
+	if name in tera_shards.values():
+		return {"name":name,"category":"tera","tera":tera_shards.find_key(name)}
 	if name in ["RageCandyBar","愤怒馒头"] or key=="RAGE_CANDY_BAR":
 		return {"name":"愤怒馒头","category":"heal"}
 	var machine := ""

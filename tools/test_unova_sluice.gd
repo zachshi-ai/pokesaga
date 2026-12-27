@@ -66,6 +66,7 @@ func lab(id:int,x:int,y:int)->void:
 	read_at(12,9,"up")
 	read_at(11,6,"down")
 	read_at(17,10,"up")
+	read_at(8,11,"up")
 	samples+=1
 	resume()
 	pass_at(13,14,D,FIELD,x,y)
@@ -106,6 +107,7 @@ func circuit()->void:
 	pump(496,11)
 	read_at(27,19,"up")
 	pass_at(25,2,U,501,16,27)
+	read_at(13,14,"up")
 	take_loot(8,25)
 	take_loot(13,6)
 	read_at(15,6,"up")

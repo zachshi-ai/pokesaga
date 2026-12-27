@@ -45,12 +45,17 @@ func survey(mid:String)->void:
 						check(not game.run_held,"held run")
 					for item in game._dpad:
 						if item.btn==b:check(game._field_key_at(hit.get_center())==item.key,"direction")
+	# With automatic scenery fading switched off, no traces of the
+	# player's previous corner should remain when the camera centres.
+	guard.configure(guard.FIXED)
 	w.warp_to(Vector2i(w.tile_size/2))
 	w.finish_walk()
 	w.cam.force_update_scroll()
 	guard._process(0.)
 	for button in guard.pads:
 		if button is Button:check(is_equal_approx(button.modulate.a,1.),"stale "+button.text)
+
+	guard.configure(guard.AUTO)
 
 func run()->void:
 	Save.use_test_slot()

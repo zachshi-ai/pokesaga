@@ -343,6 +343,58 @@ def port_stair(d):
     wayplate(d,87,20,COLOR[0],(1,0))
 
 
+def manifold(d,u,v,outlet):
+    # Pipes terminate on their own side of the maintenance aisle.
+    side=1 if outlet else -1
+    l,r=(u,159) if outlet else (16,u)
+    signal=COLOR[0] if outlet else COLOR[1]
+    d.rectangle((l,v-4,r,v+5),fill=INK)
+    for dy,c in enumerate((METAL,PALE,BRIGHT,METAL,METAL,IRON,NIGHT)):
+        d.line((l,v+dy-3,r,v+dy-3),fill=c)
+    for x in (u+side*14,u+side*29):
+        d.rectangle((x-2,v-6,x+2,v+6),fill=IRON,outline=LINE)
+        d.line((x-1,v-4,x+1,v-4),fill=BRIGHT)
+        d.line((x,v-2,x,v+3),fill=signal,width=2)
+    x=u+side*23
+    d.line((x-3,v,x+3,v),fill=NIGHT,width=2)
+    d.line((x,v-3,x+3,v,x,v+3),fill=NIGHT,width=2)
+
+
+def sample_rack(d,x,y,count,filtered):
+    w=count*9+3
+    d.rectangle((x,y-16,x+w,y),fill=IRON,outline=LINE)
+    d.rectangle((x+1,y-15,x+w-1,y-6),fill="#84b8c2",outline=BRIGHT)
+    d.line((x+2,y-4,x+w-2,y-4),fill=METAL)
+    for i in range(count):
+        u=x+6+i*9
+        shade=("#879b66","#598b80","#4b9a9e","#50b4c7","#8ddcd6")[i+(2 if filtered else 0)]
+        d.rounded_rectangle((u-3,y-17,u+3,y-8),2,fill="#c9eee4",outline=LINE)
+        d.rectangle((u-2,y-13-(i%3),u+2,y-9),fill=shade)
+        d.rectangle((u-2,y-20,u+2,y-16),fill=PALE,outline=LINE)
+        d.line((u-1,y-19,u+1,y-19),fill=GOLD)
+        d.line((u-2,y-15,u-2,y-11),fill=BRIGHT)
+        d.line((u-2,y-3,u+1,y-3),fill=PALE)
+
+
+def trolley(pic):
+    d=ImageDraw.Draw(pic)
+    u,v=12*16,13*16
+    d.ellipse((u+1,v+8,u+31,v+15),fill="#8d8389")
+    for dx in (6,24):
+        d.ellipse((u+dx-3,v+8,u+dx+3,v+14),fill=NIGHT,outline=LINE)
+        d.rectangle((u+dx-1,v+10,u+dx+1,v+12),fill=METAL)
+    d.rectangle((u,v+4,u+30,v+9),fill="#c86941",outline=LINE)
+    d.line((u+1,v+5,u+29,v+5),fill="#ffd483")
+    d.rectangle((u+26,v-9,u+29,v+6),fill=METAL,outline=LINE)
+    d.rectangle((u+25,v-11,u+31,v-8),fill=GOLD,outline=LINE)
+    for i in range(2):
+        a=u+2+i*11
+        d.rectangle((a,v-8,a+11,v+4),fill="#b6794c",outline="#643e3a")
+        d.rectangle((a+1,v-7,a+10,v-5),fill="#f0bc79")
+        d.line((a+2,v+2,a+9,v-3),fill="#ffcb82",width=2)
+        d.line((a+1,v+3,a+10,v+3),fill="#854739")
+
+
 @each([],[496,497,498,499])
 def pumps(p):
     from .habitation import PALETTES,init,trim_room,furnish,footprints,carpet,doormat,clock
@@ -358,13 +410,14 @@ def pumps(p):
         l,t,r,b=6,5,18,14
         x=11
         stuff=[("tank",6,5,3),("work",10,5,2),("tv",12,5,2),("books",16,5,3),
-               ("tea",7,10,3),("tank",16,9,2),("sofa",6,14,3),("leaf",18,14,1)]
+               ("exhibit",7,10,3),("exhibit",16,9,2),("sofa",6,14,3),("leaf",18,14,1)]
         if east:stuff.extend([("stove",14,5,2),("books",18,7,1)])
         else:stuff.extend([("leaf",6,7,1),("chart",14,5,2)])
         extra=cells(11,7,13,7)
         init(p,(12,13),(4,2,21,17),cells(l,t,r,b)|cells(11,15,13,15),
              wall=footprints(stuff)|extra)
         exhibit(p,7,5,"玻璃缸的底部铺着细砂，气泡从底下冒出来。")
+        exhibit(p,8,10,"沉降试验　从左到右，瓶底的泥沙越来越少。")
         exhibit(p,17,9,"一排采水瓶。越靠近港口，水样就越清。")
         exhibit(p,11,7,"旧城管网图　四间工作室的灯都是紫色。西廊有出口能通往地面。")
         neighbors(p,{(12,8):("水质研究员","我每天都来这里取样。把水装进瓶子一看，就知道上游有没有下雨。" if east else
@@ -403,12 +456,20 @@ def pumps(p):
             conduits(pic,grid)
             for i,j in pumps_at:
                 u,v=i*16+16,j*16+14
+                manifold(d,u,v,i>5)
                 d.ellipse((u-12,v-12,u+11,v+11),fill=theme[2],outline=INK,width=2)
                 for a in (0,1):
                     d.line((u-9*a,v-9*(1-a),u+9*a,v+9*(1-a)),fill=theme[3],width=2)
                 d.ellipse((u-5,v-5,u+5,v+5),fill=BRIGHT,outline=LINE)
                 d.line((u,v,u+(3 if east else -3),v-3),fill=INK)
         furnish(d,theme,stuff)
+        from .concourse import panel
+        if lab:
+            sample_rack(d,112,175,5,False)
+            sample_rack(d,256,159,3,True)
+            panel(d,163,69,26,east)
+        else:
+            panel(d,67,36,42,not east)
         doormat(d,x,b+1,3,theme)
     p.depth.append(paint)
 
@@ -434,13 +495,30 @@ def alleys(p,left,right,north,south,keys):
         face(top)
         box=(left*16,north*16,right*16+16,south*16+16)
         top.paste(pic.crop(box),box)
-        pic.paste(top,(0,0))
+        pic.paste("#0e1728",(0,0,p.w*16,p.h*16))
+        view=tuple(p.art["camera_bounds"])
+        pic.paste(top.crop(view),view)
         d=ImageDraw.Draw(pic)
         for j in range(2):
             a=left*16 if j==0 else right*16+13
             d.rectangle((a,north*16,a+2,south*16+15),fill="#625762")
         d.rectangle((left*16,south*16+16,right*16+15,south*16+19),fill=INK)
     p.depth.append(facade)
+
+
+def drain_steps(p,x,y):
+    # Keep the double arrow on the actual descent tile. A narrow lip
+    # continues below the arrow to the rail rather than a false door.
+    def draw(pic):
+        d=ImageDraw.Draw(pic)
+        a=x*16;b=y*16+16
+        d.rectangle((a-3,b-2,a+18,b+14),fill=LINE,outline=INK)
+        for j,c in enumerate((PALE,METAL,IRON,NIGHT)):
+            d.rectangle((a,b+j*3,a+15,b+1+j*3),fill=c)
+        for u in (a-3,a+16):
+            d.line((u+1,b-1,u+1,b+13),fill=METAL)
+            d.line((u,b-1,u+2,b-1),fill=BRIGHT)
+    p.depth.append(draw)
 
 
 @each([],[500])
@@ -462,6 +540,7 @@ def courtyard(p):
     p.land[12:16,:]="pavers"
     p.land[2:4,:]="pavers"
     p.path="sandstone"
+    p.kerb=("sandstone","pavers")
     p.base="lawn"
     p.art["camera_bounds"]=[0,0,17*16,19*16]
     p.lane(2,(3,4),(3,10),(12,10),(12,3),(3,3),(3,4))
@@ -482,6 +561,8 @@ def courtyard(p):
     notice(p,11,14,"飞云市的小花园　沿台阶下去，就能回到排水站东廊。")
     neighbors(p,{(3,4):("老训练家","大楼之间竟然藏着一片草地。这里的小家伙能从哪儿钻进来呢？")})
     p.linking([(9,14),(7,11),(4,10),(3,5),(7,3),(12,6),(9,7),(6,9)])
+    p.bed("mix",(2,13,4,13),(11,13,13,13))
+    drain_steps(p,10,14)
     medallion(p,10,14,"down")
 
 
@@ -506,6 +587,7 @@ def alley(p):
     p.base="pavers"
     p.land.fill("pavers")
     p.path="slate"
+    p.kerb=("slate","pavers")
     p.art["camera_bounds"]=[4*16,0,25*16,32*16]
     p.lane(2,(10,20),(14,20),(14,24),(8,24),k="quay")
     p.lane(1,(16,8),(13,8),(13,6),k="quay")
@@ -521,6 +603,11 @@ def alley(p):
     alleys(p,7,21,4,28,["sand","grey","red","indigo"])
     p.depth.append(lambda pic:workshop(pic,*shed))
     stow(p,stocks)
+    from .districts import support
+    from .plan import cells
+    support(p,cells(12,13,13,13))
+    p.depth.append(trolley)
+    exhibit(p,13,13,"手推车的货签上写着「飞云港」。左边的货箱快要装完了。")
     for q in [(13,4),(21,4),(18,11),(12,16),(11,22),(19,20),(14,28),(18,28)]:
         fixture(p,"lantern",*q)
     rail(p,"iron",(12,28,13,28),(19,28,21,28),(20,9,21,9))
@@ -531,4 +618,5 @@ def alley(p):
     neighbors(p,{(15,5):("舞者","把货箱当舞台？我可不敢！夜里在这片空地练习，就足够了。"),
         (19,5):("搬运工","搬货要绕过蓝箱子。别把角落里的东西给落下了。")})
     drain(p,(15,10),(18,7),(13,21),(16,24),(16,4),(16,20),(18,25))
+    drain_steps(p,16,28)
     medallion(p,16,28,"down")

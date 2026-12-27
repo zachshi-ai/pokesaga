@@ -346,6 +346,10 @@ class UnovaPlayer(EmeraldPlayer):
             "u2_badge_4":("4",34,"nimbasa"),"u2_badge_5":("5",40,"driftveil"),
             "u2_badge_6":("7",48,"mistralton"),"u2_badge_7":("13",54,"lacunosa"),
             "u2_badge_8":("13",59,"lacunosa"),"u2_rival_road":("23",68,"humilau")}
+        if key in ("u1_route3", "u1_wellspring") and any(m[3] == 0 for m in self.state["party"][:3]):
+            # The opening gym, Dreamyard and the reservoir battles form
+            # one long stretch. Walk back to the Striaton counter first.
+            self.nurse(self.clinic("striaton"))
         if key=="u2_ship_ice" and any(m[3]<m[4]*.65 for m in self.state["party"]):
             cabin="unova_b2_zone_576"
             self.use_at(cabin,(23,3))

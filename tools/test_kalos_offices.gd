@@ -53,6 +53,17 @@ func offices()->void:
 	if not seek(11,11):return
 	await shot("track")
 	way(6,7,L,"zone_92",6,7)
+	# The seated cartographer and the sketch on the same desk have
+	# independent interactions from neighbouring standing cells.
+	for visit in [[13,"从楼下沿着喷泉北边"],[14,"制图员正用圆规"]]:
+		if not seek(visit[0],11):return
+		world.facing="up"
+		game._on_action()
+		check(str(game._last_dialog_lines()).contains(visit[1]),"desk target "+str(visit[0]))
+		if not snapshots.is_empty():
+			for tick in 32:await process_frame
+			await shot("map-desk-"+str(visit[0]))
+		game._close_all_dialogs()
 	way(6,7,L,"zone_91",6,7)
 	way(11,16,D,W,17,164)
 	place(W,30,101)

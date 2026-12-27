@@ -44,7 +44,7 @@ GATES=[(23,24,0,1),(28,18,1,0),(26,10,1,0),(22,6,0,-1),
        (5,21,0,1),(4,11,-1,0),(9,25,0,1),(8,7,-1,0)]
 # Printed at the ticket window, on the route map and above the carriage.
 NUMBERS=("111101101101111","010110010010111","111001111100111","111001111001111",
-         "101101111001001","111100111001111","111100111101111","111001010010010","111101111101111")
+         "101101111001001","111100111001111","111100111101111","111001010010010","111101111101111","111101111001111")
 
 
 def number(d,u,v,n,colour=PALE):
@@ -332,6 +332,25 @@ def platform(p,pic,floor,i,theme,pieces):
         d.line((a-11,318,a+11,318),fill=INK,width=4)
         d.rectangle((a-6,303,a+6,307),fill=c,outline=INK)
     furnish(d,theme,pieces)
+    from .concourse import panel,line_map
+    from .calling_cards import badges,card
+    from .hearthpieces import papers
+    if i==4:
+        panel(d,307,212,42)
+        badges(d,403,212,42)
+        papers(d,383,275,c,True)
+    elif i==5:
+        badges(d,323,212,42)
+        card(d,330,275,c);card(d,342,276,GOLD)
+    elif i==6:
+        line_map(d,371,212,42)
+    else:
+        panel(d,403,260,26,i%2==0)
+    for j in range(2 if i in (2,3) else 1):
+        u=152+j*11
+        d.rectangle((u-4,92,u+4,103),fill=c,outline=INK)
+        d.line((u,94,u,100),fill=PALE)
+        if i in (1,3):d.line((u-2,97,u+2,97),fill=PALE)
 
 
 @each(range(67,75))
@@ -477,6 +496,15 @@ def town_art(pic):
     for x in (186,303):
         d.rectangle((x,608,x+30,610),fill=GOLD)
     north_yard(d)
+    for x in (180,279):
+        d.line((x,625,x+52,625),fill="#9a9078",width=3)
+        for i in range(x+2,x+51,5):d.rectangle((i,624,i+2,626),fill=GOLD)
+    # The pink route meets the same carriage as the ring's eighth platform.
+    stripe(d,[(264,625),(264,636),(311,636),(327,620),(346,620)],LINES[7][1],LINES[7][2],4)
+    target(d,292,636,7,9)
+    for x in (362,502):
+        d.line((x,612,x,633),fill=PALE,width=2)
+        d.line((x+5,612,x+5,633),fill=PALE,width=2)
 
 
 @each([418])
@@ -502,14 +530,15 @@ def depot(p):
     yard[14:20,38:44]=False
     blank=np.zeros_like(yard)
     survey(p,~yard,blank,blank,blank)
-    start(p,(18,39),[(36,39),(34,39),(38,39),(33,41),(39,41),(36,41)])
+    start(p,(16,39),[(36,39),(34,39),(38,39),(33,41),(39,41),(36,41)])
     for w in p.warps:
         if w["source_warp"]=="anville_train":w["to"]["at"]=[16,15]
     forest=~yard&~patch(p,(23,0,30,63),(32,9,48,13),(37,14,43,19),(11,34,20,37))
     grove_edge(p,forest)
     p.land[forest]="fern"
     p.land[14:20,38:44]="basalt"
-    p.square("pavers",(11,38,20,41))
+    p.rural=True
+    p.kerb=("trail","pavers")
     p.lane(3,(19,39),(22,38),(34,38),(39,39),(45,39))
     p.lane(2,(15,41),(15,45),(16,48),(16,53),(21,51),(21,42),(20,40))
     p.lane(2,(15,50),(11,50))
@@ -522,6 +551,7 @@ def depot(p):
     p.lane(2,(45,40),(46,43),(46,48),(43,50),(33,50))
     p.lane(2,(35,48),(35,50))
     p.lane(2,(44,48),(44,50))
+    p.square("pavers",(11,38,21,41))
     p.square("teak",(22,37,31,39))
     p.square("promenade",(36,21,45,22))
     p.doormat(16,38,"slate")
@@ -601,6 +631,7 @@ def cottages(p):
         if n==420:
             for u in (75,93,111):clock(d,u,12)
         elif n==419:clock(d,135,12)
-        else:target(d,124,45,7)
+        from .keepsakes import railway
+        railway(d,n)
     p.linking([(4,8),(6,8),(7,6),(row[1]+1,3),(5,7)])
     p.depth.append(paint)

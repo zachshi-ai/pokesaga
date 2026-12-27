@@ -101,6 +101,8 @@ def van(p):
         carpet(d,(4,4,6,4),theme,0)
         furnish(d,theme,[("work" if cafe else "chart",1,2,3),
                         ("stove" if cafe else "books",6,2,3),("sofa",1,4,2),("leaf",8,4)])
+        from .workbench import juice
+        juice(d,cafe)
         doormat(d,4,5,3,theme)
     p.depth.append(interior)
 

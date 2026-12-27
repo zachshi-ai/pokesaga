@@ -8,6 +8,7 @@ var scenes:=0
 func enter_room(x:int,number:int,hall:int)->void:
 	pass_at(x,9,U,number,8,19)
 	if not issues.is_empty():return
+	await photo("arrival-"+str(number))
 	match number:
 		267:
 			game.save_data.party[0].hp=1
@@ -85,6 +86,8 @@ func palace(late:bool)->void:
 	await photo("tower")
 	pass_at(43,8,L,277,42,13)
 	pass_at(23,9,U,"ns_castle",15,59)
+	if not seek(16,39):return
+	await photo("crossing")
 	if not seek(16,15):return
 	resume()
 	game.toast.hide()

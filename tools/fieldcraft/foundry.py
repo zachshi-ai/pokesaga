@@ -162,6 +162,8 @@ def apron(p):
     p.land[wet]="canal"
     p.land[patch(p,(1,1,3,15),(9,4,14,7),(11,7,15,13),(22,11,27,13),(28,0,30,2))]="lawn"
     p.land[structures]="quay"
+    p.land[p.fixed&~structures&~keep]="fern"
+    p.art["field_framing"]={"zoom":1.45}
     streams(p,tidal=True)
     p.path="pavers"
     p.lane(3,(18,0),(18,21),k="slate")
@@ -179,6 +181,7 @@ def apron(p):
                (21,0),(21,6),(22,8),(28,0),(28,6),(29,11),(26,14),(13,11)])
     p.sail((22,2),(23,2),(25,5),(27,4),(28,4))
     p.depth.append(lambda pic:[workshop(pic,*q) for q in sheds])
+    p.depth.append(lambda pic:yard_lanes(pic,False))
     stow(p,loads)
     row(p,"lantern",(16,1),(20,1),(16,13),(20,13),(27,7),(5,7))
     rail(p,"white",(4,1,4,3),(6,4,8,4),(12,4,13,4))
@@ -234,6 +237,10 @@ def mill(p):
              (15,38,20,44),(8,44,11,48),(18,43,25,49),(25,39,28,49))
     p.land[gardens&~kit]="lawn"
     p.land[kit|frame]="quay"
+    p.land[p.fixed&~(kit|quay|frame|ledge)]="fern"
+    p.art["field_framing"]={"zoom":1.46,"views":[[18,22,12,10,50]]}
+    from .relic import start
+    start(p,(18,24))
     p.art["camera_bounds"]=[0,14*16,512,64*16]
     p.path="pavers"
     p.lane(3,(18,17),(18,29),(18,37),k="slate")
@@ -288,6 +295,7 @@ def mill(p):
         for args in sheds:workshop(pic,*args)
         for args in tanks:silo(d,*args)
         for x,y,w in [(5,35,5),(15,31,2),(27,56,4)]:strip(d,x,y,w)
+        yard_lanes(pic,True)
     p.depth.append(art)
     stow(p,loads)
     p.depth.append(crossing)
@@ -312,3 +320,22 @@ def conduits(pic,frame):
             d.rounded_rectangle((u-6,v-6,u+6,v+6),3,fill=METAL,outline=INK)
             d.ellipse((u-4,v-4,u+4,v+4),fill=IRON,outline=BOLT)
             for i in (-3,0,3):d.line((u-3,v+i,u+3,v+i),fill=NIGHT)
+
+def yard_lanes(pic,south):
+    # Dashed markings lead the eye to each crossing, stopping before
+    # a real stripe, grate, directional transfer or equipment pad.
+    d=ImageDraw.Draw(pic)
+    x=18*16+8
+    for y in ((19,23,24,25,26,27,31,32,33,34) if south else (1,3,4,7,8,9,10,11,12,15,16,17)):
+        v=y*16
+        d.line((x,v+3,x,v+11),fill="#d6cfac",width=2)
+    if south:
+        d.line((17*16,37*16+12,20*16-1,37*16+12),fill="#e8c27e",width=2)
+        for k in range(17*16+5,20*16-1,8):
+            d.line((k,37*16+11,k+3,37*16+8),fill="#e8c27e",width=2)
+    for y in ((26,33) if south else (8,16)):
+        v=y*16+7
+        for s in (-1,1):
+            a=x+s*14
+            d.line((a,v-5*s,a,v+5*s),fill=PALE,width=2)
+            d.line((a-4,v+s,a,v+5*s,a+4,v+s),fill=PALE,width=2)

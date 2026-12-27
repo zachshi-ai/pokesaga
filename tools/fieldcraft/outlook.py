@@ -12,6 +12,8 @@ from .alpine import spruce
 # Zoom, then (centre x,y, falloff radius x,y, maximum look up in pixels).
 # Keep the hero's feet and the next step in frame even at the summit.
 OUTLOOK={
+    "209":(1.75,[(56,9,11,12,80,1.32)]),
+    "fuego_ironworks_outside":(1.6,[(9,12,16,13,110,1.0)]),
     "204":(1.9,[(11,2,9,6,23)]),
     "212":(1.35,[(10.5,0,13,10,83),(22,37,10,8,86)]),
     "206":(1.77,[(14.5,112,9,9,39)]),
@@ -40,7 +42,7 @@ OUTLOOK={
     "sandgem":(1.95,[(8,11,7,6,24),(17,11,8,6,24),(27,11,6,6,24)]),
     "twinleaf":(2.,[(9,12,7,4,19),(20,12,7,4,19),(10,22,6,4,19),(20,22,6,4,19)])}
 # Left, top, right margins. Extend only the edge that intersects a facade.
-BORDERS={"204":(0,64,0),"212":(0,144,0),"206":(0,80,0),"214":(0,48,0),"snowpoint":(32,80,0),"eterna":(0,64,0),"celestic":(0,32,0),
+BORDERS={"209":(0,80,0),"fuego_ironworks_outside":(0,96,0),"204":(0,64,0),"212":(0,144,0),"206":(0,80,0),"214":(0,48,0),"snowpoint":(32,80,0),"eterna":(0,64,0),"celestic":(0,32,0),
          "resort":(0,32,0),"fight":(0,64,0),"veilstone":(32,0,0),"hearthome":(32,0,32)}
 
 
@@ -127,8 +129,8 @@ def frame(p):
     name=p.id.removeprefix("sinnoh_")
     if name not in OUTLOOK or p.region!="sinnoh":return []
     zoom,views=OUTLOOK[name]
-    for _,_,rx,ry,rise in views:
-        assert rx and ry and rise+26<=160/zoom,(p.id,rise)
+    for _,_,rx,ry,rise,*scale in views:
+        assert rx and ry and rise+26<=160/(scale[0] if scale else zoom),(p.id,rise)
     p.art["field_framing"]={"zoom":zoom,"views":views}
     return border(p,name) if name in BORDERS else []
 

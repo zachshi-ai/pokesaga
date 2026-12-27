@@ -78,7 +78,11 @@ func run()->void:
 	await trace("8",88,57,Prints.WALK,Prints.SAND,"rrrrrrrdddl")
 	await trace("8",89,60,Prints.WHEEL,Prints.SAND,"ruuurrrrrdd")
 	await trace("8",89,60,Prints.SKATES,Prints.SAND,"ruuurrrrrdd")
-	await trace("snowbelle",27,69,Prints.WALK,Prints.SNOW,"uurrrrrdddl")
+	# The new fir occupies columns 27 and 28. Walk around its west side.
+	await trace("snowbelle",26,69,Prints.WALK,Prints.SNOW,"uurrrrrdddl")
+	for x in [27,28]:
+		var tree:=Vector2i(x,69)
+		check(world.is_blocked(tree) and world.track_layer.surface(tree)==Prints.HARD,"fir should not accept steps or footprints")
 	await trace("17",47,65,Prints.MOUNT,Prints.SNOW,"rrrrrddddrr")
 	await trace("9",33,52,Prints.MOUNT,Prints.HARD,"rrrdrr")
 	check(saves==6 and footfalls==55 and hard==6 and bends>=12 and pauses==6,"incomplete trail")

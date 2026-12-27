@@ -108,6 +108,10 @@ def rim(pic,p,theme,dark=0):
     field=getattr(p,"substrate_floor",p.dry)|p.wet
     height=ndimage.distance_transform_cdt(~field,metric="chessboard")
     damp=ndimage.binary_dilation(p.wet,iterations=2)&p.dry
+    if p.region in ("bw","b2","sinnoh") and p.wet.any():
+        from .mine_trim import moisture
+        seep=moisture(p)
+    else:seep=None
     pic.paste(palette[0],(0,0,pic.width,pic.height))
     d=ImageDraw.Draw(pic)
     for x,y in sorted(coords((height>0)&(height<5))):
@@ -121,7 +125,10 @@ def rim(pic,p,theme,dark=0):
         if p.wet[y,x]:
             pic.paste(surface("canal" if theme in ("slate","glacier") else "pool",z%8),(u,v))
         else:
-            pic.paste(shingle(theme,z%40,bool(damp[y,x])),(u,v))
+            if seep is not None and damp[y,x]:
+                pic.paste(shingle(theme,z%40,False),(u,v))
+                pic.paste(shingle(theme,z%40,True),(u,v),seep.crop((u,v,u+16,v+16)))
+            else:pic.paste(shingle(theme,z%40,bool(damp[y,x])),(u,v))
         for i,(dx,dy) in enumerate(VECTORS):
             a=x+dx;b=y+dy
             wall=not p.inside((a,b)) or not field[b,a]
@@ -147,6 +154,9 @@ def rim(pic,p,theme,dark=0):
     cardinal=np.array([[0,1,0],[1,0,1],[0,1,0]])
     single=(~field)&(ndimage.convolve(field.astype(int),cardinal,mode="constant")==4)
     for x,y in sorted(coords(single)):tooth(pic,p,theme,x,y,speckle(x,y,219))
+    if p.region in ("bw","b2","sinnoh"):
+        from . import mine_trim
+        mine_trim.finish(pic,p,theme,field)
     if dark:
         pic.paste(Image.blend(pic,Image.new("RGBA",pic.size,palette[0]),dark))
 

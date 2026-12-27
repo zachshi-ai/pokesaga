@@ -149,7 +149,7 @@ def kizuna(p):
     furniture(p,("green",3,5),("green",3,12),("green",14,6),("green",12,12),
         ("shelf",10,12,2),("sofa",9,7,3),("seat",13,9),("tea",10,9,2),
         ("display",4,12,2),("seat",9,9))
-    resident(p,12,10,"old_woman","常客","这张桌子有两个杯垫。一张是我的，另一张留给老朋友。",U)
+    resident(p,12,8,"old_woman","常客","这张桌子有两个杯垫。一张是我的，另一张留给老朋友。",L)
     note(p,10,9,"杯垫的两半拼在一起，刚好是一幅密阿雷的地图。")
     p.linking([(7,14),(7,10),(10,10),(11,8)])
 
@@ -177,6 +177,8 @@ def affection(p):
     paw(p,8,8,"#426251","#a8cf7f")
     furniture(p,("green",4,5),("green",13,5),("green",4,12),("green",13,12),
         ("shelf",7,5,3),("sofa",4,8,2),("tea",4,10),("display",11,12,2))
+    from .craft_tables import brushes
+    p.depth.append(brushes)
     dish(p,5,10)
     resident(p,6,10,"schoolkid","照料员","原来它只肯坐在我的脚边。过了一阵子，才慢慢走到爪印上。",U)
     note(p,5,10,"水面还在轻轻晃动。")

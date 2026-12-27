@@ -108,10 +108,14 @@ func _ready()->void:
 	detail(inspect,SUN)
 	detail(leave,DUSK)
 	inspect.pressed.connect(check)
-	leave.pressed.connect(func():cancelled.emit())
+	leave.pressed.connect(handle_back)
 	refresh_count()
 
+func handle_back()->void:
+	if not is_queued_for_deletion():cancelled.emit()
+
 func check()->void:
+	if is_queued_for_deletion():return
 	var lit: Array=[]
 	for i in lamps.size():
 		if lamps[i].button_pressed:lit.append(i)
@@ -122,4 +126,4 @@ func check()->void:
 func _unhandled_input(event: InputEvent)->void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		cancelled.emit()
+		handle_back()

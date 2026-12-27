@@ -42,7 +42,7 @@ def wing(p,l,t,r,b,door,kind):
     mat=palette[-1]
     p.box(mat,(l,t,r,b))
     p.square(mat,(l,t,r,b))
-    for rect in [(l-1,t-2,r+1,t-1),(l-1,t,l-1,b+1),(r+1,t,r+1,b+1),
+    for rect in [(l-1,t-3,r+1,t-1),(l-1,t,l-1,b+1),(r+1,t,r+1,b+1),
                  (l,b+1,door-2,b+1),(door+2,b+1,r,b+1)]:
         p.hard.update(cells(*rect))
         p.cover.update(cells(*rect))
@@ -82,7 +82,14 @@ def wing(p,l,t,r,b,door,kind):
         a,v,h,k=l*16,t*16,(r+1)*16-1,(b+1)*16-1
         d.rectangle((a-16,v-32,h+16,v-1),light,INK)
         for u in range(a,h,9):d.line((u,v-27,u,v-6),accent)
-        course(d,a-16,h+16,v-32,PEACOCK)
+        from .bungalows import ROOFS,hip,gable
+        colors=ROOFS[{"class":"rust","junior":"moss","archive":"teal","office":"blue"}[kind]]
+        hip(im,a-16,v-47,h+16,v-33,colors)
+        m=(a+h)//2
+        gable(im,m,v-30,25,colors,height=17)
+        d.ellipse((m-5,v-41,m+5,v-31),GOLD,INK)
+        d.line((m-3,v-36,m+3,v-36),PALE,width=2)
+        d.rectangle((a-16,v-31,h+16,v-28),fill=colors[0],outline=INK)
         course(d,a-16,h+16,v-5,SAND)
         for u in [a-8,h+8]:
             d.rectangle((u-8,v-27,u+7,k+16),frame,INK)
@@ -93,9 +100,19 @@ def wing(p,l,t,r,b,door,kind):
         for i,j in [(a,door*16-17),((door+2)*16,h)]:
             d.rectangle((i,k+1,j,k+16),frame,INK)
             d.rectangle((i+1,k+2,j-1,k+7),accent,INK)
+            for c in range(i+6,j-4,19):
+                d.rectangle((c-5,k+7,c+5,k+14),colors[2],INK)
+                d.line((c-3,k+9,c+3,k+9),colors[4])
+            d.rectangle((i,k+1,j,k+4),colors[1],INK)
+            d.line((i+1,k+2,j-1,k+2),colors[4])
         d.rectangle((door*16-16,k+1,(door+2)*16-1,k+16),fabric,INK)
         for i in [door*16-13,door*16+28]:
             d.line((i,k+2,i,k+14),accent,width=2)
+        for u in (door*16-24,door*16+39):
+            d.rectangle((u-5,k-6,u+5,k+15),colors[1],INK)
+            d.rectangle((u-4,k-4,u+4,k+6),colors[4],INK)
+            d.rectangle((u-6,k-8,u+6,k-5),colors[2],INK)
+            d.line((u-2,k-2,u-2,k+4),PALE,width=2)
         for u in (a+4,h-46):casement(d,u,v-25,42,palette)
         clock(d,h-64,v-15)
         if study:
@@ -246,7 +263,7 @@ def grounds(p):
             (1,38,15,51),(3,49,7,75),(8,78,22,94),(18,82,38,93),(79,18,86,38),
             (37,4,76,7),(93,22,100,29),(88,40,101,53),(72,82,96,89),(65,86,82,92),
             (22,13,33,18),(59,84,66,89),(100,66,110,74),(43,89,45,93),(52,88,56,93))
-    p.prop("tree",(27,38),(58,30),(50,12),(55,12),(74,28),(76,33),(29,51),(33,82),
+    p.prop("tree",(27,38),(50,12),(55,12),(74,28),(76,33),(29,51),(33,82),
             (12,50),(9,55),(8,74),(28,81),(42,79),(57,82),(68,81),(87,75),(94,65))
     p.prop("berry",(33,28),(39,27),(64,28),(72,27),(80,35),(20,47),(26,40),
            (15,54),(34,55),(41,56),(56,86),(62,81),(68,68),(86,55))

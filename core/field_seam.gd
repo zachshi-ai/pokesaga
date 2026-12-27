@@ -10,8 +10,10 @@ var link: Array = []
 
 func clear(w) -> void:
 	if not is_instance_valid(view):return
-	view.hide()
+	# The preview and its destination share named child nodes. Detach it
+	# now so a same-frame interaction always resolves in the live field.
 	view.queue_free()
+	if view.get_parent()==w:w.remove_child(view)
 	view=null
 	link=[]
 	w._apply_cam_limits()
@@ -37,6 +39,7 @@ func _open(w, row: Array) -> bool:
 	link=row
 	view=w.get_script().new()
 	view.backdrop_only=true
+	view.backdrop_row=int(row[3])
 	view._npc_textures=w._npc_textures
 	view._shadow_tex=w._shadow_tex
 	view.map_data=doc
@@ -117,7 +120,7 @@ func permits(w, dir:Vector2i) -> bool:
 			load("res://core/unova_ship.gd").gate(w.map_data,target,w.taken).is_empty()
 	return load("res://core/sinnoh_campaign.gd").gate(target,w.taken,w.map_data).is_empty()
 
-func frame(w, layout:Dictionary, point:Vector2, shift:float) -> bool:
+func frame(w, layout:Dictionary, point:Vector2, shift:float, local_zoom:float) -> bool:
 	var pos:Vector2=w.render_pos
 	var size:Vector2i=w.tile_size
 	var gaps:=[pos.y,size.x-1.-pos.x,size.y-1.-pos.y,pos.x]
@@ -155,7 +158,7 @@ func frame(w, layout:Dictionary, point:Vector2, shift:float) -> bool:
 	_focus(w)
 	var axis:=int(row[1])%2
 	var blend:=1.-smoothstep(0.09,1.,best)
-	var z:=lerpf(float(layout.get("field_framing",{}).get("zoom",2.)),2.,blend)
+	var z:=lerpf(local_zoom,2.,blend)
 	var half:=HALF_SCREEN/z
 	var bounds:=preload("res://core/hgss_field.gd").camera_bounds(w.map_data,size*CELL,Vector2i(half*2))
 	var start:=Vector2(bounds.position)

@@ -83,6 +83,9 @@ def lobby_paint(pic,n,theme,pieces):
     # Ticket check is beside the central pad. The rail opens toward
     # both stair aisles, so the lift can't block the spectator route.
     carpet(d,(9,10,13,18),theme,1)
+    sports=HALLS[n][0]
+    for j,sport in enumerate(sports):
+        stadium_badge(d,u+(2*j-len(sports)+1)*12,199,sport,12)
     for x in (8,14):
         a=x*16+8
         stripe(d,[(a,288),(a,216),(a,86),(u,54)],c,s,3)
@@ -122,6 +125,7 @@ def ground_floor(p):
     wall=cells(5,6,7,6)|cells(15,6,17,6)|cells(10,7,12,7)|{(9,8),(13,8)}|footprints(seats)
     init(p,(10,17),(3,0,20,21),floor,wall=wall,
          anchors=[(11,11),(10,11),(12,11),(8,12),(14,12),(11,12)])
+    p.art["field_framing"]={"zoom":1.37,"views":[[11,10,11,10,43],[11,17,11,8,57,1.18]]}
     days=next(w for w in p.warps if w["at"]==[11,8])["to"]
     assert {int(t["map"].split("_")[-1])for t in days["unova_stadium_days"]}==set(sports)
     for t in [days]+days["unova_stadium_days"]:
@@ -149,7 +153,43 @@ def ground_floor(p):
 LANDINGS={81:(9,28),82:(9,60),83:(10,28),86:(6,24),87:(6,24)}
 
 
-def rows(d,x,y,n,heights,shade,people):
+def spectator(d,u,v,key,look="south"):
+    # Gaps between families, a few paired scarves and small caps. The
+    # rear bank faces the field rather than turning toward the camera.
+    coat=("#bf464b","#457ba8","#e59038","#518251","#93538e")[(key//73)%5]
+    hair=("#493749","#7c4a38","#af7448","#e7ac5b")[(key//31)%4]
+    skin=("#f5ca9a","#cf895f","#f7bc82")[(key//23)%3]
+    d.rounded_rectangle((u-5,v-5,u+4,v+1),2,fill=coat,outline=INK)
+    d.line((u-3,v,u+2,v),fill=PALE)
+    d.ellipse((u-5,v-15,u+4,v-5),fill=hair,outline=INK)
+    if look=="north":
+        d.line((u-2,v-13,u+1,v-13),fill="#fff1c0" if key%7==1 else hair)
+    else:
+        offset={"west":-2,"east":2,"south":0}[look]
+        a=u+offset
+        d.rectangle((a-3,v-10,a+2,v-6),fill=skin)
+        for i in (-2,1):
+            if abs(offset+i)<4:d.point((a+i,v-9),fill=INK)
+    if key%3==2:
+        d.line((u-4,v-12,u+3,v-12),fill=coat,width=3)
+        d.line((u-3,v-13,u,v-13),fill=PALE)
+
+
+def side_rows(d,left,right,t,b,c,s,east):
+    for j,v in enumerate(range(t,b-9,16)):
+        for i,u in enumerate(range(left+6,right-6,15)):
+            if j%9==0:
+                for k in range(4):d.line((u,v+4*k,u+13,v+4*k),fill=LIT)
+                continue
+            d.rounded_rectangle((u,v,u+11,v+13),3,fill=c if v%112 else STEEL,outline=DARK)
+            d.line((u+2,v+1,u+8,v+1),fill=s)
+            x=u+1 if east else u+10
+            d.line((x,v+3,x,v+11),fill="#d5bfc1",width=2)
+            key=speckle(i,j,left+36)
+            if key%10<4:spectator(d,u+6,v+11,key,"east" if east else "west")
+
+
+def rows(d,x,y,n,heights,shade,people,look="south"):
     """Two aisles break up the bank. Spectators occupy seats only."""
     l=x;r=x+16*n-1
     d.rectangle((l,y-12,r,y+16*heights+4),fill=INK)
@@ -166,14 +206,7 @@ def rows(d,x,y,n,heights,shade,people):
             d.line((u+3,v-7,u+12,v-7),fill=LIT,width=1)
             d.line((u+2,v-1,u+13,v-1),fill=INK,width=2)
             key=speckle(i,k,x+y)
-            if people and (key%10)<4:
-                c=("#d26446","#5488ac","#e3ab4c","#6aa351","#7a5492")[key%5]
-                hair=("#473949","#774b38","#ad6d4e","#e7af5a")[key%4]
-                d.rounded_rectangle((u+3,v-5,u+12,v+1),2,fill=c,outline=INK)
-                d.ellipse((u+3,v-15,u+12,v-5),fill=hair,outline=INK)
-                d.rectangle((u+5,v-10,u+10,v-6),fill="#f5ca9a")
-                for a in (6,9):d.point((u+a,v-9),fill=INK)
-                if key%3==2:d.line((u+3,v-12,u+12,v-12),fill=c,width=3)
+            if people and (key%10)<4:spectator(d,u+8,v,key,look)
 
 
 def board(d,x,y,n):
@@ -232,6 +265,20 @@ def watchers(pic,n,theme,pieces,border,practice):
         d.line((256,0,256,175),fill=MILK,width=3)
         d.ellipse((210,-46,302,46),outline=MILK,width=3)
         for a in [91,419]:d.ellipse((a-77,-89,a+77,89),outline=MILK,width=2)
+    drills={
+        81:((178,48),(228,92),(228,43),(284,45),(282,92),(360,112)),
+        82:((256,54),(355,50),(145,60),(232,149),(256,180)),
+        83:((82,51),(222,40),(307,111),(431,36),(185,125)),
+        86:((102,119),(419,67),(166,40),(343,128)),
+        87:((118,44),(182,99),(308,74),(349,111),(392,75))}
+    for i,(x,y) in enumerate(drills[practice]):
+        d.ellipse((x-7,y-2,x+7,y+2),fill="#344955")
+        d.line((x-2,y-5,x-4,y),fill=INK,width=3)
+        d.line((x+2,y-5,x+4,y),fill=INK,width=3)
+        d.rounded_rectangle((x-5,y-11,x+5,y-4),2,fill=c if i%2 else MILK,outline=INK)
+        d.line((x-1,y-9,x+1,y-9),fill=lit)
+        d.ellipse((x-4,y-18,x+4,y-10),fill="#efb67e",outline=INK)
+        d.chord((x-4,y-18,x+4,y-10),175,355,fill=c if practice in (81,82) else INK)
     rows(d,0,208,32,4,theme[2],True)
     d.rectangle((0,260,511,282),fill=STEEL,outline=INK)
     d.line((0,267,511,267),fill=lit,width=4)
@@ -259,7 +306,7 @@ def gallery(p):
         ("leaf",9,28),("leaf",22,28),("tea",10,27,2),("tea",20,27,2)]
     init(p,(16,27),(0,6,32,31),ground,wall=footprints(pieces),
          anchors=[(14,19),(12,20),(16,20),(10,20),(21,20),(15,21)])
-    p.art["field_framing"]={"zoom":1.5,"views":[[16,18,32,9,55]]}
+    p.art["field_framing"]={"zoom":1.5,"views":[[16,18,32,9,92,1.08],[16,26,18,10,68,1.22]]}
     for x in range(4,28):
         exhibit(p,x,17,"从看台能望到整个练习场。想见队员，可以下楼走中间的闸机。")
     for x in (10,20):
@@ -447,11 +494,7 @@ def practice(pic,p,n):
     # aisle continues through them across the exact return pad.
     for left,right in [(1,a-1),(r,pic.width-2)]:
         d.rectangle((left,t-2,right,b+9),fill=INK)
-        for v in range(t,b-9,16):
-            for u in range(left+6,right-6,15):
-                d.rounded_rectangle((u,v,u+11,v+13),3,fill=c if v%112 else STEEL,outline=DARK)
-                d.line((u+2,v+1,u+8,v+1),fill=s)
-                d.line((u+1,v+3,u+1,v+11),fill="#d5bfc1",width=2)
+        side_rows(d,left,right,t,b,c,s,left==1)
     d.rectangle((0,t-9,pic.width,t+1),fill=STEEL,outline=INK)
     rows(d,0,t-40,p.w,2,c,True)
     board(d,pic.width//2,t-35,n)
@@ -482,8 +525,8 @@ def practice(pic,p,n):
                 pic.paste(surface("teak" if n==87 else "quay",speckle(i,j,12)%4),(i*16,j*16))
         if n==86:tennis(d)
         else:hoops(d)
-    rows(d,0,b+16,x-1,2,c,False)
-    rows(d,(x+2)*16,b+16,p.w-x-2,2,c,False)
+    rows(d,0,b+16,x-1,2,c,True,"north")
+    rows(d,(x+2)*16,b+16,p.w-x-2,2,c,True,"north")
     d.rectangle(((x-1)*16,b,(x+2)*16-1,b+32),fill=STEEL,outline=INK)
     d.line(((x-1)*16+2,b,(x-1)*16+2,b+30),fill=GOLD,width=2)
     d.line(((x+2)*16-3,b,(x+2)*16-3,b+30),fill=GOLD,width=2)
@@ -516,7 +559,9 @@ def match_day(p):
     u=31 if wide else 15
     anchors=[(u+i,a+1) for i in [0,-2,2,-4,4,6]]
     init(p,(x,y-1),(0,0 if wide else 4,p.w,p.h if wide else 30),grass,wall=wall,anchors=anchors)
-    p.art["field_framing"]={"zoom":1.5}
+    views=[[x,y,15,13,43,1.28]]
+    if n==82:views.extend([[32,51,19,16,77,1.1],[32,36,21,13,19,1.2]])
+    p.art["field_framing"]={"zoom":1.44,"views":views}
     # Retain every native fixture and fixture-local id needed by
     # trainers. Restore the practice players who have no trainer script.
     occupied={tuple(npc["at"])for npc in p.npcs}
@@ -532,6 +577,17 @@ def match_day(p):
         if person.get("unova_gfx")!=KIT[n]:continue
         person["name"]=title+"选手"
         person["lines"]=[(ADVICE[n],"带队的教练把练习排在"+FIXTURES[n]+"。到时候再来一起练吧。","热身的时候可以在场边走走。比赛一开始就要把场地让出来。")[j%3]]
+    if n==82:
+        # The event bank only stations the conversational drills, mostly
+        # in left field. Reserve the bases, trainer triggers and walk lanes.
+        for px,py,job,line,face in [
+            (31,13,"中外野手","跑动时一边看球，一边听左右两侧的队友喊话。","down"),
+            (43,27,"游击练习生","球在空中时，接应的人已经在往垒包移动了。","down"),
+            (32,35,"投手","站稳，再看捕手给的暗号。","down"),
+            (47,35,"一垒手","拦住滚地球以后，第一步要往垒包靠！","down"),
+            (30,49,"练习打者","一轮五球。先挥两下空棒，找找手感。","up")]:
+            if (px,py) in cast or (px,py) in p.guests:raise ValueError((p.id,"practice",job))
+            local(p,px,py,job,line,KIT[n],face)
     if wide:
         for i in (32,41):
             for col in range(i,i+5):
@@ -598,6 +654,8 @@ def theatre(pic,pieces):
     for v in range(143,160,4):
         d.rectangle((208,v,255,v+3),fill="#d8af89",outline="#846147")
     carpet(d,(11,11,17,19),("#efdfb4","#613c58","#ad4165","#ed9f70","plank"),1)
+    for j in range(5):
+        star(d,232+(j-2)*17,218+abs(2-j)*5,9 if j==2 else 6,"#ffe98b","#80374d")
     for x in [10,18]:
         for j in [12,16]:
             star(d,x*16+8,j*16+8,6,"#ffcf68","#935347")
@@ -608,7 +666,7 @@ def theatre(pic,pieces):
 @each([77])
 def showhouse(p):
     p.data["name"]="雷文市·音乐剧会馆"
-    p.art["field_framing"]={"zoom":1.5,"views":[[14,11,15,13,51]]}
+    p.art["field_framing"]={"zoom":1.42,"views":[[14,11,15,13,51],[14,18,14,10,91,1.07]]}
     p.data["unova_staging"]={"u1_musical":{"story":[13,13]}}
     pieces=[("books",1,8,3),("tea",5,6,2),("leaf",7,2),("sofa",4,15,4),("leaf",3,15),
         ("tv",23,8,3),("work",21,4,3),("sofa",22,15,4),("leaf",26,15),("leaf",28,7),
@@ -663,20 +721,20 @@ def suites(p):
     floor=cells(1,2,13,b)
     if not upstairs:floor|=cells(6,b+1,8,b+1)
     wall=footprints(pieces)
-    init(p,(7,5),(0,0,15,b+2),floor,wall=wall,
+    from .home_studies import neighbours,apartments
+    neighbours(p,n)
+    init(p,(11,2) if upstairs else (7,b),(0,0,15,b+2),floor,wall=wall,
         anchors=[(6,4),(5,4),(8,4),(4,5),(8,6),(5,8)])
     conversation(p,{
         88:[("邻居","他最会搬重东西。先找到可以站稳的位置，再想该往哪边推。"),
             ("家人","上楼去看看，电视里正好在讲交手前的训练。"),("住户","去齿轮站的话，从桥边往东走就能看见入口。"),
             ("访客","推不动的时候，先看看石头后面是不是还有空地。")],
-        89:[("小观众","等会儿还要去运动场看练习呢。"),("长辈","走到关口，再往东就是十六号道路。")],
-        94:[("饲养员","这里离公园近。伙伴待不住的时候，我就带它出门走走。"),
-            ("邻居","楼上有一张散步用的地图。")],
-        95:[("邻居","傍晚从桥上看，游乐园的灯一盏一盏全亮了。"),
-            ("长者","走了一天的路，别忘了让伙伴休息。"),("小住户","大运动场和小球场有各自的练习日程。")],
+        89:[],94:[],
+        95:[("邻居","傍晚从桥上看，游乐园的灯一盏一盏全亮了。")],
         93:[("会员","我喜欢和朋友练习双打。选好队伍，再到齿轮站集合。")]
         }[n])
     if n==93:
+        p.art["field_framing"]={"zoom":1.45}
         p.reserved.discard((7,9))
         local(p,7,9,"会长","从桥边往东走，齿轮站的 1 号线是单打，3 号线是双打。要查询纪录就走 5 号线。",73)
     exhibit(p,pieces[0][1]+1,2,line)
@@ -688,5 +746,6 @@ def suites(p):
         else:clock(d,145,15)
         carpet(d,(5,5,9,8) if n!=93 else (5,5,9,10),theme,1 if living else 2)
         furnish(d,theme,pieces)
+        apartments(d,n)
         if not upstairs:doormat(d,6,b+1,3,theme)
     p.depth.append(paint)

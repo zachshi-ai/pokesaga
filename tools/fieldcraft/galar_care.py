@@ -17,6 +17,24 @@ def padded(d,x,y,w,h,gate,farm):
             k=speckle(i,j,gate)
             if k%5==1:d.line((i,j,i+2,j+2,i+5,j-1),dash)
             if k%23==1:d.line((i,j+3,i+3,j+3),mat)
+    # Keep the travelling lanes clear. Bowls and playthings are on the
+    # inside edge of the fence, with a flat paw print on the centre mat.
+    a=(l+r)//2;v=(t+b)//2
+    shade="#85bf6d" if farm else "#6dc4b4"
+    d.ellipse((a-10,v-1,a+10,v+11),fill=shade)
+    for dx,dy in ((-12,-2),(-5,-9),(5,-9),(12,-2)):
+        d.ellipse((a+dx-3,v+dy-4,a+dx+3,v+dy+3),fill=shade)
+    for i,col in enumerate(("#e08b62","#7296b7")):
+        x=l+23+18*i;y=t+21
+        d.ellipse((x-8,y,x+8,y+6),fill=mat)
+        d.pieslice((x-8,y-6,x+8,y+6),0,180,fill=col,outline=INK)
+        d.ellipse((x-7,y-3,x+7,y+2),fill="#b17d53" if i==0 else "#8ae1ec",outline=INK)
+        for dx in (-3,0,4):d.line((x+dx,y-1,x+dx+1,y-1),PALE)
+    x=r-26;y=t+21
+    d.ellipse((x-7,y+3,x+11,y+8),fill=mat)
+    d.ellipse((x-7,y-7,x+7,y+7),fill="#ffd56b",outline=INK)
+    d.arc((x-15,y-7,x+3,y+12),268,374,fill="#c6614f" if farm else "#4570ad",width=4)
+    d.line((x-4,y-3,x-2,y-5,x,y-5),PALE,width=2)
     for side in (l+8,r-8):
         wood(d,side-5,t+6,side+5,b-7)
         for j in range(t+16,b-15,16):
@@ -37,7 +55,7 @@ def padded(d,x,y,w,h,gate,farm):
     d.line((c-6,b-8,c-3,b-16,c,b-16),PALE,width=2)
     # Tiny paw marks point to the bell, on the public side of the railing.
     for i in (-13,13):
-        for dx,dy,s in [(0,9,3),(-4,5,1),(0,3,1),(4,5,1)]:
+        for dx,dy,s in [(0,17,3),(-4,12,1),(0,11,1),(4,12,1)]:
             d.ellipse((c+i+dx-s,b+dy-s,c+i+dx+s,b+dy+s),mat)
 
 
@@ -111,6 +129,7 @@ def field(p):
     playpen(r,2,5,11,7,8,False)
     p.visitor(19,10,"寄放屋店员","woman","要让伙伴在这儿住一段时间吗？")
     p.npcs[-1].update(regional_nursery=True)
+    r.read(2,5,"橙色碗里盛着干粮，旁边的蓝色碗里装的是清水。")
     r.read(21,11,"每只寄放费５００元，领回免费。伙伴在软垫上玩耍时不会升级。按响西侧的铜铃就能见到它们。")
     r.read(15,3,"隔壁贴着手写的字条，提醒店员不要把两家店的记录混在一起。")
     p.visitor(7,14,"寄放屋常客","lass","从桥下跑一圈回来，有时就能听见店里传来好消息。","up")

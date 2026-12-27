@@ -11,6 +11,7 @@ from .frontage import lamp
 from .civic import sliding,glass
 from .urban import clinic
 from .tiles import speckle
+from . import groves
 from .plan import read,write_json,ROOT
 
 GUIDE=(18,4)
@@ -163,6 +164,7 @@ def create():
     for x in (11,36):lamp(d,x,45)
     save("clinic",p)
     for i in range(3):save("maple%d"%i,maple(i))
+    groves.create()
 
 
 def village(p):
@@ -234,6 +236,10 @@ def pond(p):
     p.hedge("hedge",(6,0,6,2),(25,0,25,2))
     def trim(im):
         d=ImageDraw.Draw(im)
+        # A small direction marker links the navigator with the map
+        # board. The guide stands on the same road as the arriving player.
+        for x,y in [(281,75),(292,84),(306,80)]:
+            stones(d,x,y,2,(5,1))
         route_marker(d,20*16+9,62)
         roundel(d,264,232)
         for x,y in [(9,12),(20,12),(10,22),(20,22)]:
@@ -304,7 +310,7 @@ DRIFT="res://assets/switch_fields/props/snowtree.png"
 SHORT=uri("yard_privet")
 SINGLE=uri("yard_juniper")
 MAPLES=tuple(uri("yard_maple"+str(i)) for i in range(3))
-TREES={"tree",FIR,DRIFT,SHORT,SINGLE,*MAPLES}
+TREES={"tree",FIR,DRIFT,SHORT,SINGLE,*MAPLES,*groves.SPECIES.values()}
 
 
 def topiary(solo):
@@ -343,19 +349,15 @@ def woodland(p,n,x,y,snow):
         if p.id=="sinnoh_eterna" and y in (44,46) and e:left=False
         if p.id=="sinnoh_battle_frontier" and y==15 and x<50 and e:left=False
         n=SHORT
-    elif snow or n in (FIR,DRIFT):
-        n=FIR if y<46 and speckle(x//6,y//7,23)%5 in (0,1) else DRIFT
     else:
-        # Change species by grove, with variations at the forest edge.
-        v=speckle(x,y,p.salt)
-        group=speckle(x//8,y//7,p.salt)%7
-        grove=group if v%5 else v//5%7
-        if p.id in ("sinnoh_forest","sinnoh_203","sinnoh_205","sinnoh_route_210_north"):
-            grove=1 if grove in (2,3) else grove
-        if p.id in ("sinnoh_pastoria","sinnoh_great_marsh_6","sinnoh_marsh") and grove>=5:grove=1
-        n=MAPLES[grove%3] if grove<4 else "tree"
+        n=groves.grove(p,x,y,snow or n in (FIR,DRIFT) or n in groves.WINTER,MAPLES,DRIFT,FIR)
     tree=sprite(n)
-    return [n,x,y,[tree.width//2+(8 if left else -8),tree.height]]
+    # Small crown differences dissolve horizontal seams without moving
+    # the feet outside their support cells or covering a northern path.
+    lift=0
+    if n not in (SHORT,SINGLE) and ground(x,y-2) and ground(x-1 if left else x+1,y-2):
+        lift=speckle(x,y,p.salt+71)%5
+    return [n,x,y,[tree.width//2+(8 if left else -8),tree.height+lift]]
 
 
 def roots(p):

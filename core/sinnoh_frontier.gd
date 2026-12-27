@@ -272,14 +272,39 @@ static func round_menu(g,run: Dictionary) -> void:
 		swap_menu(g,run)
 		return
 	var opts := ["开始下一场","暂时休息","放弃挑战"]
+	if run.kind=="tower":opts.insert(1,"步行前往赛场")
 	if run.kind=="castle": opts.insert(1,"使用城堡点数（%d CP）"%int(run.cp))
 	g._pick("%s · %s　%d 连胜"%[LABELS[run.kind],"双打" if run.get("mode","single")=="double" else "单打",int(run.win)],opts,func(i):
 		if i==0: next_battle(g,run)
+		elif opts[i]=="步行前往赛场":tower_visit(g,run)
 		elif str(opts[i]).begins_with("使用"): castle(g,run)
 		elif opts[i]=="放弃挑战":
 			g._pick("结束这次连续挑战？",["继续挑战","结束"],func(choice):
 				if choice==1: finish(g,run,false)
 				else: round_menu(g,run)))
+
+static func tower_visit(g,run:Dictionary) -> void:
+	var pair:bool=run.get("mode","single")=="double"
+	var stops:=[
+		{"id":"sinnoh_battle_tower_elevator","title":"电梯","hint":"电梯到了，从前门去候场室。"},
+		{"id":"sinnoh_battle_tower_battle_salon","title":"候场室","hint":"沿绿毯去走廊，也可与人交谈。"},
+		{"id":"sinnoh_battle_tower_corridor"+("_multi" if pair else ""),"title":"双打走廊" if pair else "单打走廊"},
+		{"id":"sinnoh_battle_tower_"+("multi_" if pair else "")+"battle_room","title":"双打赛场" if pair else "单打赛场",
+			"boss":"PALMER" if boss_tier(run)!="" else "","boss_name":BRAINS.tower[1],
+			"hint":"南侧就位，按 A 开始对战。"}]
+	var begin:=func():
+		if is_same(g.save_data.get("s_frontier_run"),run):next_battle(g,run)
+	var back:=func():
+		if is_same(g.save_data.get("s_frontier_run"),run):round_menu(g,run)
+	var guests:={
+		"cheryl":"还记得那座森林吗？累了就在这里坐一会儿。",
+		"mira":"这回迷露没迷路！看，门上的灯是绿的。",
+		"riley":"对战结束后，先看看伙伴们的状态。",
+		"marley":"……下一场也要加油。",
+		"buck":"总有一天我要拿下连胜纪录！",
+		"ace_trainer_f":"上场吧，我等着看你的第一招。","ace_trainer_m":"我会看好这边的。",
+		"teala":"对战塔会为你记录连胜数。回柜台可以暂时休息。"}
+	load("res://scenes/challenge_walk.gd").new().begin(g,"sinnoh",stops,int(run.win)+1,begin,back,"开始对战",guests)
 
 static func castle(g,run: Dictionary) -> void:
 	g._pick("城堡点数　%d CP"%int(run.cp),["回复一只的 HP（10 CP）","回复一只的 PP（8 CP）","侦察下场种族（1 CP）","返回"],func(i):

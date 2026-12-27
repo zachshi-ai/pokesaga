@@ -6,6 +6,8 @@ threshold, with its actual interaction direction. None are new walk cells.
 from PIL import ImageDraw
 from .bungalows import EDGE,IVORY,GOLD
 TUNNELS={
+    "valor":((32,32,"up","rose"),), "lake_valor_drained":((32,32,"up","rose"),),
+    "verity":((32,32,"up","slate"),), "acuity":((32,32,"up","snow"),),
     "203":((54,13,"right","coal"),),"204":((11,1,"up","rose"),),
     "route_204_north":((20,26,"up","rose"),),
     "206":((22,31,"up","slate"),(11,35,"up","limestone")),
@@ -14,7 +16,7 @@ TUNNELS={
     "route_211_east":((3,15,"left","rose"),),
     "214":((9,30,"left","limestone"),),"216":((87,19,"right","snow"),),
     "224":((14,80,"left","royal"),),"228":((17,20,"up","coal"),),
-    "stark":((14,7,"up","coal"),),
+    "stark":((14,7,"up","coal"),), "spring":((31,16,"up","slate"),),
     "iron_island":((21,9,"up","slate"),(7,9,"right","slate")),
     "oreburgh":((2,13,"left","coal"),),
     "league":((18,53,"up","royal",3),(21,37,"right","royal",3))

@@ -26,6 +26,11 @@ var _speaker_label: Label = null
 var _chars := 0
 var _full := ""
 var _typing := false
+var speed:=1
+var _typed:=0.
+var segments:Array[String]=[]
+var segment:=0
+var plate_panel:Panel
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -45,7 +50,7 @@ func _build() -> void:
 	add_child(box)
 
 	# 名牌：压在对话框上沿的一小块，比单纯一行字更像原版
-	var plate_panel := Panel.new()
+	plate_panel = Panel.new()
 	plate_panel.position = Vector2(14, -14)
 	plate_panel.size = Vector2(84, 26)
 	plate_panel.add_theme_stylebox_override("panel", _window_style(1))
@@ -65,11 +70,12 @@ func _build() -> void:
 	plate_panel.add_child(name_plate)
 
 	body = Label.new()
-	body.position = Vector2(18, 20)
+	body.position = Vector2(19, 15)
+	body.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	body.size = Vector2(box.size.x - 40, 60)
-	body.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	body.autowrap_mode = TextServer.AUTOWRAP_OFF
 	body.add_theme_font_size_override("font_size", 15)
-	body.add_theme_constant_override("line_spacing", 4)
+	body.add_theme_constant_override("line_spacing", 0)
 	body.add_theme_color_override("font_color", Color(0.10, 0.13, 0.22))
 	box.add_child(body)
 
@@ -78,13 +84,14 @@ func _build() -> void:
 	hint.size = Vector2(24, 18)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.text = "▼"
+	hint.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	hint.add_theme_font_size_override("font_size", 13)
 	hint.add_theme_color_override("font_color", Color(0.25, 0.30, 0.45))
 	box.add_child(hint)
 
-	btn_yes = _mk_button(ask_yes, Vector2(box.size.x - 138, 12))
+	btn_yes = _mk_button(ask_yes, Vector2(17, 0))
 	btn_yes.pressed.connect(func() -> void: _pick(true))
-	btn_no = _mk_button(ask_no, Vector2(box.size.x - 138, 50))
+	btn_no = _mk_button(ask_no, Vector2(235, 0))
 	btn_no.pressed.connect(func() -> void: _pick(false))
 	btn_yes.visible = false
 	btn_no.visible = false
@@ -112,28 +119,15 @@ func _window_style(variant := 2) -> StyleBox:
 	return st
 
 func _mk_button(txt: String, pos: Vector2) -> Button:
-	var b := Button.new()
-	b.text = txt
-	b.position = pos
-	b.size = Vector2(62, 30)
-	b.add_theme_font_size_override("font_size", 12)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.10, 0.16, 0.21, 0.96)
-	sb.set_corner_radius_all(6)
-	sb.border_width_left = 1
-	sb.border_width_top = 1
-	sb.border_width_right = 1
-	sb.border_width_bottom = 1
-	sb.border_color = Color(0.42, 0.78, 0.72, 0.55)
-	var sbp: StyleBoxFlat = sb.duplicate()
-	sbp.bg_color = Color(0.42, 0.80, 0.72, 0.85)
-	sbp.content_margin_top = 3
-	b.add_theme_stylebox_override("normal", sb)
-	b.add_theme_stylebox_override("hover", sb)
-	b.add_theme_stylebox_override("pressed", sbp)
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	b.add_theme_color_override("font_color", CREAM)
-	b.add_theme_color_override("font_pressed_color", Color(0.04, 0.10, 0.10, 1))
+	var ui:=preload("res://core/field_ui.gd")
+	var b:=ui.button(txt,Callable())
+	b.add_theme_font_size_override("font_size",14)
+	b.position=pos
+	b.size=Vector2(211,39)
+	var border:=ui.box(Color.TRANSPARENT,ui.GREEN,5)
+	border.set_border_width_all(3)
+	b.add_theme_stylebox_override("focus",border)
+	b.add_theme_stylebox_override("hover",ui.box(Color("#d6efdb"),ui.GREEN))
 	box.add_child(b)
 	return b
 
@@ -153,15 +147,70 @@ func ask(yes_text := "是", no_text := "否") -> void:
 	ask_mode = true
 	ask_yes = yes_text
 	ask_no = no_text
-	if btn_yes:
-		btn_yes.text = ask_yes
-		btn_no.text = ask_no
-		btn_yes.visible = true
-		btn_no.visible = true
-	if body:
-		body.size = Vector2(box.size.x - 160, 60)
-	if hint:
-		hint.text = ""
+	btn_yes.text = ask_yes
+	btn_no.text = ask_no
+	for b in [btn_yes,btn_no]:
+		var px:float=b.get_theme_font("font").get_string_size(b.text,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x
+		if px>190:b.add_theme_font_size_override("font_size",12)
+	_sync_box()
+
+# Fit pages with the actual theme font. Keep the original lines and their
+# speaker indices intact for scripts and the following yes/no callback.
+func _paginate(text:String)->void:
+	var font:=body.get_theme_font("font")
+	var rows:Array[String]=[]
+	for paragraph in text.split("\n"):
+		var raw:=""
+		for ch in paragraph:
+			if not raw.is_empty() and font.get_string_size(raw+ch,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x>394.:
+				if ch in "。，！？、；：）》」】…" and raw.length()>1:
+					rows.append(raw.left(-1))
+					raw=raw.right(1)
+				else:
+					rows.append(raw)
+					raw=""
+			raw+=ch
+		rows.append(raw)
+	segments.clear()
+	for first in range(0,rows.size(),3):
+		segments.append("\n".join(rows.slice(first,mini(first+3,rows.size()))))
+	if not segments:segments.append("")
+
+func _sync_box()->void:
+	var ask_here:=ask_mode and index>=lines.size() and segment+1==segments.size()
+	var rows:=_full.count("\n")+1
+	var line_height:=ceili(body.get_theme_font("font").get_height(15))
+	var text_height:=maxi(2,rows)*line_height+3
+	var tall:=text_height+32+(44 if ask_here else 0)
+	# Reset label minimum before switching from a full page to a short one.
+	box.size=Vector2(464,tall)
+	box.position=Vector2(8,size.y-tall-8)
+	body.size=Vector2(408,text_height)
+	hint.position=Vector2(426,tall-32)
+	plate_panel.visible=not speaker.is_empty()
+	var width:=clampf(_speaker_label.get_theme_font("font").get_string_size(speaker,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+26.,84.,388.)
+	plate_panel.size.x=width
+	_speaker_label.size.x=width
+	btn_yes.position.y=tall-51
+	btn_no.position.y=tall-51
+	btn_yes.visible=ask_here and not _typing
+	btn_no.visible=btn_yes.visible
+	hint.visible=not ask_here and not _typing
+
+func _show_segment()->void:
+	_full=segments[segment]
+	_chars=0
+	_typed=0.
+	_typing=speed!=2 and not _full.is_empty()
+	body.text=_full
+	body.visible_characters=0 if _typing else -1
+	_sync_box()
+
+func _finish_typing()->void:
+	_typing=false
+	_chars=_full.length()
+	body.visible_characters=-1
+	_sync_box()
 
 func _show_line() -> void:
 	if index >= lines.size():
@@ -178,19 +227,20 @@ func _show_line() -> void:
 				_speaker_label.text = speaker
 	else:
 		txt = String(raw)
-	_full = txt
-	_chars = 0
-	_typing = true
-	body.text = ""
-	index += 1
+	_paginate(txt)
+	index+=1
+	segment=0
+	_show_segment()
 
 ## A 键 / 点窗口：先把这句显示完，再翻下一句
 func advance() -> void:
 	# 正在逐字显示时，按 A 先把这句放完（哪怕是最后一句、正在等选择）
 	if _typing:
-		_typing = false
-		_chars = _full.length()
-		body.text = _full
+		_finish_typing()
+		return
+	if segment+1<segments.size():
+		segment+=1
+		_show_segment()
 		return
 	if ask_mode and index >= lines.size():
 		return
@@ -200,7 +250,7 @@ func advance() -> void:
 		_close()
 
 func is_waiting_answer() -> bool:
-	return ask_mode and index >= lines.size() and not _typing
+	return ask_mode and index >= lines.size() and not _typing and segment+1==segments.size()
 
 func _pick(yes: bool) -> void:
 	if not ask_mode:
@@ -210,7 +260,7 @@ func _pick(yes: bool) -> void:
 	_close()
 
 func _on_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
+	if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:
 		advance()
 
 var _blink := 0.0
@@ -221,16 +271,14 @@ func _process(delta: float) -> void:
 	if hint and hint.visible:
 		hint.modulate = Color(1, 1, 1, 0.45 + 0.55 * absf(sin(_blink * 3.2)))
 	if _typing:
-		_chars = mini(_chars + int(delta * 90.0) + 1, _full.length())
-		body.text = _full.substr(0, _chars)
-		if _chars >= _full.length():
-			_typing = false
-			if ask_mode and btn_yes:
-				btn_yes.visible = true
-				btn_no.visible = true
-				hint.text = ""
+		_typed+=delta*(38. if speed==0 else 112.)
+		_chars=mini(floori(_typed),_full.length())
+		body.visible_characters=_chars
+		if _chars>=_full.length():_finish_typing()
 
 func _close() -> void:
+	if is_queued_for_deletion():return
+	hide()
 	closed.emit()
 	queue_free()
 

@@ -63,6 +63,8 @@ def district(era,keys,base="lawn",path="trail",yards=True):
             apply(p)
             from .voices import greeting
             greeting(p)
+            from .housemates import fill
+            fill(p)
             if key_stub(p)=="black_city":
                 for w in p.warps:
                     tag=w["to"]["map"].split("_")[-1]
@@ -242,6 +244,12 @@ def city(p):
     rail(p,"iron",(15,27,20,27),(39,27,46,27),(14,49,20,49),(37,49,42,49))
     p.bed("rose",(14,20,15,26),(19,20,20,26),(39,25,40,26),(43,25,47,26),(23,50,25,50),(33,50,35,50))
     p.bed("iris",(19,50,20,51),(38,50,40,51),(14,14,16,14))
+    # Leave the market cutscene free at x=24..30. Short tree groups
+    # screen the service streets and shade the two south-facing benches.
+    from .groves import SPECIES
+    for i,(x,y) in enumerate([(21,52),(27,53),(32,53),(38,53),(42,20)]):
+        fixture(p,SPECIES[("beech","linden","alder")[i%3]],x,y,anchor=[24,48],depth=2,width=2)
+    p.bed("iris",(26,50,28,50),(31,50,32,50),(43,14,45,14))
     disc(p,29,25,27,("#4a5461","#89a1ae","#e9bd7a","#43587c"))
     local(p,22,37,"送货员","钟楼下是交易大厅。我每天沿这条路，给南边两栋公寓送货。",24,"right")
     local(p,39,40,"上班族","宝可梦中心就在北边。再往东拐，一直沿路灯走就是１４号道路的关口。",20,"up")
@@ -275,7 +283,29 @@ def terraces(p,pic):
             if p.dry[y,x] or (x<10 and y>49):continue
             bg.paste(surface(p.land[y,x],speckle(x,y,p.salt)%8),(16*x,16*y))
     bg.alpha_composite(pic)
+    from .boulevard import street
+    paving=(p.road=="slate") & p.dry
+    arr=np.array(bg)
+    street(arr,paving.repeat(16,0).repeat(16,1),base=(80,86,107))
+    bg=Image.fromarray(arr)
     d=ImageDraw.Draw(bg)
+    # Inset covers and narrow expansion joints give the asphalt scale.
+    for x,y in sorted(p.network):
+        if not paving[y,x]:continue
+        u=x*16;v=y*16
+        if not x%3 and paving[y,x-1]:d.line((u,v+1,u,v+14),fill="#4b5068")
+        if not y%2 and paving[y-1,x]:d.line((u+1,v,u+14,v),fill="#4a5264")
+        rim=[j for j in (-1,1) if not paving[y+j,x]]
+        for j in rim:
+            a=v+8+5*j
+            d.line((u,a,u+15,a),fill="#61697c")
+            if (x+3*y)%7==0:
+                d.rectangle((u+3,a-2,u+12,a+1),fill="#333a50")
+                for t in (4,7,10):d.line((u+t,a-1,u+t,a+1),fill="#89929a")
+    for x,y in [(23,29),(32,47),(13,17),(46,40),(50,25)]:
+        a=x*16+7;b=y*16+7
+        d.ellipse((a-5,b-5,a+5,b+5),fill="#444d61",outline="#72798a")
+        for j in (-2,1):d.line((a-3,b+j,a+3,b+j),fill="#626c80")
     # A continuous dropped kerb, interrupted at crossings and mats.
     for x,y in sorted(p.network):
         if p.road[y,x]!="slate":continue
@@ -455,6 +485,8 @@ def branch(p):
             colors=PALETTES[2]
             d=trim_room(pic,1,2,9,13,colors,floor="promenade",windows=[(1,2),(7,2)])
             carpet(d,(4,1,6,12),colors,1)
+            from .hearthpieces import route_tag
+            route_tag(d,88,117,14,colors,(0,-1))
             wood(d,128,153,143,207)
             d.rectangle((129,160,141,170),fill="#435769",outline="#302435")
             d.rectangle((131,162,139,167),fill="#7ae0de")
@@ -513,11 +545,12 @@ def raised_beds(p,pic,forest):
     if forest:
         out.paste(Image.fromarray(texture("fern",448,330,63)),(236,0))
         # A forest behind the oak, with no rectangular cleared 'label' behind it.
-        tree=sprite("tree")
+        from .windbreaks import tree
         for j in range(18,370,32):
             for i in range(235,652,32):
-                if p.fixed[j//16,i//16] and p.fixed[min(63,j//16+1),i//16]:
-                    out.alpha_composite(tree,(i-12,j-31))
+                x=i//16;y=j//16
+                if p.fixed[y,x] and p.fixed[min(63,y+1),x]:
+                    out.alpha_composite(tree(p,x,y,False),(i-11,j-31))
     else:
         a=np.array(out)
         a[:,:,:3]=np.array(a[:,:,:3],float)*[.68,.67,.73]

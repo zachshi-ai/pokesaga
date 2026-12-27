@@ -98,11 +98,61 @@ static func menu(g,run: Dictionary) -> void:
 	if kind=="tower":prompt+=" · "+("寻找守门训练家" if int(run.round)==0 else "挑战区域首领")
 	elif kind=="subway":prompt+=" · %d 连胜"%(int(run.start)+int(run.round))
 	else:prompt+=" · "+["第一轮","半决赛","决赛"][int(run.round)]
-	g._pick(prompt,["开始对战","暂时休息","退出挑战"],func(i):
+	var choices:=["开始对战","暂时休息","退出挑战"]
+	if kind in ["tower","subway"]:choices.insert(1,"步行上车" if kind=="subway" else "步行前往赛场")
+	g._pick(prompt,choices,func(i):
 		if i==0:next_battle(g,run)
-		elif i==2:g._pick("结束本次挑战？",["继续","结束"],func(n):
+		elif str(choices[i]).begins_with("步行"):walking_route(g,run)
+		elif choices[i]=="退出挑战":g._pick("结束本次挑战？",["继续","结束"],func(n):
 			if n==1:finish(g,run,false)
 			else:menu(g,run)))
+
+static func walking_route(g,run:Dictionary) -> void:
+	var era:=Field.era(g._flags())
+	var prefix:="unova_"+era+"_zone_"
+	var stops:=[]
+	var stage:=int(run.round)
+	var serial:=int(run.start)+stage+1
+	if run.kind=="subway":
+		var number:=SERVICES.find(run.mode)
+		if number<0:
+			menu(g,run)
+			return
+		var rail={"id":prefix+"76","title":"候车站台","door":number,
+			"hint":"%s　去 %d 号门"%[run.mode,number+1]}
+		var car={"id":prefix+"75","title":"对战车厢","hint":"第 %d 场　走到绿灯处就位"%serial}
+		if serial==(49 if "超级" in run.mode else 21):
+			car.opponent={"name":"南厦" if "双打" in run.mode else "北尚","unova_gfx":68,"role":"chief"}
+		stops=[rail,car]
+	elif run.kind=="tower" and era=="b2":
+		var tree:=location(g,"tower")=="白色树洞"
+		var rooms:=[480,482,485,487,492] if tree else [481,483,484,486,493]
+		var area:=int(run.area)
+		var door:=posmod(area-1+stage,3)
+		if stage==0:
+			stops.append({"id":prefix+str(rooms[0]),"title":"树洞前厅" if tree else "摩天楼前厅",
+				"hint":"第 %d 区　先找守门训练家"%area})
+		stops.append({"id":prefix+str(rooms[3 if stage==0 else 1]),"door":door,
+			"title":"枝叶间" if tree else "连廊","hint":"第 %d 区　左起第 %d 个入口"%[area,door+1]})
+		var arena={"id":prefix+str(rooms[2 if stage==0 else 4]),
+			"title":"守门人" if stage==0 else "首领厅","hint":"第 %d 区　就位后按 A"%area}
+		if area==10 and stage==1:arena.opponent={"name":"蕃石郎","unova_gfx":304,"role":"chief"}
+		stops.append(arena)
+	else:
+		menu(g,run)
+		return
+	var begin:=func():
+		if is_same(g.save_data.get(run.key),run) and int(run.round)==stage:next_battle(g,run)
+	var back:=func():
+		if is_same(g.save_data.get(run.key),run):menu(g,run)
+	var words:={
+		"host":"先去找守门训练家。赢了就能去首领厅。",
+		"ticket":"七场为一轮。想歇一会儿的话，可以回检票口。",
+		"climber":"看门上的灯，排了几个亮点就是第几扇门。",
+		"chief":"你已经走到我面前了。让我看看你们的默契吧！",
+		"opponent":"我准备好了，等你就位。",
+		"judge":"走到场地南边的绿灯处，双方就能开始。"}
+	load("res://scenes/challenge_walk.gd").new().begin(g,"unova",stops,serial,begin,back,"开始对战",words)
 
 static func enemy_set(key: String,row: Array,level: int) -> Dictionary:
 	var mon:=Battle.make_combatant(int(row[0]),level,row[1])

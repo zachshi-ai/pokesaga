@@ -19,6 +19,7 @@ func wing(x:int,y:int,room:int,parent:int,main:=false)->void:
 	pass_at(x,y,U if y==14 else D,room,6,12)
 	if not seek(7,8):return
 	await photo("room"+str(room))
+	read_at(7,10 if room==570 else 4,"up")
 	if main and not game._flags().get("us_b2_lunar",false):
 		for item in world.objects:
 			if item.has("unova_item"):
@@ -69,6 +70,8 @@ func mansion(taken:bool)->void:
 	seek(11,10)
 	await photo("west")
 	pass_at(29,15,L,511,29,20)
+	seek(18,27)
+	await photo("second-moon")
 	glimpse(21,16,taken)
 	seek(23,18)
 	await photo("balcony"+str(taken))
@@ -79,6 +82,8 @@ func mansion(taken:bool)->void:
 	seek(19,12)
 	await photo("east")
 	pass_at(29,15,L,514,29,20)
+	seek(18,27)
+	await photo("third-moon")
 	seek(18,22)
 	await photo("open")
 	glimpse(18,16,taken)

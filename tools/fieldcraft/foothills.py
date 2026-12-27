@@ -255,8 +255,7 @@ def gorge(p):
         (106,43,114,53),(107,53,117,67),(116,62,126,77),(96,47,102,54),
         (24,27,43,35),(99,70,117,83),(70,28,78,30))
     stone&=ndimage.binary_dilation(dry|wet,iterations=4)
-    margin=ndimage.binary_dilation(dry|wet,iterations=18)
-    uplands(p,dry,wet,green,dark,stone,margin)
+    uplands(p,dry,wet,green,dark,stone)
     boardwalk(p,spans,deck=(104,21,14,52))
     assert len(p.art["overpass"]["arches"])==4
 

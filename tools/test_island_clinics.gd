@@ -28,6 +28,8 @@ func buy(x:int,drink:bool)->void:
 		if not water or water.size.y<44:issue("no water");return
 		if not cups:await photo("order")
 		water.pressed.emit()
+		if game.save_data.money!=6000 or not shop.overlay:issue("drink payment before confirmation");return
+		shop.purchase.pressed.emit()
 		if game._bag_count("美味之水")!=old+1 or game.save_data.money!=5800:issue("payment")
 		else:cups+=1
 	else:shops+=1

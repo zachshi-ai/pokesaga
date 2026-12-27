@@ -43,6 +43,12 @@ static func local_cell(m: Dictionary, x: int, z: int) -> Array:
 	return at
 
 static func map_objects(m: Dictionary) -> Array:
+	# Local visits have their own footprints. Only the two practice
+	# floors place the source objects back in their original cells.
+	if m.has("facility_room"):
+		var kind:String=m.facility_room.get("trail_object","")
+		if kind.is_empty():return []
+		return m.objects.filter(func(obj):return obj.kind==kind).duplicate(true)
 	var result: Array=m.get("objects",[]).duplicate(true)
 	var era:=str(m.get("unova_era",""))
 	if not data().pickups.has(era):return result

@@ -68,13 +68,17 @@ func over(late:bool)->void:
 	pass_at(10,15,L,"driftveil_bridge",211,44)
 	read_at(207,45,"up")
 	watch(158,44)
+	await preload("walk_photo.gd").save(self,era+"-cable")
 	seek(135,47)
 	plume()
 	seek(127,47)
+	await preload("walk_photo.gd").save(self,era+"-middle")
 	read_at(132,45,"up")
 	watch(97,44)
 	read_at(49,45,"up")
+	await preload("walk_photo.gd").save(self,era+"-west")
 	pass_at(44,44,L,"driftveil",85,47)
+	await preload("walk_photo.gd").save(self,era+"-island")
 
 func chilled()->void:
 	if not seek(17,63):return
@@ -134,7 +138,7 @@ func yard(period:String)->void:
 			"u2_started":late,"u2_ferry":late,"u2_plasma_park":late,"u2_colress_4":late,
 			"u2_badge_4":late,"u2_champion":late},true)
 	for name in ["surf","hm_3","badge_1","badge_2","badge_3","badge_4","badge_6"]:game._flags()[prefix+name]=true
-	over(late)
+	await over(late)
 	if not late and issues.is_empty():chilled()
 	pass_at(85,47,R,"driftveil_bridge",44,44)
 	pass_at(211,44,R,"5",10,15)
@@ -151,8 +155,8 @@ func run()->void:
 	game._close_all_dialogs()
 	game.save_data.party=[load("res://core/party.gd").make(130,65,[33,57,70,127])]
 	world=game.world
-	yard("bw")
-	if issues.is_empty():yard("b2")
+	await yard("bw")
+	if issues.is_empty():await yard("b2")
 	Save.clear_test_slot()
 	if watched!=4 or denied!=2 or ice_runs!=10 or shadows!=2 or gathered!=11:report("incomplete")
 	print("UNOVA FREIGHT ","PASS" if issues.is_empty() else "FAIL"," steps=",steps," warps=",transitions,

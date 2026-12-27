@@ -6,11 +6,12 @@ has the campaign's story actors, battles or chapter transitions.
 from .island import Island, ISLANDS
 from .plan import Plan
 from .details import crossing, stairs, mosaic, harbor
-from .island_halls import medallion,portal,ICE,IRIS,AMBER,STEEL
+from .island_halls import medallion,portal,guide_line,ICE,IRIS,AMBER,STEEL
 from .skyline import skyline,runway,JETS
 from .ohana import House,tanks
 from .shops import JADE,DENIM,BAMBOO,PEARL,PLUM,COIN
 from .venues import Facade
+from . import research_floor as station
 
 
 class Excursion(Plan):
@@ -107,7 +108,7 @@ def bridge(p):
     medallion(p,16,15,3,JETS,"moon")
     mosaic(p,25,15,"#8271ba",15)
     runway(p,[[(0,15),(12,15)],[(15,11),(15,8)],[(15,5),(15,1)],[(20,15),(23,15)]],[])
-    p.people((17,12,"left"))
+    p.people((21,12,"left"))
     p.object("crystals",(11,11),(21,18))
     p.object("telescope",(25,13))
     p.notice(4,14,"向西回祭坛。日轮和月轮的光在这里汇合。")
@@ -173,18 +174,21 @@ def pavilion(im,u,v,home=False):
 def pier(p):
     from .island_waters import lift_house
     p.box("quay",(0,15,7,19),(5,3,33,22),(8,22,17,28),(24,20,32,26))
-    p.oval("limestone",(8,10,32,22))
+    p.box("pavers",(10,10,31,17),(11,17,15,24),(27,16,29,23))
     p.box("lawn",(20,4,32,8),(20,8,24,10),(6,11,8,13))
     p.exit("alola_pass_aether_dock")
     p.lane(3,(0,17),(11,17),(14,16),(30,16))
     p.lane(3,(13,10),(13,17),(13,26))
     p.lane(2,(30,16),(30,15),(23,15),(22,16))
-    p.box("limestone",(22,11,31,15))
+    p.box("pavers",(22,11,31,15))
     p.lane(3,(28,16),(28,24))
     p.lane(2,(20,16),(20,21))
-    p.plaza("limestone",(15,12,23,20))
+    p.plaza("pavers",(15,12,23,20))
     p.venue("aether_lobby",13,11,6,7,lift_house)
-    medallion(p,19,16,2,ICE,"lift",bed="limestone")
+    guide_line(p,[(1,17),(13,17),(13,12)],station.CYAN)
+    station.wayfinding(p,(6,17,"W",station.CYAN),(13,14,"N",station.CYAN))
+    station.zone(p,(22,11,31,14),"#b49a72",(239,191,94,40))
+    medallion(p,19,16,2,ICE,"lift",bed="pavers")
     p.people((14,25,"left"),(24,13),(29,13),(20,16,"left"))
     p.npcs[0]["lines"]=["这里是以太乐园西侧的观测码头。沿着白色扶栏往西走就能回到豪诺豪诺。"]
     p.prop("canvas",(24,12),(29,12))
@@ -192,6 +196,9 @@ def pier(p):
     p.prop("alola/facilities/dock_crane",(10,25),(31,23),size=(3,2))
     p.prop("alola/facilities/freight_green",(16,24),size=(3,2))
     p.prop("alola/facilities/freight_red",(25,22),size=(3,2))
+    p.rail("white",(8,22),(8,27))
+    p.rail("white",(32,24),(32,26))
+    p.rail("white",(17,25),(17,27))
     p.prop("sail",(16,32))
     p.prop("boat",(28,30))
     for a,b,y in [(6,10,14),(8,11,20),(15,18,21),(22,25,20),(31,33,19),(21,32,4)]:
@@ -212,7 +219,7 @@ def reception(p):
     portal(p,"conservation",13,4,"up",ICE)
     portal(p,"lab",3,11,"left",STEEL)
     r.mat((11,5,15,19),1)
-    r.mat((4,10,10,12),2,DENIM)
+    r.mat((4,10,11,12),1,JADE)
     medallion(p,13,12,2,ICE,"lift")
     p.people((18,9))
     r.desk(17,10,5)
@@ -224,7 +231,7 @@ def reception(p):
     for x in (5,18):
         r.couch(x,14,4)
         r.desk(x,16,4,0,service=False)
-    r.plants((9,4),(17,4),(2,18),(24,18),(6,7),(17,13),(22,13))
+    r.plants((9,4),(17,4),(2,18),(24,18),(3,7),(8,7),(17,13),(22,13))
     p.npcs[0]["lines"]=["北门去保护区，西边下到研究层，码头在正南。访客可以从保护区的另一端进阅览室。"]
     p.visitor(7,15,"实习员","schoolkid","我等爸爸回来。他答应让我看第一次放归时的照片。","right")
 
@@ -240,7 +247,9 @@ def laboratory(p):
         r.block(x,4,x+4,4)
         r.paint(tanks,x,4,5)
         r.desk(x,10,5,1,service=False)
+        r.paint(station.samples,x+(1 if x==3 else 2),10,int(x>10))
         r.appliance(x,7,3,"work")
+        r.paint(station.samples,x,7,int(x<10))
         r.library(x,13,4)
     r.pc(18,7)
     r.plants((2,4),(20,4),(9,13),(13,13))
@@ -260,18 +269,21 @@ def reserve(p):
     p.oval("lawn",(8,20,14,25))
     p.lane(3,(10,10),(10,14),(23,14),(28,14),(30,11))
     p.lane(2,(10,12),(5,13),(4,16),(4,22),(8,22),(10,24),k="trail")
-    p.lane(2,(17,14),(17,18),k="shell")
-    p.lane(2,(28,14),(35,15),(35,21),(31,23),(23,23),(23,14),k="teak")
+    p.lane(2,(17,15),(17,18),k="shell")
+    p.square("limestone",(9,11,11,15),(12,13,29,15),(29,12,31,15))
+    p.lane(2,(31,15),(35,15),(35,23),(23,23),(23,16),k="teak")
+    p.square("teak",(22,22,24,23),(34,15,35,23))
+    p.bed("iris",(26,21,28,21),(32,22,33,22))
     crossing(p,4,15,20,True,"white","plank")
     crossing(p,23,15,22,True,"white","teak")
     p.venue("lobby",30,11,5,7,pavilion)
     p.venue("aether_mansion",10,10,5,7,lambda im,x,y:pavilion(im,x,y,True))
     p.people((14,16,"right"))
     p.npcs[0]["lines"]=["玻璃房背风，花粉不容易吹走。保护区的长草里总有小家伙钻进钻出。"]
-    p.grove("palm",(2,3,3,8),(16,2,22,5),(35,1,37,5),(16,8,18,10))
+    p.prop("palm",(3,4),(2,8),(16,5),(19,3),(22,5),(36,4),(16,9))
     p.prop("palm",(2,12),(34,20),(23,11),(7,25),(37,11))
     p.prop("bench",(19,11),(31,16),(8,24),(27,25))
-    p.grove("palm",(19,24,21,26),(30,24,36,26))
+    p.prop("palm",(20,24),(33,26))
     p.bed("rose",(16,10,17,12),(19,11,22,12),(29,16,31,18))
     p.bed("iris",(9,16,12,17),(2,9,3,10),(35,8,36,10))
     p.field("shade",(16,5,23,11),(7,21,15,25),(33,8,38,14))
@@ -287,16 +299,23 @@ def reserve(p):
 def reading(p):
     r=House(p,(2,4,24,16),BAMBOO,[(4,2),(8,2),(16,2),(20,2)],floor="teak")
     r.exit("conservation",13,16)
-    r.mat((10,6,16,14),2,PEARL)
+    r.mat((11,6,15,14),2,PEARL)
+    r.mat((3,7,8,11),1,JADE)
     for x in (3,17):
         r.library(x,4,7)
-        r.couch(x+1,8,4)
-        r.desk(x+1,10,4,0,service=False)
+        if x==3:
+            r.couch(4,8,4)
+            r.desk(4,10,4,0,service=False)
+            r.paint(station.album,5,10)
+        else:
+            r.gems(18,8,5,2)
+            r.library(18,11,3)
+            r.plants((17,8),(23,8))
         r.library(x,14,5)
         r.plants((x+5,10),(x+6,15))
     r.plants((2,4),(24,4),(10,4),(16,4))
     r.gems(12,5,3,1)
-    p.people((10,12,"right"))
+    p.people((10,12,"left"))
     p.npcs[0]["lines"]=["靠窗放的是花园初建时的相册。那时还没有水池，只有一座小小的玻璃房。"]
     r.read(13,5,"玻璃柜里压着一朵永远不会枯萎的花。花瓣边缘能看到细密的针脚。")
     r.read(5,4,"相册的最后一页，两个孩子在门廊上排排坐，脚还够不到地面。")
@@ -378,7 +397,7 @@ def observation(p):
     medallion(p,19,13,3,JETS)
     medallion(p,19,24,2,IRIS,"rock")
     stairs(p,18,18,20,20)
-    p.people((15,23,"right"),(9,12),(9,16),(20,13,"left"))
+    p.people((15,23,"right"),(9,12),(9,16),(22,14,"left"))
     p.npcs[0]["lines"]=["观测塔的光停在了半路。你在外面遇到过会闪的接收器吗？"]
     p.prop("streetlamp",(5,13),(5,17),(16,10),(22,10),(27,16),(35,16),(38,6))
     p.prop("bench",(21,8),(24,17))

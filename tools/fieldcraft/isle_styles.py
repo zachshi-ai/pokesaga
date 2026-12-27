@@ -68,6 +68,57 @@ def wall(d,flow,level):
         d.line((x,35,x,40),GOLD,2)
 
 
+NUMBERS=("010110010010111","111001111100111","111001111001111",
+         "101101111001001","111100111001111")
+
+
+def drill(d,flow,level):
+    """The outer lanes carry the exercise even when two actors cover the seal."""
+    dark,mid,edge,lit,c=ICE if flow else WINE
+    # Repeat the floor number on the north wall and count motifs on both flanks.
+    for x in (93,177):
+        lo,hi=109-level*6,111+level*6
+        d.polygon([(x,lo-3),(x+9,lo+2),(x+9,hi-2),(x,hi+3),
+                   (x-9,hi-2),(x-9,lo+2)],mid,dark)
+        for i in range(level):
+            v=lo+7+12*i
+            if flow:
+                d.arc((x-7,v-5,x+1,v+4),10,169,edge,2)
+                d.arc((x,v-4,x+7,v+4),190,349,lit,2)
+            else:
+                d.polygon([(x-6,v+2),(x,v-4),(x+6,v+2),(x,v)],lit)
+                d.line((x-2,v+3,x+2,v+3),edge)
+    for x in (46,):
+        d.rectangle((x-9,12,x+9,40),dark,INK)
+        d.rectangle((x-7,14,x+7,38),c,edge)
+        for i,b in enumerate(NUMBERS[level-1]):
+            if b=="1":
+                u=x-4+3*(i%3);v=19+3*(i//3)
+                d.rectangle((u,v,u+2,v+2),lit)
+        for v in (12,39):d.line((x-10,v,x+10,v),GOLD,2)
+    # Waves gather into a whirlpool. The striking practice converges on a point.
+    if flow:
+        for i in range(level):
+            start=210+(360*i)//level
+            r=25 if level%2 else 26
+            d.arc((135-r,110-r,135+r,110+r),start,start+286//level,c,5)
+            d.arc((112,87,158,133),start,start+262//level,lit,1)
+        for i in range(level-1):
+            r=12+i*2
+            d.arc((135-r,110-r,135+r,110+r),16+90*i,101+90*i,mid,2)
+    else:
+        for side in (-1,1):
+            for h in range(level):
+                y=110+(h-(level-1)/2)*9
+                x=135+side*(21-int(abs(y-110)*.53))
+                d.polygon([(x+5*side,y-5),(x-5*side,y),(x+5*side,y+5),
+                           (x+2*side,y)],c)
+                d.line((x+3*side,y-5,x-5*side,y),lit)
+        if level==5:
+            d.polygon([(135,93),(148,110),(135,127),(122,110)],c,dark)
+    stroke(d,135,110,flow,lit if (level==5 and not flow) else c)
+
+
 def tatami(d,flow,level):
     dark,mid,edge,lit,c=ICE if flow else WINE
     ground=("#cece99","#d5cc8c","#cfc081","#e6c086","#dec387")[level-1]
@@ -85,8 +136,7 @@ def tatami(d,flow,level):
             d.line((u,76,u,143),c,2)
     for r,col in [(28,mid),(25,edge),(23,ground)]:
         d.ellipse((135-r,110-r,135+r,110+r),col)
-    stroke(d,135,110,flow,c)
-    for y in (89,131):d.line((127,y,143,y),dark,2)
+    drill(d,flow,level)
     for x in (65,205):
         for y in (72,145):d.line((x-2,y,x+1,y),lit,2)
 

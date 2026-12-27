@@ -28,6 +28,9 @@ func field()->void:
 	game._on_action()
 	await process_frame
 	if not choose("80 元"):return
+	if game.save_data.money!=800 or game._bag_count("橙橙果")!=old:issue("charged before confirmation")
+	if not choose("确认购买　80 元"):return
+	await process_frame
 	game._on_back()
 	await process_frame
 	if game.save_data.money!=720 or game._bag_count("橙橙果")!=old+1:issue("fruit purchase")

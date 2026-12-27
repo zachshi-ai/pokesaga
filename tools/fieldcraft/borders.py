@@ -600,9 +600,10 @@ def inland(p,im,d,name):
             for x in range(130):
                 j=15+y//16;i=x//16
                 if p.encounters[j,i] or not p.dry[j,i]:continue
-                if not 24<=y<80 and x>40:continue
+                if not p.is_lane((i,j)) and x>15:continue
+                if not 27<=y<79 and x>31:continue
                 k=speckle(x//3,y//2,25)
-                r=x-edge
+                r=x-edge+int(abs(y-51)*.44)
                 if r<0:
                     color=(213,115,98) if k%7>1 else (237,149,114)
                 elif r<32 and k%9<7-r//6:

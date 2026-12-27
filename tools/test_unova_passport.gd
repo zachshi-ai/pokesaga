@@ -90,6 +90,8 @@ func checks()->void:
 			if not seek(16,14):return
 			if world.step(Vector2i.RIGHT):report("walked off the open side");return
 			rails+=2
+		if not seek(15,16):return
+		await field_view("seal-"+str(index))
 		if index==5:
 			for lane in [16,17]:
 				summit(index,Vector2i(lane,8),Vector2i(lane,7),zone(361),Vector2i(16,20))
@@ -97,6 +99,8 @@ func checks()->void:
 				eastern+=1
 		summit(index,Vector2i(13,8),Vector2i(13,7),zone(356+index),Vector2i(x,20))
 		resume()
+	seek(15,14)
+	await field_view("seal-9")
 	seek(15,4)
 	leave(Vector2i.UP,"victory",48,65)
 	resume()
@@ -129,7 +133,7 @@ func run()->void:
 	game._flags().merge({"u1_started":true,"u1_surf":true,"u1_hm_3":true},true)
 	for i in range(1,9):game._flags()["u1_badge_"+str(i)]=true
 	route()
-	checks()
+	await checks()
 	Save.clear_test_slot()
 	if inspected!=10 or gates!=11 or eastern!=2 or rails!=2 or slopes!=2:report("short trip")
 	print("UNOVA PASSPORT ","PASS" if issues.is_empty() else "FAIL"," steps=",steps," transfers=",transitions,

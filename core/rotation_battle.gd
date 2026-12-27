@@ -24,6 +24,7 @@ func rotate(side: String, slot: int) -> bool:
 	if slot not in platform[side] or (team_a if side=="a" else team_b)[slot].fainted:return false
 	if side=="a":active_a=slot
 	else:active_b=slot
+	variant_seen.emit(side,cur_a() if side=="a" else cur_b())
 	return true
 
 func _do_switch(side: String,index: int,forced: bool=false) -> void:

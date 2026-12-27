@@ -18,7 +18,11 @@ func try_stock(row:Dictionary)->void:
 	else:mon.erase("status")
 	game._use_bag_item(nm)
 	await process_frame
-	if not choose(str(mon.name)+"  1/"+str(int(mon.max_hp))):return
+	if nm in ["橙橙果","樱子果","桃桃果"]:
+		if not choose("现在食用"):return
+		await process_frame
+	var suffix:="（麻痹）" if nm=="樱子果" else ("（中毒）" if not HP.has(nm) else "")
+	if not choose(str(mon.name)+"  1/"+str(int(mon.max_hp))+suffix):return
 	await process_frame
 	if game._bag_count(nm)!=old-1:issue("not used "+nm);return
 	if HP.has(nm):
@@ -59,6 +63,8 @@ func pay(n:Dictionary)->void:
 		var offers=ui.rows.find_children("*","Button",true,false)
 		if offers.size()!=3 or offers[i].text!="%d 元"%int(row.price):issue("wrong offers");return
 		offers[i].pressed.emit()
+		if not ui.overlay or game.save_data.money!=budget+int(row.price):issue("early purchase");return
+		ui.purchase.pressed.emit()
 		await process_frame
 		if game._bag_count(nm)!=bag[nm] or game.save_data.money!=budget:
 			issue("payment "+nm)

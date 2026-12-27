@@ -220,8 +220,24 @@ def lodge(p):
     p.linking([(11,11),(10,7),(10,6),(4,4),(3,7),(5,8),(10,7),(10,9),(12,9),(14,7),(14,9),(17,9),(11,11)])
     def render(pic):
         d=trim_room(pic,1,3,20,11,SPICE,windows=((7,2),(12,2)))
-        carpet(d,(3,5,9,7),PINE,3)
-        carpet(d,(4,8,7,10),BERRY,1)
+        # The west room is still empty before its first delivery. A
+        # joined inlaid floor outlines the music and reception area.
+        for a,b,c in ((56,63,"#a5754f"),(57,64,"#e7c288"),(60,67,"#c38e5e")):
+            d.rectangle((a,b,205-a,246-b),outline=c)
+        for x in (63,141):
+            for y in (70,176):
+                d.polygon([(x-4,y),(x,y-4),(x+4,y),(x,y+4)],outline="#996947",fill="#f9d68b")
+                d.point((x,y),fill="#976040")
+        # Drapes frame the supplied windows. No lamp, plant or furniture
+        # item is placed before it is actually bought.
+        for x in (112,192):
+            d.line((x-6,15,x+36,15),fill="#6f443e",width=2)
+            for a,sign in ((x-4,1),(x+34,-1)):
+                d.polygon([(a,16),(a+sign*7,16),(a+sign*4,31),(a+sign*7,39),(a,40)],
+                          fill="#498d86",outline="#464550")
+                d.line((a+sign*2,18,a+sign*2,28),fill="#82bd9c")
+                d.line((a,32,a+sign*5,32),fill="#ffcc77")
+        carpet(d,(4,5,7,10),PINE,1)
         carpet(d,(10,5,15,9),INDIGO,1)
         carpet(d,(17,6,19,9),BERRY,2)
         # The paper order form is always available, on a sample stand

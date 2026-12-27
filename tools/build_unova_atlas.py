@@ -133,6 +133,8 @@ def publish():
     legacy = json.loads((ROOT/"world_destinations.json").read_text())["regions"]["unova"]
     output = {era:build(era, legacy) for era in ("bw","b2")}
     (ROOT/"unova_atlas.json").write_text(json.dumps(output, ensure_ascii=False, separators=(",",":"))+"\n")
+    from build_street_guide import publish as publish_directory
+    publish_directory()
 
 if __name__ == "__main__":
     publish()

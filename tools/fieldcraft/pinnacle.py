@@ -90,6 +90,8 @@ def league(p):
     local(p,50,48,"挑战者","我喜欢在喷泉边安静一会儿，想想第一场让谁出战。",25,"left")
     local(p,13,52,"休息中的训练家","跨过山脊之后，终于能歇一歇了。",46,"right")
     disc(p,31,51,32)
+    from .alpenglow import gate
+    gate(p)
     p.depth.append(approach)
     medallion(p,28,58,"down")
     enclosing_wall(p,{(x,y-1) for x,y in p.ports})
@@ -114,17 +116,8 @@ def arcades(p):
     """Recessed arena behind the plinth, with carved stone sides."""
     def outline(pic):
         d=ImageDraw.Draw(pic)
-        # Darken only the part outside circulation. Shells are drawn
-        # behind stairs and inside walls, never over the marked routes.
-        for x,y in sorted(p.hard):
-            if not (0<=x<64 and 0<=y<64):continue
-            a,b=16*x,16*y
-            d.rectangle((a,b,a+15,b+15),fill=INK)
-            if 30<=x<=32 and 42<=y<=44:continue
-            if speckle(x,y,12)%3==1:
-                d.line((a+3,b+1,a+4,b+3,a+3,b+4),fill="#4a4664")
-            if y==30 and x in range(28,36):
-                d.rectangle((a,b,a+15,b+15),fill=DEEP)
+        from .scarp import parapets
+        parapets(p,pic)
         vaulted_walls(p,pic)
         for x,y in ((16,42),(22,42),(40,42),(46,42),(21,33),(27,33),(35,33),(41,33)):
             u,v=16*x+8,16*y-6
@@ -291,15 +284,21 @@ def staircase(pic):
     d=ImageDraw.Draw(pic)
     def band(y,x):
         # A new riser is interrupted at each of the two landing balconies.
-        ink=INK if y%6==4 else "#793952"
+        step=8<=y//16<23 or 30<=y//16<51 or 59<=y//16<69
+        ink=INK if step and y%8==7 else "#793952"
         d.line((x-21,y,x+21,y),fill=ink)
-        d.line((x-15,y,x+15,y),fill="#b75561" if y%6<4 else "#9a4859")
+        body=("#d48678" if y%8==0 else "#a04755" if y%8>=6 else "#bd5b61") if step else "#ae505c"
+        d.line((x-15,y,x+15,y),fill=body)
         for side in (-1,1):d.point((x+side*18,y),fill=LIGHT)
     for y in range(16*2,16*73):
         band(y,31*16+8)
     for y in range(16*73,16*80):
         band(y,31*16+8-(y-16*73)//7)
     for y in (16*26,16*53):
+        for a in (484,524):
+            d.line((a,y-8,a,y+24),fill=GOLD)
+        for c,r in ((METAL,13),(IVORY,11),("#923e52",9),(GOLD,5)):
+            d.polygon([(504-r,y+8),(504,y+8+r),(504+r,y+8),(504,y+8-r)],fill=c)
         for u in ((21,25,29,34,38,42) if y==16*26 else (25,29,34,38)):
             pillar(d,u*16+8,y-10,35,True)
         for j in (-1,1):
@@ -386,6 +385,8 @@ def elite(p):
     else:
         p.linking([(15,29),(15,9)])
     medallion(p,15,30,"down")
+    from .alpenglow import seat
+    seat(p,name)
 
 
 @district("bw b2","champion_room","promenade","promenade",yards=False)
@@ -436,6 +437,7 @@ def castle(p):
     p.data["street_plan"]=1
     from .skyhall import hall
     hall(p)
+    p.art["field_framing"]={"zoom":1.54,"views":[[25,19,14,12,49,1.34],[11,12,11,13,18,1.31]]}
     p.lane(3,(25,20),(25,16),(11,16),(11,5),(42,5),(42,4),(43,4))
     p.existing((0,0,63,31))
     medallion(p,25,20,"down")
@@ -447,7 +449,7 @@ def castle(p):
 def terraces(p):
     """Follow the cut stone at every edge of the ascent. Both flights
     share a marble centre strip with landings under the colonnades."""
-    from .relief import ledge
+    from .scarp import ranges
     from .colonnade import SAND,SHADE,GRAY,WALL
     def paint(pic):
         d=ImageDraw.Draw(pic)
@@ -457,11 +459,7 @@ def terraces(p):
             if len(r)==0:heights.append((31,31));continue
             # Ignore sealed fragments outside the mouth of the stair.
             heights.append((int(r[0]),int(r[-1])))
-        d.rectangle((0,0,pic.width-1,pic.height-1),fill="#6d5b70")
-        for j in range(0,pic.height+32,16):
-            for i in range(0,pic.width,31):
-                var=speckle(i,j)
-                ledge(d,i+var%5-3,j+var%8,"crag",var)
+        ranges(pic)
         for y,(first,last) in enumerate(heights):
             v=y*16
             if y<3:continue
@@ -543,7 +541,8 @@ def triumph(p):
     the current league round, separate from the permanent hall records."""
     from .mercantile import plaque
     late=p.region=="b2"
-    p.art["field_framing"]={"zoom":1.62 if late else 1.58}
+    from .alpenglow import champion as frame
+    frame(p,late)
     s=58 if late else 25
     crest=tuple(FORK)
     cases=(7,11,21,25)
@@ -597,6 +596,8 @@ def triumph(p):
                     x=u+int((264-u)*.04)
                     y=(16+j*5)*16
                     pennant(d,x,y,43,theme)
+        from .alpenglow import doorframe
+        doorframe(d,bottom,late)
         # The three real return lanes read as a single broad doormat.
         d.rectangle((240,bottom,287,bottom+14),fill=dark,outline=INK)
         d.rectangle((242,bottom+1,285,bottom+13),fill=cloth,outline=LIGHT)

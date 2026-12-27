@@ -175,13 +175,19 @@ func stride(k:Array)->void:
 		transits[kind]=transits.get(kind,0)+1
 	if from.z!=to.z:transitions+=1
 
+var rift_views := 0
+
 func circuit(start:Vector3i)->void:
 	begin(start)
 	for i in wants.size()+1:
 		if not issues.is_empty():return
 		var route:=plan(position(),start,true)
 		if route.is_empty():break
-		for k in route:stride(k)
+		for k in route:
+			stride(k)
+			if position().z==3 and rift_views<4 and not world.surfing and steps%7==0:
+				rift_views+=1
+				await preload("walk_photo.gd").save(self,"causeway-"+str(rift_views))
 	if issues.is_empty():
 		for k in plan(position(),start):stride(k)
 
@@ -353,8 +359,8 @@ func run()->void:
 		var returning:=flood(backward)
 		for point in links:
 			if not arriving.has(point) or not returning.has(point):report("dead end "+str(point))
-		circuit(FIRST)
-		circuit(LAST)
+		await circuit(FIRST)
+		await circuit(LAST)
 		if covered.size()!=boards_checked:report("unused crossings "+str(boards_checked-covered.size()))
 		for key in cleared:f.erase(key)
 		portal()

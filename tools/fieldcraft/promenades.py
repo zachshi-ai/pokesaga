@@ -278,12 +278,14 @@ def thickets(p):
     the gatehouse, leaving just the small entry platform on the trail."""
     from .airstrip import woodland
     woodland(p)
+    from .windbreaks import tree
     def woods(pic):
         for x in range(0,44,2):
             for y in (58,60,62,64,66):
                 if y==58 and 16<=x<=22:continue
                 if x>=28 and y==58:continue
-                pic.alpha_composite(sprite("tree"),(16*x,16*y-32))
+                leaf=tree(p,x,y,False)
+                pic.alpha_composite(leaf,(16*x,16*y+16-leaf.height))
         key,x,y=p.art["scene"]
         tile=sprite(key).crop((61*16,3*16,62*16,4*16))
         for i in range(36,51):

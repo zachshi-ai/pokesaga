@@ -73,14 +73,9 @@ static func fuse(party: Array, base_idx: int, part_idx: int, form: String) -> St
 	var f: Dictionary = Data.form_of(int(base.get("species_id", 0)), form)
 	if f.is_empty():
 		return ""
-	var keep_hp := float(int(base.get("hp", 0))) / float(maxi(1, int(base.get("max_hp", 1))))
-	base["form"] = form
 	base["fused_part"] = (part as Dictionary).duplicate(true)
-	base["name"] = "%s（%s）" % [String(Data.species_of(int(base.get("species_id", 0))).get("name", "?")),
-		String(f.get("label", ""))]
-	PartyScript.recalc(base, false)
-	base["hp"] = clampi(int(round(keep_hp * float(int(base["max_hp"])))), 1, int(base["max_hp"]))
-	base["hp_text"] = "%d/%d" % [int(base["hp"]), int(base["max_hp"])]
+	base["fusion_ability"]=base.get("ability",0)
+	PartyScript.set_form(base,form)
 	party[base_idx] = base
 	party.remove_at(part_idx)
 	return String(base["name"])
@@ -100,10 +95,8 @@ static func unfuse(party: Array, idx: int) -> String:
 		return "队伍满了，先腾一个位置。"
 	var part: Dictionary = mon["fused_part"]
 	mon.erase("fused_part")
-	mon["form"] = ""
-	var sp: Dictionary = Data.species_of(int(mon.get("species_id", 0)))
-	mon["name"] = String(sp.get("name", mon.get("name", "?")))
-	PartyScript.recalc(mon, false)
+	PartyScript.set_form(mon,"")
+	_restore_trait(mon,"fusion_ability")
 	party[idx] = mon
 	party.append(part)
 	return "%s 分离出了 %s" % [String(mon["name"]), String(part.get("name", "?"))]
@@ -157,23 +150,37 @@ static func form_for_item(sid: int, held: String) -> String:
 			return "LANDORUS_THERIAN" if held == "REVEAL_GLASS" else ""
 	return ""
 
+static func _restore_trait(mon:Dictionary,field:String)->void:
+	var former_id:=int(mon.get(field,0))
+	mon.erase(field)
+	if former_id!=0 and Data.abilities.has(former_id):
+		mon.ability=former_id
+		mon.ability_name=Data.abilities[former_id].name
+
 ## 队伍里带上道具就地变形态；返回提示文案，没变化返回空
-static func apply_held_form(mon: Dictionary) -> String:
-	var sid := int(mon.get("species_id", 0))
-	var want := form_for_item(sid, String(mon.get("held", "")))
-	if want == "" or want == String(mon.get("form", "")):
+static func apply_held_form(mon:Dictionary,previous_item:="")->String:
+	var sid:=int(mon.get("species_id",0))
+	var current:=str(mon.get("form",""))
+	var want:=form_for_item(sid,str(mon.get("held","")))
+	var previous:=form_for_item(sid,previous_item)
+	var removing:=want.is_empty()
+	if want==current:
+		if not removing and previous.is_empty() and not mon.has("before_held_form"):mon["before_held_form"]=current
 		return ""
-	var f: Dictionary = Data.form_of(sid, want)
-	if f.is_empty():
+	# The glass can also be used by a field event. Only undo a form
+	# supplied by the item we have just taken away.
+	if want.is_empty():
+		if previous.is_empty() or current!=previous:return ""
+		want=str(mon.get("before_held_form",""))
+		mon.erase("before_held_form")
+	elif Data.form_of(sid,want).is_empty():
 		return ""
-	var ratio := float(int(mon.get("hp", 0))) / float(maxi(1, int(mon.get("max_hp", 1))))
-	mon["form"] = want
-	mon["types"] = f.get("types", mon.get("types", []))
-	mon["name"] = "%s（%s）" % [String(Data.species_of(sid).get("name", "?")), String(f.get("label", ""))]
-	PartyScript.recalc(mon, false)
-	mon["hp"] = clampi(int(round(ratio * float(int(mon["max_hp"])))), 1, int(mon["max_hp"]))
-	mon["hp_text"] = "%d/%d" % [int(mon["hp"]), int(mon["max_hp"])]
-	return "%s 变成了%s形态！" % [String(Data.species_of(sid).get("name", "?")), String(f.get("label", ""))]
+	elif not mon.has("before_held_form"):
+		mon["before_held_form"]="" if previous==current else current
+		if previous.is_empty():mon["before_held_ability"]=mon.get("ability",0)
+	PartyScript.set_form(mon,want)
+	if removing:_restore_trait(mon,"before_held_ability")
+	return "%s 变回了原来的样子。"%mon.name if want.is_empty() else str(mon.name)+" 改变了形态！"
 
 ## 洛托姆换家电：只对判定为洛托姆的那只生效，体力按比例保留
 static func rotom_slots(party: Array) -> Array:

@@ -26,7 +26,11 @@ func soundstage_tour()->void:
 	era="b2"
 	db.set_unova_era(era)
 	game._flags().merge({"u1_started":true,"u1_ghetsis":true,"u2_started":true,"u2_starter":501,"u2_badge_2":true},true)
-	load_walk("film",Vector2i(44,19))
+	load_walk("film",Vector2i(31,50))
+	if not seek(30,58):return
+	await photo("rose_walk")
+	if not seek(31,52):return
+	await photo("entrance")
 	for x in [42,43,47,48]:read_at(x,23,"up")
 	read_at(31,9,"up")
 	await photo("movie_set")
@@ -43,6 +47,8 @@ func soundstage_tour()->void:
 	seek(3,6)
 	if world.can_step(L):report("guard absent");return
 	guards_checked+=1
+	read_at(8,15,"up")
+	await photo("wardrobe")
 	seek(14,15)
 	await photo("reception")
 	pass_at(14,12,U,567,14,16)
@@ -92,6 +98,8 @@ func soundstage_tour()->void:
 	pass_at(2,6,L,586,17,16)
 	guards_checked+=1
 	for x in [6,10,14]:read_at(x,7,"up")
+	read_at(16,14,"up")
+	await photo("costumes")
 	seek(10,11)
 	await photo("dressing")
 	pass_at(17,16,R,568,3,6)
@@ -116,7 +124,7 @@ func run()->void:
 	world=game.world
 	await soundstage_tour()
 	Save.clear_test_slot()
-	if not filming_complete or guards_checked!=3 or journal_read!=2 or signs!=8:report("incomplete")
+	if not filming_complete or guards_checked!=3 or journal_read!=2 or signs!=10:report("incomplete")
 	print("UNOVA STUDIO ","PASS" if issues.is_empty() else "FAIL"," steps=",steps," warps=",transitions,
 		" film=",filming_complete," archive=",journal_read," guards=",guards_checked," signs=",signs," saves=",restores)
 	game.queue_free()

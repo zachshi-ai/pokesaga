@@ -46,7 +46,10 @@ def malie(p):
     p.arch(39,38)
     p.object("tea",(7,19),(43,15))
     p.object("sea_lantern",(3,30),(13,30),(26,30))
-    p.prop("bench",(20,12),(31,11),(29,26))
+    p.prop("bench",(20,12),(31,11),(29,26),(36,32))
+    p.rail("white",(36,28),(36,30))
+    p.bed("iris",(33,27,35,29),(35,34,37,36))
+    p.prop("streetlamp",(37,36))
     p.prop("streetlamp",(10,21),(29,17),(37,22),(14,26))
     p.grove("tree",(0,1,6,4),(16,0,22,3),(28,0,37,3),(0,16,4,20),(41,20,47,32),(31,24,36,30))
     p.prop("bamboo",(9,13),(20,11),(21,10),(29,10),(39,14),(45,17),(33,32))
@@ -92,8 +95,8 @@ def heahea(p):
     p.box("bluff",(29,37,33,38),(29,38,34,39))
     p.box("bluff",(32,35,37,37))
     p.box("teak",(78,11,80,15))
-    p.rail("piling",(78,12),(78,15))
-    p.rail("piling",(80,12),(80,15))
+    p.rail("piling",(78,12),(78,14))
+    p.rail("piling",(80,12),(80,14))
     p.exit("heahea_beach",(0,9),kind="shell")
     p.exit("4",(70,0),kind="trail")
     p.exit("6",(93,8),kind="trail")
@@ -123,6 +126,13 @@ def heahea(p):
     p.lane(2,(72,8),(72,13),(69,18),(69,23),k="trail")
     p.lane(2,(87,8),(88,12),(88,19),(84,23),k="trail")
     p.lane(2,(79,10),(79,8),k="trail")
+    # End the pond walk at a fishing platform, distinct from the ferry gates.
+    p.square("teak",(79,10,79,15))
+    p.box("teak",(77,14,81,16))
+    p.rail("piling",(77,16),(81,16))
+    p.rail("piling",(77,14),(77,15))
+    p.rail("piling",(81,14),(81,15))
+    p.notice(81,10,"池边观鱼台　东北小路通往６号道路，南岸是度假地的花架。")
     p.lane(3,(8,27),(57,27),(64,23),(67,23))
     p.lane(3,(39,27),(39,38))
     p.square("promenade",(34,37,40,39))
@@ -135,6 +145,10 @@ def heahea(p):
     p.lane(2,(21,20),(21,27),k="trail")
     p.lane(2,(60,11),(60,17),k="trail")
     p.arch(39,34,"stone_arch")
+    p.square("promenade",(66,15,70,17),(65,21,70,24))
+    p.verge("lawn",(67,18,68,20),(71,20,73,21))
+    p.bed("rose",(67,18,68,20),(71,20,73,21))
+    p.palms((64,20),(71,19))
     # Group the market around a clock, and leave the crossings clear for actors.
     p.object("clockface",(46,24))
     p.square("promenade",(44,24,48,26))
@@ -284,6 +298,8 @@ def konikoni(p):
     mosaic(p,26,28,"#ae6750")
     p.notice(28,47,"西侧是丽姿的宝石店，东侧是宝可梦中心。沿摊位往北走是摄影俱乐部。")
     p.notice(21,22,"石阶通往北边的岬角。风大，小心帽子！")
+    p.visitor(24,40,"帮厨","woman","趁热把糖裹上去，晾凉了才不会掉。你看，最上层已经好了。","down")
+    p.visitor(29,28,"染布师","gentleman","这两件围裙上绣的记号不同。要是送反了，摊主得追着我跑两条街。","right")
     p.visitor(20,34,"磨石师","ruin_maniac","要分辨两颗石头的颜色，我就带它们到灯塔下，趁天还亮的时候看。","left")
     p.visitor(15,28,"香料商","aroma_lady","来闻闻！从欧哈纳镇送来的香草，傍晚才会磨成粉。")
     p.visitor(10,41,"等潮的渔夫","fisherman","鱼总躲在码头的影子里。我站得太近，它们就散了。","left")
@@ -322,7 +338,15 @@ def paniola(p):
     p.rail("piling",(1,17),(3,17))
     p.house("center_paniola",22,10,"center")
     p.house("paniola_salon",34,16,"alola/streets/malasada_shop",1)
-    p.plaza("trail",(21,16,30,23))
+    p.plaza("trail",(23,17,28,21))
+    p.verge("meadow",(16,16,18,17),(19,19,21,21),(27,21,29,23),(30,18,32,19),
+            (37,15,39,16),(23,23,24,24),(26,26,28,27))
+    p.bed("rose",(19,19,20,20),(27,21,29,22),(30,18,32,19),(23,23,24,24))
+    p.prop("hay",(17,16),(38,15))
+    p.rail("fence",(28,23),(30,23))
+    p.rail("fence",(30,19),(32,19))
+    p.rail("fence",(22,26),(22,28))
+    p.rail("fence",(42,11),(42,14))
     p.square("plank",(20,10,24,11),(30,16,37,17))
     crossing(p,21,30,37,True,"fence","plank")
     farm_shed(p,15,9)
@@ -384,7 +408,7 @@ def tapu(p):
     p.exit("14",(46,33))
     p.exit("lanakila",(42,0),kind="snowpath")
     p.lane(3,(0,8),(10,8),(16,14),k="trail")
-    p.lane(3,(15,14),(51,14))
+    p.lane(3,(15,14),(51,14),k="dirt")
     p.lane(3,(42,0),(42,9),k="snowpath")
     p.lane(3,(42,9),(42,14),(46,19),(46,33))
     p.lane(3,(31,14),(31,19),(33,21),(40,21),(45,23))
@@ -392,8 +416,35 @@ def tapu(p):
     p.lane(2,(30,14),(30,10),(36,10))
     p.house("center_tapu",36,20,"center",1)
     p.square("quay",(34,20,38,21))
-    p.plaza("ash",(34,12,40,16))
+    p.plaza("dirt",(34,12,40,16))
+    p.road[(p.road=="ash")|(p.road=="trail")]="dirt"
     p.object("memorial",(34,9))
+    # Only the smoky foundation has survived. Occupy the broken plinth,
+    # not a full house: the resident who remembers it can stand beside it.
+    from .plan import cells
+    from .venues import Facade
+    ruins=cells(22,10,25,11)
+    p.hard.update(ruins)
+    p.cover.update(ruins)
+    def hearth(im):
+        f=Facade(im,24*16,12*16-1)
+        for n in range(5):
+            t=-31+n*12
+            f.fill(t,-9,t+12,-1,"#8a7471","#4b4554")
+            f.fill(t+1,-8,t+11,-7,"#b69c85")
+        for i in range(3):
+            f.fill(-29,-15-i*6,-15,-9-i*6,"#665461","#3c404f")
+            f.fill(-28,-14-i*6,-17,-13-i*6,"#a48778")
+            f.fill(-25+i%2*3,-12-i*6,-24+i%2*3,-10-i*6,"#3f363a")
+        f.poly([(-18,-9),(16,-22),(28,-15),(28,-11),(17,-16),(-10,-7)],"#595365","#383344")
+        f.fill(-3,-18,2,-3,"#615354","#3b3e50")
+        f.fill(18,-15,22,-3,"#806454","#3b3e50")
+    p.feature(hearth)
+    p.grove("fir",(38,6,40,10),(44,5,48,8))
+    p.prop("tree",(5,10),(18,9),(25,24),(32,25))
+    p.bed("iris",(32,10,34,11),(28,23,29,24),(39,24,42,25))
+    p.rail("iron",(17,11),(20,11))
+    p.prop("cairn",(19,10),(26,18),(48,20))
     p.object("broken_sign",(14,9),(42,26))
     p.prop("boulder",(25,9),(23,23),(50,28),(39,10),(20,16),(13,25))
     p.prop("standing",(27,19),(25,20),(12,7))
@@ -443,6 +494,12 @@ def hano(p):
     p.lane(2,(7,16),(5,19),(7,22),(17,22))
     p.lane(2,(3,16),(3,8),(13,8),(16,11),k="shell")
     p.object("pergola",(9,21),(8,7))
+    p.square("promenade",(6,7,10,9),(7,21,11,23))
+    p.rail("white",(1,12),(1,14))
+    p.rail("white",(1,18),(1,20))
+    p.bed("rose",(11,5,13,6),(6,19,7,20),(2,10,2,13),(23,24,25,24))
+    p.prop("bench",(13,6),(26,24))
+    p.visitor(8,8,"迎宾员","clerk","从这里往东，喷泉后面是观测连廊。要去海滩，就沿着罗盘上朝南的箭头走。","down")
     p.prop("fountain",(17,11))
     p.lane(3,(14,13),(14,10),(17,9))
     p.lane(3,(20,13),(20,9))
@@ -502,6 +559,22 @@ def seafolk(p):
     for x,top,bottom in [(3,13,19),(6,15,19),(8,19,22),(21,19,22),(39,18,23),(51,19,25),
                          (26,3,7),(38,3,7),(55,6,8),(57,6,8)]:
         p.rail("piling",(x,top),(x,bottom))
+    def pennants(im):
+        from PIL import ImageDraw
+        q=ImageDraw.Draw(im)
+        for x,y,band in [(12,25,"#a24a76"),(32,10,"#357f81"),(45,25,"#ae4e43")]:
+            a=x*16+8;b=y*16+6
+            q.rectangle((a-30,b-6,a+30,b+6),fill=band,outline="#593f44")
+            for u in range(a-24,a+28,12):
+                q.line((u-4,b+2,u,b-2,u+4,b+2),fill="#ffe7a4",width=2)
+        for x,band in [(4,"#376478"),(14,"#628151"),(56,"#6b5c8d")]:
+            a=x*16+8;b=12*16+8
+            for r,c in [(20,"#573a43"),(18,"#ebbd79"),(16,band)]:
+                q.ellipse((a-r,b-r,a+r,b+r),fill=c)
+            q.line((a-10,b-1,a-6,b+6,a+6,b+6,a+10,b-1,a-10,b-1),fill="#f7ebbd",width=2)
+            q.polygon([(a-5,b-4),(a,b-11),(a,b-4)],fill="#ffec9d")
+            q.polygon([(a+2,b-3),(a+2,b-12),(a+8,b-3)],fill="#ffec9d")
+    p.feature(pennants)
     p.object("easel",(17,22))
     p.object("barrel",(10,25),(28,4),(41,22))
     p.object("sea_lantern",(7,11),(13,8),(21,14),(36,8),(48,20),(53,13))
@@ -573,6 +646,9 @@ def royal(p):
     crossing(p,49,53,59,False,"white","teak")
     p.box("quay",(43,35,52,42))
     p.square("rose",(43,35,52,42))
+    p.grove("tree",(72,17,76,22),(75,52,79,55),(60,54,63,57),(16,32,19,35))
+    p.bed("mix",(72,21,75,23),(76,55,79,57),(60,58,63,59))
+    p.rail("white",(72,19),(72,22))
     p.rail("white",(45,35),(52,35))
     p.rail("white",(49,42),(51,42))
     p.prop("fountain",(16,56),(68,26),(73,50))
@@ -656,7 +732,7 @@ def po(p):
     p.box("wall",(3,94,18,96),(26,94,44,96))
     p.river("canal",4,(0,70),(10,70),(23,68),(29,62),(41,62),(46,58))
     p.river("canal",3,(28,65),(26,75),(24,83),(35,88),(46,86))
-    p.oval("pool",(5,56,12,67),(34,78,40,84),(16,31,22,34))
+    p.oval("pool",(5,56,12,67),(34,78,40,84),(21,30,24,34))
     p.oval("ash",(10,79,22,92),(24,50,36,57),(30,26,40,35))
     p.exit("17",(22,105),kind="ash")
     p.lane(3,(22,105),(22,94),(17,88),(14,84),(14,61),(18,57),(32,57),k="ash")
@@ -689,17 +765,28 @@ def po(p):
     p.square("plank",(30,83,33,90))
     p.rail("iron",(29,85),(29,88))
     p.rail("iron",(34,85),(34,89))
+    p.rail("iron",(31,81),(33,81))
+    p.fences.pop((30,81),None)
+    p.rail("iron",(16,80),(17,80))
+    p.verge("pine",(19,83,20,84),(13,88,14,89),(17,90,19,91),(21,88,23,89))
+    p.prop("stump",(22,88),(13,89),(5,85))
+    p.bed("iris",(17,90,19,91),(20,88,22,89),(14,86,15,87))
     p.venue("shady_house",23,15,5,8,mansion)
-    p.square("slate",(20,15,26,17))
+    p.square("slate",(15,15,31,18))
+    p.verge("shadow",(18,19,20,20),(26,19,28,20))
+    p.bed("iris",(18,19,20,20),(26,19,28,20))
+    p.grove("tree",(11,8,14,12),(31,9,35,13))
     p.arch(22,97,"stone_arch")
-    for x,y,hue in [(9,23,0),(35,23,1),(14,34,2),(27,32,1),(36,39,0),(7,46,1),(20,41,0),
-                   (10,54,2),(26,46,1),(38,54,0),(20,62,1),(39,70,1),(10,88,2),(20,80,0),
-                   (30,97,1),(39,79,0),(9,94,1)]:
+    for x,y,hue in [(9,23,0),(35,23,1),(13,34,2),(27,30,1),(36,39,0),(7,46,1),(20,41,0),
+                   (10,54,2),(26,46,1),(38,54,0),(20,63,1),(39,70,1),(11,88,2),(19,80,0),
+                   (31,80,0),(6,93,1)]:
         boarded(p,x,y,hue)
     for x,y in [(10,78),(25,50),(24,25),(5,35),(12,30),(17,102)]:
         p.object("broken_sign",(x,y))
     p.prop("streetlamp",(15,16),(31,16),(17,26),(21,26),(26,34),(28,45),(33,45),(34,53),
            (16,61),(12,73),(15,78),(19,88),(26,98),(18,98),(30,18),(8,40))
+    p.rail("iron",(28,97),(32,97))
+    p.rail("iron",(36,80),(36,83))
     p.prop("stump",(13,9),(33,9),(13,45),(40,29),(8,52),(42,65),(8,83),(28,92),(15,101))
     p.prop("crate",(14,23),(33,34),(6,39),(20,46),(34,42),(15,55),(38,60),(12,65),
            (28,79),(6,90),(37,90),(14,94),(34,98),(18,86),(41,26))

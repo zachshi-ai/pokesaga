@@ -337,6 +337,9 @@ def station(p):
         neighbors(p,{(11,4):("候车人","站外就是木栈道。坐车的人在左边的服务台排队。")})
     d=next(n for n in p.npcs if n.get("unova_gfx")==76)
     d.update(name="接驳员",marine_service=True,lines=["要去隧道的另一头吗？"])
+    from .relic import start
+    start(p,(5,10) if south else (4,5))
+    p.art["field_framing"]={"zoom":1.74}
     p.depth.append(lambda pic:concourse(pic,p,south))
     for w in p.warps:
         if w["to"]["map"]=="unova_marine_tube":

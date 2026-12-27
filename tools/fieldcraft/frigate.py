@@ -110,12 +110,15 @@ def relay(p):
     floor=main|wings
     mask=patch(p)
     for x,y in floor-{(9,5),(13,5),(9,14),(13,14)}:mask[y,x]=True
-    decks(p,(11,13),mask=mask,zoom=1.26)
+    decks(p,(11,13),mask=mask,zoom=1.48)
     exhibit(p,13,14,"电网分成四路。请从甲板下到北舱，进房间找带闪电的地板。传送后踩下旁边的开关。")
     for x,s in ((5,1),(17,-1)):
         for y in (7,12):p.linking([(x,y),(x+s,y)])
     def paint(pic):
         d=walkway(pic,floor,cells(10,3,12,15)|wings)
+        for y in (7,12):
+            for x in (6,16):
+                cable(d,x,y)
         for x in (9,13):
             for y in (5,14):monitor(d,x,y)
         for x,y in p.ports:
@@ -132,7 +135,6 @@ def relay(p):
 
 @each([],[558])
 def corridors(p):
-    p.data["name"]="等离子驱逐舰·住舱通道"
     # The forward and aft corridors are separate. Both return to the
     # *current* berth. Do not connect the two via a fake gap in the hull.
     rooms=[(12,13,20,28),(12,37,20,53)]
@@ -141,10 +143,13 @@ def corridors(p):
     for x,y in [(16,16),(16,26),(16,38),(16,51)]:walls.append((x-1,y,x+1,y))
     floor[patch(p,*walls)]=False
     for x,y in p.ports:floor[y,x]=True
-    decks(p,(14,23),mask=floor,zoom=1.47)
+    decks(p,(14,23),mask=floor,zoom=1.47,box=(9,9,24,58))
     exhibit(p,16,16,"北舱  ·  左列一至三号，右列四至六号。进舱后走上黄色闪电板，可以到对应的断电开关。")
     exhibit(p,16,38,"南舱  ·  右边第二间是休息舱，左边两扇门通往同一间食堂。")
-    p.art["compartments"]=[[10*16,(t-3)*16,13*16,(b-t+5)*16] for l,t,r,b in rooms]
+    p.art["compartment_names"]=["北舱通道","南舱通道"]
+    p.art["compartment_zoom"]=1.78
+    p.data["name"]="等离子驱逐舰"
+    p.art["compartments"]=[[10*16,(t-3)*16,13*16,(b-t+8)*16] for l,t,r,b in rooms]
     def paint(pic):
         d=walkway(pic,coords(floor),{(x,y) for x,y in coords(floor) if x in (13,14,18,19) or y in (17,24,42,50)})
         for l,t,r,b in rooms:
@@ -159,10 +164,7 @@ def corridors(p):
         for wing in (11,21):
             for n,y in enumerate([15,21,27,39,45,51]):
                 side_door(d,wing,y,wing==21)
-                for i in range(n%3+1):
-                    u=wing*16+5+3*i;v=y*16-12
-                    d.rectangle((u-1,v-2,u+2,v+2),fill=DARK)
-                    d.line((u,v-1,u,v+1),fill=BRASS if n<3 else SEA,width=2)
+                plate(d,wing*16+8,y*16-12,assignments(wing,n),BRASS if n<3 else SEA)
     p.depth.append(paint)
 
 
@@ -213,7 +215,7 @@ def cabins(p):
     floor=patch(p,(l,2,r,9))
     for x,y in p.ports:floor[y,x]=True
     for x,y in footprints(parts):floor[y,x]=False
-    decks(p,(l+5,5),mask=floor,zoom=1.58)
+    decks(p,(l+5,5),mask=floor,zoom=1.94)
     if not berth:exhibit(p,*({559:(4,3),560:(4,3),577:(23,3)}.get(tag,parts[0][1:3])),note)
     elif tag==581:exhibit(p,20,2,note)
     for w in p.warps:
@@ -230,6 +232,7 @@ def cabins(p):
                 d.line((401,y*16+5,414,y*16+5),fill=BRASS)
         furnish(d,theme,parts)
         if tag==560:cabinet_row(d,4,3)
+        outfits(d,tag,l)
         for x,y in p.ports:
             if y==5:side_door(d,x,y,port)
             else:telepad(d,x,y,PADS[tag,x,y][0])
@@ -246,13 +249,14 @@ def mess(p):
     p.npcs[0].update(name="厨师",lines=["炉子已经关了，今天的晚餐是冷盘。回船舱的话，两扇门都能走。"])
     floor=patch(p,(1,3,11,20),(12,6,12,6),(12,16,12,16))
     for x,y in footprints(parts):floor[y,x]=False
-    decks(p,(5,10),mask=floor,zoom=1.43)
+    decks(p,(5,10),mask=floor,zoom=1.72)
     exhibit(p,2,5,"菜单写着今日浓汤，背面却画了一条从厨房直通冷库的路线。")
     def paint(pic):
         d=trim_room(pic,1,3,11,20,BUNK)
         carpet(d,(1,7,10,10),CONTROL,1)
         carpet(d,(5,11,10,15),HULL)
         furnish(d,BUNK,parts)
+        supper(d)
         for y in (6,16):side_door(d,12,y,True)
     p.depth.append(paint)
 
@@ -262,11 +266,16 @@ def cell(p):
     p.data["name"]="等离子驱逐舰·下层舱门"
     floor=patch(p,(7,1,15,7),(11,0,11,0))
     floor[patch(p,(7,4,9,4),(13,4,15,4))]=False
-    decks(p,(11,3),mask=floor,zoom=1.62)
+    decks(p,(11,3),mask=floor,zoom=2.04)
     def paint(pic):
         d=trim_room(pic,7,1,15,7,CONTROL)
         cabinet_row(d,7,4)
         cabinet_row(d,13,4)
+        for s in (8,14):
+            for j in range(4):
+                u=16*s+j*7-2
+                d.line((u,46,u+3,46),fill=LIGHT,width=2)
+                d.line((u,48,u+3,48),fill=SEA if j!=2 else CORAL,width=2)
         hatch(d,11,0)
         carpet(d,(10,3,12,6),HULL)
         telepad(d,11,5)
@@ -281,7 +290,7 @@ def laboratory(p):
     floor=patch(p,(1,3,13,15))
     for x,y in footprints(parts):floor[y,x]=False
     for x in (2,10):floor[5:8,x:x+3]=False
-    decks(p,(7,12),mask=floor,reserve={(7,4)},zoom=1.41)
+    decks(p,(7,13),mask=floor,reserve={(7,4)},zoom=1.32)
     exhibit(p,4,11,"记录曲线在训练家靠近时突然升高。有人在这一段旁边画了三个问号。")
     def paint(pic):
         d=trim_room(pic,1,3,13,15,HULL)
@@ -300,7 +309,7 @@ def chiller(p):
     p.data["unova_staging"]={"u2_ship_ice":{"story":[12,16],"guest1":[10,17]}}
     floor=patch(p,(5,9,19,18),(11,19,13,19),(12,20,12,20))
     floor[patch(p,(9,9,15,14),(5,13,7,13),(17,13,19,13))]=False
-    decks(p,(12,18),mask=floor,reserve={(12,16),(10,17)},zoom=1.32)
+    decks(p,(12,18),mask=floor,reserve={(12,16),(10,17)},zoom=1.5)
     for x in (6,18):exhibit(p,x,13,"压缩机高负荷运转。舱壁在震动，机器外层凝着厚厚的霜。")
     def paint(pic):
         d=walkway(pic,coords(floor)|cells(5,9,19,18),cells(9,15,15,19))
@@ -340,13 +349,119 @@ def bridge(p):
     parts=[("exhibit",7,2,3),("exhibit",13,2,3),("tv",10,2,3),
            ("sofa",8,4,2),("sofa",13,4,2),("work",7,12,3),("books",13,12,3)]
     for x,y in footprints(parts):floor[y,x]=False
-    decks(p,(11,13),mask=floor,reserve=[tuple(q)for q in cast.values()],zoom=1.48)
+    decks(p,(11,13),mask=floor,reserve=[tuple(q)for q in cast.values()],zoom=1.72)
     exhibit(p,7,12,"舱门外是巨人洞窟。左侧的小型传送板通向动力舱。")
     def paint(pic):
         d=trim_room(pic,7,2,15,15,CONTROL)
         carpet(d,(9,4,13,10),HULL,3)
         for x in (7,13):cabinet_row(d,x,2)
         furnish(d,CONTROL,parts)
+        from .workbench import blueprint
+        blueprint(d,136,194)
+        d.line((165,28,175,28,180,21,184,35,188,29,198,29),fill=SEA,width=2)
         telepad(d,8,9)
         hatch(d,10,16,True)
     p.depth.append(paint)
+
+# Gold panels follow 1–6 on the forward deck. Aft panels use the same
+# pictograms as the rooms, including both doors into the mess.
+def assignments(wing,n):
+    return ([1,2,3,579,583,583] if wing==11 else [4,5,6,580,581,582])[n]
+
+
+def plate(d,u,v,k,accent):
+    from .railway import number
+    d.rounded_rectangle((u-9,v-7,u+9,v+7),2,fill=RIM,outline=INK)
+    d.rectangle((u-7,v-6,u+7,v+6),fill=DARK,outline=accent)
+    if k<7:number(d,u+1,v+1,k,PALE)
+    elif k==579:
+        d.ellipse((u-4,v-4,u+4,v+4),fill=PALE)
+        d.line((u,v-3,u,v,u+2,v+1),fill=INK)
+    elif k==580:
+        d.polygon([(u-5,v+1),(u+1,v-4),(u+5,v-1),(u-1,v+4)],fill=PALE)
+        d.polygon([(u-5,v+1),(u-2,v-1),(u+1,v+2),(u-1,v+4)],fill=CORAL)
+    elif k==581:
+        d.rectangle((u-4,v-2,u+3,v),fill=PALE)
+        d.line((u-5,v-4,u-5,v+3,u-5,v+1,u+5,v+1,u+5,v+3),fill=SEA,width=2)
+    elif k==582:
+        d.rectangle((u-4,v-3,u+4,v+3),fill=BRASS)
+        d.line((u,v-3,u,v+3),fill=INK)
+    else:
+        d.line((u-3,v-4,u-3,v+4),fill=PALE)
+        for i in (-5,-3,-1):d.line((u+i,v-4,u+i,v-1,u-3,v),fill=PALE)
+        d.ellipse((u+2,v-4,u+5,v),fill=PALE)
+        d.line((u+3,v,u+3,v+4),fill=PALE)
+
+
+def outfits(d,tag,l):
+    from .workbench import blueprint
+    from .hearthpieces import papers
+    from .calling_cards import cargo
+    if tag<579:
+        plate(d,16*l+88,11,(559,560,575,576,577,578).index(tag)+1,BRASS)
+    else:plate(d,16*l+88,11,tag,SEA)
+    if tag==559:blueprint(d,96,34)
+    elif tag==575:papers(d,91,114,"#2a6881",True)
+    elif tag in (576,581):
+        tone=("#7b6098","#c5a9d6") if tag==581 else ("#31659e","#80c9e9")
+        for x in (23,26):
+            for j,y in enumerate((3,6,8)):
+                u=x*16+2;v=y*16+26
+                d.rectangle((u,v,u+26,v+2),fill=tone[0])
+                d.rectangle((u,v,u+26,v),fill=tone[1])
+        papers(d,385,34,tone[0])
+    elif tag==577:blueprint(d,407,146)
+    elif tag==578:
+        blueprint(d,424,34)
+        d.line((367,86,381,86,388,79,425,79,433,87,451,87),fill="#85b8c3",width=2)
+        for j in (367,451):d.ellipse((j-3,83,j+3,89),outline="#b4e3cf",width=2)
+        for j in range(4):
+            x=400+6*j
+            d.rectangle((x,103,x+2,104),fill=PALE)
+    elif tag==579:
+        papers(d,83,66,CORAL,True)
+        d.rectangle((145,24,171,41),fill=RIM,outline=INK)
+        for i in range(4):
+            for j in range(3):
+                u=148+6*i;v=27+4*j
+                d.line((u,v,u+3,v),fill=SEA if (i+j)%3 else BRASS,width=2)
+    elif tag==580:
+        # Taped inventory and specimen bottles. The bunk next door is usable.
+        for i in range(5):
+            x=358+i*14
+            d.rectangle((x,24,x+11,37),fill="#aac6c2",outline=INK)
+            d.rectangle((x+4,25,x+7,34),fill="#fcf2cb")
+            d.line((x+1,33,x+10,33),fill=STEEL)
+        papers(d,403,100,"#7c649d",True)
+        for i,c in enumerate((SEA,CORAL,BRASS)):
+            x=379+5*i
+            d.rectangle((x,96,x+4,102),fill=c,outline=INK)
+            d.rectangle((x+1,94,x+3,95),fill=PALE)
+    elif tag==582:
+        for x in (362,381,400,419,438,455):cargo(d,x,118)
+        for x in (360,386,416):cargo(d,x,39)
+        for x in (364,384,428,448):cargo(d,x,69)
+
+
+def supper(d):
+    plate(d,111,26,583,SEA)
+    for row,seats in [(8,[48,79,128,144]),(14,[111,142]),(17,[144,175])]:
+        for u in seats:
+            v=16*row+3
+            d.ellipse((u-6,v-4,u+6,v+4),fill=LIGHT,outline=INK)
+            d.ellipse((u-4,v-3,u+4,v+2),fill=PALE,outline="#c48f76")
+            d.line((u-3,v,u+1,v-1),fill="#c8713a",width=2)
+            d.rectangle((u+2,v-1,u+3,v+1),fill="#66ae5e")
+
+
+def cable(d,x,y):
+    # Keep the trench between the switch and the aisle clear. The cable
+    # turns along the outside of the blade so it never reads as a bridge.
+    s=1 if x==6 else -1
+    u,v=x*16+8,y*16+8
+    points=(u,v-8,u,v-22,u+49*s,v-22,u+49*s,v-6)
+    for w,c in [(5,INK),(3,STEEL),(1,BRASS)]:d.line(points,fill=c,width=w)
+    for i in (2,46):
+        a=u+s*i
+        d.rectangle((a-2,v-25,a+2,v-19),fill=RIM,outline=INK)
+        d.line((a,v-24,a,v-22),fill=PALE)

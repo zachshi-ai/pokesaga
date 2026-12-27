@@ -238,6 +238,7 @@ def post(p,destination=None):
     anchors=[(8,6),(6,6),(10,6),(5,7),(9,7),(8,8)]
     fixed=cells(11,2,14,2)|{(2,2),(14,8),(2,8)}|cells(6,2,8,2)
     init(p,(5,5),(1,0,16,10),room,wall=fixed,anchors=anchors)
+    p.data["service_counters"]=[[13,2]]
     p.linking([(2,4),(14,4),(14,5),(2,5),(2,6),(14,6),(10,3),(10,1)])
     for n in p.npcs:
         if n["at"]==[13,1]:
@@ -273,9 +274,9 @@ def post(p,destination=None):
         x,y=136,87
         d.ellipse((x-17,y-17,x+17,y+17),fill=theme[1],outline=PALE)
         d.ellipse((x-14,y-14,x+14,y+14),fill=theme[2],outline=theme[3])
-        d.line((x-10,y,x+10,y),fill=PALE,width=2)
-        d.line((x-10,y,x,y-10,x+10,y,x,y+10,x-10,y),fill=theme[3],width=2)
-        d.ellipse((x-4,y-4,x+4,y+4),fill=PALE,outline=theme[1])
+        from .hearthpieces import route_tag
+        n={91:5,92:16,369:12,366:11,320:2,318:17,27:3,133:11,131:9,447:20,379:15}[number]
+        route_tag(d,x,y,n,theme,(-1 if number in (91,366,320,318,131,447,379) else 1,0))
     p.depth.append(art)
 
 
@@ -344,6 +345,7 @@ def terraces(p):
         room=cells(5,6,14,13)|cells(5,4,10,5)|cells(8,14,10,14)
         blocks={(6,9),(12,9),(6,12),(12,12)}
         init(p,(9,13),(4,2,16,15),room,wall=blocks|extra)
+        if n==124:p.art["field_framing"]={"zoom":1.56}
         p.linking([(8,13),(10,13),(9,11),(9,8),(9,4)])
     def art(pic):
         # A single floor below the landing. Step and return crests are
@@ -376,6 +378,8 @@ def terraces(p):
             if n==124:insignia(d,9*16+8,10*16)
             doormat(d,8,14,3,theme)
         furnish(d,theme,pieces)
+        from .hearthpieces import parlor
+        parlor(d,n,up,theme)
     p.depth.append(art)
 
 
@@ -520,7 +524,7 @@ COTTAGES={
     371:("13号道路·西湾小屋",3,(3,4,8,7),
          [("chart",7,2,3),("leaf",1,2),("books",2,2,2),("tea",3,6,2),("sofa",8,8,3)],
          "海图上用白线画了三座木桥，蓝线从桥下穿过，一直通到东边的草岛。"),
-    373:("13号道路·观潮屋",1,(4,4,9,6),
+    373:("13号道路·观潮屋",1,(4,5,7,7),
          [("books",7,2,3),("leaf",11,2),("sofa",1,7,3),("work",8,5,2),("chart",1,2,3)],
          "风向记录写满了整本。东风起的时候，漂流瓶总被送到木桥下方。"),
     106:("帆巴市·码头值班室",2,(5,4,9,7),
@@ -579,6 +583,8 @@ def cottage(p):
     n=int(p.id.split("_")[-1])
     household(p,n)
     title,colour,rug,pieces,text=COTTAGES[n]
+    if n==344:pieces=pieces+[("exhibit",5,2,2)]
+    if n==371:pieces=[("exhibit",2,2,2) if a[0]=="books" else a for a in pieces]
     if p.region=="b2" and n==415:
         title="涟漪镇·鉴定小屋"
         # Leave room directly in front of the visiting appraiser at (2,5).
@@ -590,7 +596,8 @@ def cottage(p):
     blocked=footprints(pieces)
     cast={tuple(n["at"])for n in p.data.get("unova_cast",[]) if len(n["at"])==2}
     if blocked&cast:raise ValueError((p.id,"cast",blocked&cast))
-    init(p,(5,4),(0,0,13,10),floor,wall=blocked)
+    landing=(5,8) if 256<=n<=261 or n==336 else (6,8) if n in (343,344,371,373,415,416,417,476,477) else (5,4)
+    init(p,landing,(0,0,13,10),floor,wall=blocked)
     kind,x,y,w=pieces[0]
     exhibit(p,x,y,text)
     # Include the interactive piece in the route. The entire three-wide
@@ -602,12 +609,19 @@ def cottage(p):
         used={a for a,b in blocked if b==2}
         slots=[a for a in range(1,10) if used.isdisjoint(range(a,a+3))]
         if slots:casement(d,slots[0]*16+2,3,43,theme)
-        for k in (6,10,3,8,1):
+        for k in (() if n==259 else (6,10,3,8,1)):
             if k in used or slots and slots[0]<=k<slots[0]+3:continue
             clock(d,k*16+8,14)
             break
         carpet(d,rug,theme,(n+int(p.region=="b2"))%4)
+        if n in (416,417):
+            from .keepsakes import indoor_sea
+            indoor_sea(d,n,theme)
         furnish(d,theme,pieces)
+        from .hearthpieces import special
+        special(d,n,p.region=="b2")
+        from .keepsakes import routes
+        routes(d,n,p.region=="b2")
         doormat(d,5,9,3,theme)
     p.depth.append(art)
 
@@ -685,8 +699,9 @@ def vertical_post(p):
     fittings=[("leaf",1,2),("leaf",9,2),("sofa",1,12,2),("chart",7,2,2)]
     if code=="453":fittings[3]=("books",7,2,2)
     desk=cells(8,12,9,12)
-    walls=footprints(fittings)|desk|{(9,13),(1,9)}
+    walls=footprints(fittings)|desk|{(9,9),(1,9)}
     init(p,(5,4),(0,0,11,15),room,wall=walls)
+    p.data["service_counters"]=[[9,12]]
     exhibit(p,7,2,hint)
     for n in p.npcs:
         if n["at"]==[9,11]:
@@ -700,7 +715,7 @@ def vertical_post(p):
         furnish(d,theme,fittings)
         clock(d,55,15)
         leaf(d,1,9,tint)
-        leaf(d,9,13,tint)
+        leaf(d,9,9,tint)
         # A public return lane along each edge of the strip. The cashier is
         # approachable from the end without standing on an arrival cell.
         wood(d,128,190,159,207)
@@ -713,8 +728,9 @@ def vertical_post(p):
         x=87;y=119
         d.ellipse((x-19,y-19,x+19,y+19),fill=theme[1],outline=PALE)
         d.ellipse((x-16,y-16,x+16,y+16),fill=theme[2],outline=theme[3])
-        d.polygon([(x,y-13),(x+10,y+5),(x,y),(x-10,y+5)],fill=PALE)
-        d.line((x-5,y+8,x,y+6,x+5,y+8),fill=theme[3],width=2)
+        from .hearthpieces import route_tag
+        n={"90":4,"132":10,"372":13,"438":19,"north":4}.get(code,0)
+        route_tag(d,x,y,n,theme,(0,1 if code=="90" else (0 if code=="159" else -1)))
         for i in (64,107):
             d.rectangle((i,4,i+4,17),fill=theme[1],outline=INK)
             d.line((i+2,6,i+2,17),fill=theme[3])

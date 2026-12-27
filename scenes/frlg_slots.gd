@@ -1,4 +1,5 @@
 extends Control
+const UI:=preload("res://core/field_ui.gd")
 signal closed
 signal paid(coins: int)
 const LINES := [[0,1,2,3],[0,0,0,2],[1,1,1,1],[2,2,2,2],[2,1,0,3]]
@@ -23,12 +24,20 @@ func setup(strips: Array,coins: int,rng: RandomNumberGenerator) -> void:
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	add_child(hint)
 	hint.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	hint.offset_top=12
+	hint.offset_top=10
+	hint.add_theme_font_size_override("font_size",15)
+	hint.add_theme_color_override("font_color",UI.CARD)
+	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	UI.center(self,"玉虹",19,UI.SUN,8,98,104,32)
+	UI.center(self,"游戏厅",15,UI.CARD,8,126,104,26)
+	UI.center(self,"未启动时",14,UI.SUN,362,98,110,32)
+	UI.center(self,"离开退币",14,UI.CARD,362,126,110,26)
 	hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	var bar:=HBoxContainer.new()
 	add_child(bar)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	bar.offset_top=-54
+	bar.offset_top=-56
+	bar.add_theme_constant_override("separation",8)
 	bar.offset_bottom=-8
 	bar.alignment=BoxContainer.ALIGNMENT_CENTER
 	wager=button(bar,"投入代币",add_bet)
@@ -37,11 +46,10 @@ func setup(strips: Array,coins: int,rng: RandomNumberGenerator) -> void:
 	refresh()
 
 func button(bar: Control,label: String,callback: Callable) -> Button:
-	var b:=Button.new()
-	b.text=label
-	b.custom_minimum_size=Vector2(94,38)
+	var b:=UI.button(label,callback,label=="启动")
+	b.custom_minimum_size=Vector2(145,46)
+	b.add_theme_font_size_override("font_size",16)
 	bar.add_child(b)
-	b.pressed.connect(callback)
 	return b
 
 var running:=false
@@ -102,7 +110,11 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO,size),Color("#3f394a"))
 	if tops.size()!=3:return
 	var tile:=minf(size.y*0.19,size.x*0.20)
-	var origin:=(size-Vector2(tile*3,tile*3))*0.5
+	var origin:=(size-Vector2(tile*3,tile*3))*0.5-Vector2(0,10)
+	draw_style_box(UI.box(UI.INK,UI.SUN),Rect2(origin,Vector2.ONE*tile*3).grow(8))
+	for row in ([1] if bet<=1 else [0,1,2]):
+		var p:=origin+Vector2(-10,tile*(row+.5))
+		draw_colored_polygon(PackedVector2Array([p+Vector2(-7,-8),p+Vector2(-7,8),p+Vector2(5,0)]),UI.SUN)
 	for i in 3:
 		for j in 3:
 			var pos:=Rect2(origin+Vector2(i,j)*tile,Vector2.ONE*tile)
@@ -111,5 +123,11 @@ func _draw() -> void:
 
 func handle_back() -> void:
 	if is_queued_for_deletion():return
+	if running:
+		while running:spin()
+	elif bet>0:
+		balance+=bet
+		paid.emit(bet)
+		bet=0
 	closed.emit()
 	queue_free()

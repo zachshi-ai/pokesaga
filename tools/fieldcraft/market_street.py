@@ -293,7 +293,7 @@ def spire(style):
 
 def lodge(style):
     snow=style in ("east","west")
-    paint=ROOFS["slate"] if snow else VIOLET if style=="capital" else ROOFS["moss"]
+    paint=PEACOCK if style=="east" else ROOFS["slate"] if snow else VIOLET if style=="capital" else ROOFS["moss"]
     stone=FACINGS["limestone" if snow else "shell" if style=="capital" else "milk"]
     p=Image.new("RGBA",(96,117))
     d=ImageDraw.Draw(p)
@@ -329,7 +329,7 @@ def lodge(style):
         d.rectangle((u-3,92,u+3,99),fill=GOLD,outline=EDGE)
         d.line((u-1,94,u-1,97),fill=IVORY)
     portal(d,40,117,paint,True)
-    blind(d,22,58,79,paint)
+    blind(d,22,58,79,SCARLET if style=="west" else paint)
     badge(d,40,75,"hotel")
     if snow:
         d.ellipse((34,69,46,81),fill="#405672")

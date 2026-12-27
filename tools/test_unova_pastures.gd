@@ -65,6 +65,20 @@ func ridge()->void:
 	progress("u2_catch")
 	seek(63,23)
 	arrival(Vector2i.RIGHT,"floccesy",0,55,false)
+	read_at(14,43,"up")
+	await preload("walk_photo.gd").save(self,"lavender")
+	var fan=world.find_child("UnovaMarks",true,false)
+	if not fan or fan.host!=world or not fan.is_visible_in_tree() or fan.mode!="windmill" or fan.turbines.size()!=1:
+		report("missing mill sails")
+		return
+	var initial:int=fan.phase
+	fan._process(.34)
+	if fan.phase==initial:report("stationary mill")
+	await preload("walk_photo.gd").save(self,"sails")
+	read_at(23,36,"up")
+	await preload("walk_photo.gd").save(self,"rack")
+	seek(17,37)
+	await preload("walk_photo.gd").save(self,"turnout")
 	homestead(18,"windmill_home")
 	homestead(24,"trail_hut")
 	seek(31,22)
@@ -88,11 +102,19 @@ func ridge()->void:
 	cross(21,5,false)
 	seek(14,0)
 	arrival(Vector2i.UP,"ranch",14,31,false)
+	if not seek(17,25):return
+	read_at(17,25,"up")
+	if not seek(18,26):return
+	if world.can_step(Vector2i.RIGHT) or world.surfing:report("ranch water on foot");return
+	await preload("walk_photo.gd").save(self,"west-landing")
 	seek(13,22)
 	leave(Vector2i.UP,zone(445),45,53)
 
 func pasture()->void:
 	if not issues.is_empty():return
+	if vec(world.map_data.spawn)!=Vector2i(45,47):report("arrival beyond gate");return
+	if not seek(45,47):return
+	read_at(34,52,"up")
 	person(25,44,"u2_ranch_rival")
 	var sheep:=0
 	for npc in world.npcs:
@@ -137,6 +159,18 @@ func pasture()->void:
 func brook()->void:
 	if not issues.is_empty():return
 	game._flags().merge({"u2_badge_1":true,"u2_surf":true,"u2_hm_3":true,"u2_hm_5":true},true)
+	if not seek(21,26,true):return
+	if not world.surfing:report("stream on foot");return
+	await preload("walk_photo.gd").save(self,"creek")
+	if not seek(24,26,true):return
+	if world.surfing:report("east landing");return
+	if not seek(25,25):return
+	if world._npc_at(Vector2i(26,25)).get("name")!="放牧人":report("missing shepherd");return
+	act("right")
+	resume()
+	await preload("walk_photo.gd").save(self,"shepherd")
+	if not seek(18,26,true):return
+	if world.surfing:report("west landing");return
 	seek(21,31,true)
 	arrival(Vector2i.DOWN,"20",21,0,true)
 	cross(21,5,true)
@@ -184,9 +218,9 @@ func run()->void:
 	db.set_unova_era(era)
 	game._flags().merge({"u1_started":true,"u1_ghetsis":true,"u2_started":true,"u2_maps":true},true)
 	for mid in ["19","floccesy","ranch",zone(445),"20"]:seasons_at(mid)
-	ridge()
+	await ridge()
 	pasture()
-	brook()
+	await brook()
 	Save.clear_test_slot()
 	if decks!=2 or crossings!=4 or gates!=3 or actors!=9 or visits!=3 or marks!=48 or climbs!=1 or denied!=2:
 		report("short trip")

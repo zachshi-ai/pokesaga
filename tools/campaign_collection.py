@@ -144,6 +144,14 @@ def pace(p, patch, purpose, steps=48):
             continue
         legs = [[key, neighbor], [reverse, start]] * (steps // 2)
         p.do("walk", legs=legs)
+        if purpose == "collect" and p.state["fights"] and p.state["fights"][-1][-1] == "b":
+            # A blackout ends the walk at the last clinic, not on the
+            # opposite encounter tile. Only resume after a real recovery.
+            landed = p.routes.fields[p.pos[0]]
+            if any(n.get("heal") for n in landed.data.get("npcs", [])) and all(
+                    m[3] == m[4] for m in p.state["party"]):
+                print("RECOVERED", p.pos, "after", patch.name, flush=True)
+                return
         if p.pos[0] == "safarizone_entrance" and patch.mid.startswith("safarizone_"):
             return  # Admission ends immediately at zero Safari Balls or steps.
         if p.pos != start:
@@ -163,6 +171,10 @@ def kanto_caught(p):
 
 def collect_kanto(p, target=60):
     """Visit productive grass patches until the caught national numbers reach the target."""
+    # Take the exhausted league party to a nurse before looking for
+    # missing species. A healthy low-level backup alone is not enough.
+    if len(kanto_caught(p)) < target and any(m[3] != m[4] for m in p.state["party"]):
+        heal(p)
     stalled = Counter()
     unavailable = set()
     while len(kanto_caught(p)) < target:

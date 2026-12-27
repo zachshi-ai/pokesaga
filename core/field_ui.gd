@@ -13,6 +13,10 @@ const GREEN := Color("#216c60")
 const PALE := Color("#dcebd9")
 const ORANGE := Color("#e87a49")
 const SUN := Color("#f6ce76")
+const SYMBOLS:=preload("res://assets/ui/field/trail_icons.png")
+const COMMANDS:={"图鉴":0,"队伍":1,"背包":2,"电脑":3,"工具":4,"存档":5,"设置":6,
+	"退出菜单":7,"返回":7,"地区转移":8,"骑行":9,"秘传":10,"修改器":11,
+	"融合":12,"快捷道具":14}
 const PARTY_PANEL := preload("res://assets/emerald/ui/party_panel.png")
 
 static func box(fill: Color, border: Color = LINE, radius: int = 6) -> StyleBoxFlat:
@@ -37,6 +41,8 @@ static func style_button(btn: Button, active := false) -> void:
 	btn.add_theme_stylebox_override("focus",focus)
 	btn.add_theme_color_override("font_color", CARD if active else INK)
 	btn.add_theme_color_override("font_hover_color", CARD if active else INK)
+	btn.add_theme_color_override("font_focus_color", CARD if active else INK)
+	btn.add_theme_color_override("font_hover_pressed_color",CARD)
 	btn.add_theme_color_override("font_pressed_color", CARD)
 	btn.add_theme_color_override("font_disabled_color", MUTED)
 	btn.add_theme_font_size_override("font_size", 13)
@@ -62,6 +68,11 @@ static func button(value: String, fn: Callable, active := false) -> Button:
 	return b
 
 static func place(parent: Control, child: Control, x: float, y: float, w: float, h: float) -> void:
+	# A free-standing, wrapped Label initially measures at zero width.
+	# Leave layout-driven lists free to grow, but honour an absolute
+	# label's rectangle before the engine computes its first line breaks.
+	if child is Label and child.autowrap_mode!=TextServer.AUTOWRAP_OFF:
+		child.clip_text=true
 	parent.add_child(child)
 	child.position = Vector2(x,y)
 	child.size = Vector2(w,h)
@@ -69,6 +80,7 @@ static func place(parent: Control, child: Control, x: float, y: float, w: float,
 static func sheet(parent: Control, fill := PAPER) -> ColorRect:
 	var panel := ColorRect.new()
 	panel.color = fill
+	panel.set_meta("menu_sheet",true)
 	parent.add_child(panel)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -117,7 +129,7 @@ static func portrait(id: int, form := "") -> TextureRect:
 
 static func member_portrait(mon: Dictionary) -> TextureRect:
 	var id := int(mon.get("species_id",0))
-	var form := str(mon.get("form",""))
+	var form := preload("res://core/dex_catalog.gd").appearance(mon)
 	if Party.shiny_kind(mon)=="none":
 		return portrait(id, form)
 	var t := art("")
@@ -125,24 +137,79 @@ static func member_portrait(mon: Dictionary) -> TextureRect:
 	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	return t
 
-static func header(parent: Control, title: String, meta: String, back: Callable) -> void:
+static func glyph(index:int)->TextureRect:
+	var tile:=AtlasTexture.new()
+	tile.atlas=SYMBOLS
+	tile.region=Rect2i(index*20,0,20,20)
+	var icon:=art("")
+	icon.texture=tile
+	icon.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	return icon
+
+static func center(parent:Control,value:String,fs:int,color:Color,x:float,y:float,w:float,h:float)->Label:
+	var line:=label(value,fs,color)
+	line.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	line.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	place(parent,line,x,y,w,h)
+	return line
+
+static func header(parent: Control, title: String, meta: String, back: Callable, symbol:=-1) -> void:
 	var band := ColorRect.new()
+	band.name="Heading"
 	band.color = CARD
 	place(parent,band,0,0,parent.size.x,47)
-	var rule := ColorRect.new()
-	rule.color = LINE
-	place(band,rule,0,46,parent.size.x,1)
+	var tab := ColorRect.new()
+	tab.color = GREEN
+	tab.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	place(band,tab,0,44,parent.size.x,3)
+	var flag:=ColorRect.new()
+	flag.color=SUN
+	flag.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	place(tab,flag,8,0,64,3)
 	var back_btn := button("‹ 返回",back)
-	place(band,back_btn,8,5,64,36)
-	place(band,label(title,20),82,3,138,39)
+	back_btn.name="Return"
+	back_btn.accessibility_name="返回上一页"
+	place(band,back_btn,8,4,64,36)
+	var offset:=82
+	if symbol>=0:
+		place(band,glyph(symbol),offset,12,20,20)
+		offset+=26
 	var extra := label(meta,12,MUTED)
 	extra.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	place(band,extra,220,5,parent.size.x-230,35)
+	extra.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	var span:=mini(199,ceili(extra.get_theme_font("font").get_string_size(meta,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x)+2) if meta else 0
+	place(band,extra,parent.size.x-11-span,4,span,36)
+	var heading:=label(title,19)
+	heading.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	var length:=parent.size.x-offset-span-19.
+	if heading.get_theme_font("font").get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x>length:
+		heading.add_theme_font_size_override("font_size",16)
+	place(band,heading,offset,2,length,40)
+
+static func search(parent:Control,hint:String,x:float,y:float,w:float,h:=38)->LineEdit:
+	var field:=LineEdit.new()
+	field.placeholder_text=hint
+	field.accessibility_name=hint
+	field.clear_button_enabled=true
+	field.add_theme_font_size_override("font_size",14)
+	field.add_theme_color_override("font_color",INK)
+	field.add_theme_color_override("font_placeholder_color",MUTED)
+	field.add_theme_color_override("caret_color",GREEN)
+	field.add_theme_color_override("clear_button_color",GREEN)
+	field.add_theme_color_override("clear_button_color_pressed",INK)
+	field.add_theme_stylebox_override("normal",box(CARD))
+	field.add_theme_stylebox_override("focus",box(Color.TRANSPARENT,GREEN))
+	place(parent,field,x,y,w,h)
+	field.text_submitted.connect(func(_s):
+		field.release_focus()
+		if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):DisplayServer.virtual_keyboard_hide())
+	return field
 
 static func scroll(parent: Control, pos: Vector2, extent: Vector2) -> ScrollContainer:
 	var sc := FingerScroll.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.scroll_deadzone = 7
+	sc.follow_focus = true
 	place(parent,sc,pos.x,pos.y,extent.x,extent.y)
 	return sc
 

@@ -13,6 +13,11 @@ const AlolaSide := preload("res://core/alola_side.gd")
 const AlolaZ := preload("res://core/alola_z.gd")
 const KalosForms := preload("res://core/kalos_forms.gd")
 const KalosOPower := preload("res://core/kalos_opowers.gd")
+const PlayOptions := preload("res://core/play_options.gd")
+var play_settings:=PlayOptions.DEFAULTS.duplicate()
+var settings_page:Control
+var controls:=preload("res://core/play_controls.gd").new()
+@onready var web_controls:=preload("res://core/web_controls.gd").new()
 const StartMenu := preload("res://scenes/start_menu.gd")
 const Kalos := preload("res://core/kalos_campaign.gd")
 const KalosItems := preload("res://core/kalos_items.gd")
@@ -41,7 +46,7 @@ const DexCatalog := preload("res://core/dex_catalog.gd")
 const DexVariants := preload("res://core/dex_variants.gd")
 const DexUI := preload("res://scenes/dex_ui.gd")
 const EditorUI := preload("res://scenes/editor_ui.gd")
-const TouchScroll := preload("res://core/touch_scroll.gd")
+const FieldMenu:=preload("res://core/field_ui.gd")
 const EncounterScript := preload("res://core/encounter.gd")
 const GrowthScript := preload("res://core/growth.gd")
 const TravelStories := preload("res://core/emerald_fan_club.gd")
@@ -91,6 +96,8 @@ var _field_fingers := {}
 var _title_busy := false
 var _post_warp_keys := {}
 var ui_timer := 0.0
+var session_seconds:=0.0
+var session_foreground:=true
 var touch_layer: CanvasLayer
 var _talked_once := false
 var bag_items: Array = []
@@ -699,12 +706,18 @@ func _show_title() -> void:
 	title_layer.add_child(title_screen)
 	title_screen.setup(summary, FileAccess.file_exists(SaveScript.slot))
 	title_screen.start_requested.connect(_start_from_title)
+	title_screen.settings_requested.connect(_open_play_settings.bind(true))
 	title_screen.quit_requested.connect(func() -> void: get_tree().quit())
+	title_screen.journey_replaced.connect(func():
+		title_layer.hide()
+		title_layer.queue_free()
+		_show_title())
+	web_controls.ready_title()
 
 # The phone can queue a second tap while map textures load. Continue and the
 # right arrow overlap. Display feedback before the load and drain that queued
 # input before accepting a new gesture on the visible field.
-func _start_from_title(fresh: bool, show_progress := OS.has_feature("mobile")) -> void:
+func _start_from_title(fresh: bool, show_progress := OS.has_feature("mobile") or OS.has_feature("web")) -> void:
 	if _title_busy or not is_instance_valid(title_screen):
 		return
 	if not show_progress:
@@ -1182,6 +1195,7 @@ var _dialogs: Array = []
 
 func _dialog(lines: Array, speaker := "") -> Node:
 	var dlg = load("res://scenes/dialog_ui.gd").new()
+	dlg.speed=play_settings.text
 	menu_layer.add_child(dlg)
 	_dialogs.append(dlg)
 	panel_open += 1
@@ -1405,11 +1419,17 @@ func _try_surf() -> bool:
 
 ## B 键：关掉最上层面板
 func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_IN,NOTIFICATION_APPLICATION_RESUMED]:session_foreground=true
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:session_foreground=false
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		controls.clear()
 		_field_fingers.clear()
 		held_dir = ""
 		run_held = false
 	if what != NOTIFICATION_WM_GO_BACK_REQUEST or not is_node_ready() or _title_busy:
+		return
+	if is_instance_valid(settings_page):
+		settings_page.handle_back()
 		return
 	if is_instance_valid(title_screen):
 		title_screen.handle_back()
@@ -1505,11 +1525,20 @@ func _build_ui() -> void:
 	toast.add_theme_font_size_override("font_size", 14)
 	toast.add_theme_color_override("font_color", Color(1, 0.95, 0.72))
 	toast.visible = false
-	ui_layer.add_child(toast)
+	# Feedback from a menu belongs above that menu. Keep combat, story
+	# dialogue and the title screen in front of non-interactive messages.
+	var feedback:=CanvasLayer.new()
+	feedback.name="Feedback"
+	feedback.layer=5
+	add_child(feedback)
+	feedback.add_child(toast)
 
 	_build_start_menu()
 	_build_touch_controls()
+	web_controls.attach(self)
 	preload("res://scenes/field_buttons.gd").new().attach(self)
+	play_settings=PlayOptions.read(SaveScript.slot)
+	PlayOptions.apply(self,play_settings)
 	_layout_hud()
 	get_viewport().size_changed.connect(_layout_hud)
 
@@ -1520,23 +1549,26 @@ const BASE_W := 480.0
 const BASE_H := 320.0
 
 func _layout_hud() -> void:
-	var w := BASE_W
-	var h := BASE_H
 	if world != null and world.cam != null:
 		world._apply_cam_limits()
 		world.view_shift = 0.0
 		world._sync_player()
 	if toast != null and toast.visible:
 		_size_field_toast()
-	var bottom: float = h - 22.0
+	_layout_pad()
+
+func _layout_pad() -> void:
+	var bottom:=BASE_H-22.
+	var flip:bool=play_settings.mirror==1
+	web_controls.mirror(flip)
 	if _plate != null:
-		_plate.position = Vector2(12, bottom - 132)
+		_plate.position = Vector2(BASE_W-148 if flip else 12., bottom - 132)
 		for d in _dpad:
 			(d["btn"] as Button).position = _plate.position + (d["off"] as Vector2)
 	if _btn_a != null:
-		_btn_a.position = Vector2(w - 78, bottom - 118)
+		_btn_a.position = Vector2(20. if flip else BASE_W-78., bottom - 118)
 	if _btn_b != null:
-		_btn_b.position = Vector2(w - 138, bottom - 86)
+		_btn_b.position = Vector2(86. if flip else BASE_W-138., bottom - 86)
 
 func _move(key: String) -> void:
 	if is_instance_valid(active_battle) and not active_battle.is_queued_for_deletion():
@@ -1561,7 +1593,7 @@ func _move(key: String) -> void:
 		run_held=false
 		_dialog(["银河队占着升降台。先和亚玄一起解决他们。"],"")
 		return
-	world.high_gear=world.bike and run_held
+	world.high_gear=world.bike and (run_held or controls.running())
 	if world.step(dir):
 		_after_step()
 		if _has_party():
@@ -1656,6 +1688,7 @@ func _update_music() -> void:
 
 
 func _guard_warp_input() -> void:
+	controls.stop_walking()
 	for pair in KEY_MAP:
 		if Input.is_physical_key_pressed(int(pair[1])):
 			_post_warp_keys[int(pair[1])] = true
@@ -2167,51 +2200,41 @@ func _open_shop(merchant: Dictionary={}) -> void:
 	if merchant.get("stallholder",false):
 		ui=preload("res://scenes/market_ui.gd").new()
 		ui.merchant=merchant
-		ui.quantity=_bag_count
 	elif world.map_data.region in ["galar","armor","crown"] and not merchant.has("counter_goods"):
 		ui=preload("res://scenes/galar_supply.gd").new()
 		ui.merchant=merchant
 		ui.title=merchant.get("counter_title","旅行补给")
-		ui.quantity=_bag_count
-		ui.sale=func(i:int,count:int)->bool:
-			if i<0 or i>=goods.size() or count<1 or count>99:return false
-			var offer:Dictionary=goods[i]
-			var total:=int(offer.price)*count
-			if offer.get("owned",false) or total<=0 or total>int(save_data.money):return false
-			save_data.money=int(save_data.money)-total
-			TravelStories.record(self,"SHOPPED")
-			_give_bag_item(offer.name,offer.category,offer.get("held",""),offer.get("berry",""),offer.get("tera",""),count)
-			_persist()
-			_refresh_hud()
-			return true
 	else:ui=ShopUI.new()
+	ui.quantity=_bag_count
+	ui.preview_evolutions(save_data.get("party",[]),str(world.map_data.get("region","")))
+	ui.sale=_purchase.bind(goods)
 	menu_layer.add_child(ui)
-	panel_open += 1
+	panel_open+=1
 	_set_hud_visible(false)
-	ui.connect("closed", func() -> void:
-			panel_open = maxi(0, panel_open - 1)
-			if panel_open == 0:
-				_set_hud_visible(true))
-	ui.connect("bought", func(item_name: String, price: int, category: String) -> void:
-			var money := int(save_data.get("money", 0))
-			if merchant.has("unova_shop"):
-				for offer in goods:
-					if str(offer.name)==item_name and offer.has("owned") and _bag_count(item_name)>0:
-						_show_toast("已经拥有这台学习器")
-						return
-			if money < price:
-				_show_toast("钱不够")
-				return
-			save_data["money"] = money - price
-			TravelStories.record(self,"SHOPPED")
-			for g in goods:
-				if str(g.name) == item_name:
-					if g.has("unova_item"):UnovaSide.give(self,str(g.unova_item))
-					else:_give_bag_item(item_name, category, str(g.get("held", "")), str(g.get("berry", "")), str(g.get("tera", "")))
-					break
-			_persist()
-			_refresh_hud())
-	ui.call("setup", goods, int(save_data.get("money", 0)))
+	ui.closed.connect(func():
+		panel_open=maxi(0,panel_open-1)
+		if panel_open==0:_set_hud_visible(true))
+	ui.setup(goods,int(save_data.get("money",0)))
+
+func _purchase(index:int,count:int,goods:Array)->bool:
+	if index<0 or index>=goods.size() or count<1 or count>99:return false
+	var offer:Dictionary=goods[index]
+	var nm:=str(offer.name)
+	var total:=int(offer.price)*count
+	var balance:=int(save_data.get("money",0))
+	var before:=_bag_count(nm)
+	if total<=0 or total>balance or offer.get("owned",false):return false
+	if (offer.has("owned") or nm.begins_with("秘传学习器")) and (before>0 or count!=1):return false
+	save_data.money=balance-total
+	if offer.has("unova_item"):UnovaSide.give(self,str(offer.unova_item),count)
+	else:_give_bag_item(nm,offer.category,offer.get("held",""),offer.get("berry",""),offer.get("tera",""),count)
+	if _bag_count(nm)!=before+count:
+		save_data.money=balance
+		return false
+	TravelStories.record(self,"SHOPPED")
+	_persist()
+	_refresh_hud()
+	return true
 
 ## 告示牌 / 道具球 / 树果树 / 土：按 A 之后的分流
 func _handle_object(o: Dictionary) -> void:
@@ -3339,9 +3362,7 @@ func _start_facility_battle() -> void:
 	layer.add_child(ui)
 	ui.setup(mine, enemy, rng.randi(), bag_items, "前台挑战者")
 	ui.item_used.connect(func(nm: String) -> void:
-		for it in bag_items:
-			if it is Dictionary and String((it as Dictionary).get("name", "")) == nm:
-				it["count"] = maxi(0, int(it.get("count", 0)) - 1))
+		_consume_item(nm))
 	_set_hud_visible(false)
 	ui.finished.connect(func(result: String) -> void:
 		active_battle = null
@@ -3392,11 +3413,11 @@ func _heal_party() -> void:
 			continue
 		var mon: Dictionary = m
 		mon["hp"] = int(mon.get("max_hp", 1))
-		mon.erase("status")
+		Recovery.clear_status(mon,false)
 		mon["hp_text"] = "%d/%d" % [int(mon["hp"]), int(mon["max_hp"])]
 		var pps: Array = []
 		for mid in mon.get("moves", []):
-			pps.append(int((Data.move_of(int(mid)) as Dictionary).get("pp", 10)) if int(mid) > 0 else 0)
+			pps.append(Recovery.pp_limit(mon,int(mid)))
 		mon["pp"] = pps
 	save_data["party"] = PartyScript.compact(party)
 	_persist()
@@ -3576,7 +3597,9 @@ func _start_battle(npc: Dictionary, on_done := Callable()) -> void:
 	ui.kalos_rules=world.map_data.region=="kalos"
 	ui.kalos_ring=_flags().get("a_mega_ring",false) if ui.alola_rules else _flags().get("k_mega_ring",false)
 	ui.backdrop = _battle_backdrop()
-	if not cfg.get("platinum_battle",false): ui.observe_variant = _battle_variant_seen.bind(PartyScript.occupied(save_data.get("party", [])) > 0)
+	if not cfg.get("platinum_battle",false):
+		var loan:bool=cfg.has("exp_rental") or cfg.get("kalos_trial",false)
+		ui.observe_variant = _battle_variant_seen.bind(PartyScript.occupied(save_data.get("party", []))>0,loan)
 	active_battle = ui
 	held_dir = ""
 	layer.add_child(ui)
@@ -3591,9 +3614,7 @@ func _start_battle(npc: Dictionary, on_done := Callable()) -> void:
 	SinnohSide.capsule_effect(ui,mine)
 	if _has_party():TravelStories.record(self,"TRAINER_BATTLES")
 	ui.item_used.connect(func(nm: String) -> void:
-		for it in bag_items:
-			if it is Dictionary and String((it as Dictionary).get("name", "")) == nm:
-				it["count"] = maxi(0, int(it.get("count", 0)) - 1))
+		_consume_item(nm))
 	_set_hud_visible(false)
 	ui.finished.connect(func(result: String) -> void:
 		active_battle = null
@@ -3718,7 +3739,7 @@ func _start_wild_battle(species_id: int, level: int, form_key: String = "", on_d
 	ui.kalos_rules=world.map_data.region=="kalos"
 	ui.kalos_ring=_flags().get("a_mega_ring",false) if ui.alola_rules else _flags().get("k_mega_ring",false)
 	ui.backdrop = _battle_backdrop()
-	ui.observe_variant = _battle_variant_seen.bind(PartyScript.occupied(save_data.get("party", [])) > 0)
+	ui.observe_variant = _battle_variant_seen.bind(PartyScript.occupied(save_data.get("party", []))>0,borrowed!=0)
 	active_battle = ui
 	held_dir = ""
 	layer.add_child(ui)
@@ -3741,9 +3762,7 @@ func _start_wild_battle(species_id: int, level: int, form_key: String = "", on_d
 			supplies[0].count=save_data.js_contest.balls
 			_persist()
 			return
-		for it in bag_items:
-			if it is Dictionary and String((it as Dictionary).get("name", "")) == nm:
-				it["count"] = maxi(0, int(it.get("count", 0)) - 1))
+		_consume_item(nm))
 	_set_hud_visible(false)
 	ui.finished.connect(func(result: String) -> void:
 		active_battle = null
@@ -3938,6 +3957,7 @@ func _set_hud_visible(on: bool) -> void:
 		if label and not field_visible:
 			label.hide()
 	if not field_visible:
+		controls.clear()
 		_field_fingers.clear()
 		held_dir = ""
 		run_held = false
@@ -3946,7 +3966,7 @@ func _set_hud_visible(on: bool) -> void:
 	if ui_layer:
 		for c in ui_layer.get_children():
 			if c is Button:
-				c.visible = field_visible
+				c.visible = field_visible and (c.name!="StartKey" or not web_controls.docked)
 	if touch_layer:
 		touch_layer.visible = field_visible
 
@@ -3958,7 +3978,7 @@ func _size_field_toast() -> void:
 	toast.autowrap_mode=TextServer.AUTOWRAP_ARBITRARY if bounds.x+22>width else TextServer.AUTOWRAP_OFF
 	toast.size=Vector2(width,24)
 	toast.size.y=maxf(24,toast.get_minimum_size().y)
-	toast.position=Vector2(floorf((BASE_W-width)/2),40)
+	toast.position=Vector2(floorf((BASE_W-width)/2),8 if panel_open>0 else 40)
 
 func _show_toast(text: String) -> void:
 	_toast_serial+=1
@@ -3972,6 +3992,8 @@ func _show_toast(text: String) -> void:
 		toast.visible = false
 
 func _process(delta: float) -> void:
+	if session_foreground and not _title_busy and not is_instance_valid(title_screen):
+		session_seconds+=minf(delta,.5)
 	preload("res://core/johto_safari.gd").clock(self,delta)
 	preload("res://core/frlg_tower.gd").clock(self,delta)
 	preload("res://core/frlg_sidequests.gd").fan_clock(self,delta)
@@ -3988,7 +4010,7 @@ func _process(delta: float) -> void:
 	# 按住 B 跑步：和原版一致，8 帧一格（正好两倍速）
 	var can_run: bool = not world.map_data.has("emerald_original") or (world.map_data.get("allow_running",false) and preload("res://core/hoenn_items.gd").received(_flags(),"ITEM_RUNNING_SHOES"))
 	if world.map_data.has("platinum_native"): can_run=_flags().get("s_running",false) and SinnohField.field(world.map_data.id).get("run",false)
-	world.running = ((run_held and can_run) or world.bike) and panel_open == 0
+	world.running = (((run_held or controls.running()) and can_run) or world.bike) and panel_open == 0
 	var changing_map: bool = not world.pending_warp.is_empty()
 	world.tick_walk(delta)
 	if world.walking or changing_map:
@@ -4006,6 +4028,9 @@ func _process(delta: float) -> void:
 				return
 	if held_dir != "":
 		_move(held_dir)
+		return
+	if not controls.pad_walk.is_empty():
+		_move(controls.direction())
 		return
 	for code in _post_warp_keys.keys():
 		if not Input.is_physical_key_pressed(code):
@@ -5736,6 +5761,12 @@ func _test_held_items() -> bool:
 	var counters: Dictionary = Data.load_json("res://content/alola_side_bp.json")
 	for purchase in counters.sm:
 		shop_held[purchase[1]] = true
+	var office:Dictionary=Data.load_map("kalos","kalos_zone_116")
+	for host in office.get("npcs",[]):
+		for gift in preload("res://core/kalos_offices.gd").GIFTS.get(host.get("lumiose_job",""),[]):
+			if gift[2]!="held" or int(gift[1])<=0:continue
+			var item_key:String=Data.held_keys_by_name.get(gift[0],"")
+			if item_key!="":quest_held[item_key]=[office.id,gift[0]]
 	for gift: Array in Galar.PARTNER_GIFTS.values():
 		quest_held[gift[1]] = ["galar_motostoke",gift[0]]
 	quest_held["THICK_CLUB"] = ["alola_wela", "粗骨头"]
@@ -8740,6 +8771,7 @@ func _e2e_pc() -> void:
 	print("=== E2E 结束 ===")
 
 func _restore_from_save() -> void:
+	session_seconds=0.
 	save_data = SaveScript.load_game()
 	if has_meta("kalos_o_runtime"):remove_meta("kalos_o_runtime")
 	if int(save_data.get("kalos_style",0))>=190:_flags().k_o_stylish=true
@@ -8994,6 +9026,9 @@ func _manual_save() -> bool:
 	return false
 
 func _persist() -> bool:
+	save_data["play_time"]=float(save_data.get("play_time",0.))+session_seconds
+	session_seconds=0.
+	save_data["saved_at"]=int(Time.get_unix_time_from_system())
 	save_data["region"] = String(world.map_data.get("region", "hoenn"))
 	save_data["map"] = String(world.map_data.get("id", "littleroot_town"))
 	save_data["pos"] = [world.player_pos.x, world.player_pos.y]
@@ -9027,7 +9062,7 @@ func _build_start_menu() -> void:
 	ui_layer.add_child(StartMenu.start_key(_toggle_start_menu))
 
 func _field_key_at(pos: Vector2) -> String:
-	if not is_instance_valid(touch_layer) or not touch_layer.visible:
+	if web_controls.docked or not is_instance_valid(touch_layer) or not touch_layer.visible:
 		return ""
 	for pad in _dpad:
 		var button: Button = pad.btn
@@ -9094,21 +9129,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION and _field_key_at(event.position) != "":
 		get_viewport().set_input_as_handled()
 		return
-	if not (event is InputEventKey or event is InputEventJoypadButton) or not event.is_pressed() or event.is_echo():
-		return
-	if is_instance_valid(title_screen) or not is_instance_valid(world) or not world.visible:
-		return
-	var start: bool = (event is InputEventKey and event.keycode in [KEY_ENTER, KEY_KP_ENTER]) or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START)
-	if start and panel_open == 0 and not is_instance_valid(active_battle):
-		get_viewport().set_input_as_handled()
-		_toggle_start_menu()
-	elif panel_open > 0 and not is_instance_valid(active_battle) and (event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_B)):
-		if get_viewport().gui_get_focus_owner() is LineEdit:
-			get_viewport().gui_release_focus()
-			DisplayServer.virtual_keyboard_hide()
-		else:
-			_on_back()
-		get_viewport().set_input_as_handled()
+	if controls.route(self,event):get_viewport().set_input_as_handled()
 
 func _toggle_start_menu() -> void:
 	if is_instance_valid(start_menu):
@@ -9129,18 +9150,28 @@ func _toggle_start_menu() -> void:
 	_set_hud_visible(false)
 	start_menu.closed.connect(_close_start_menu)
 	start_menu.chosen.connect(_start_selected)
-	start_menu.registered=str(_flags().get("fr_registered_item",""))
+	_start_details(true)
+	snd.play_sfx("select")
+
+func _start_details(first:bool)->void:
+	start_menu.registered=""
+	start_menu.can_travel=_bag_count(Data.REGION_TRANSFER_ITEM)>0
+	start_menu.riding=world.bike
+	start_menu.local_ride=world.map_data.region=="alola"
+	var registered:=str(_flags().get("fr_registered_item",""))
+	if not registered.is_empty() and registered!=Data.REGION_TRANSFER_ITEM and _bag_count(registered)>0:
+		start_menu.registered=registered
 	start_menu.unova_memory=world.map_data.region=="unova" and _flags().get("u2_champion",false) and world.map_data.id==(Journey.HOMES.unova.map if _flags().get("u1_memory",false) else Journey.SEQUEL_HOME.map)
 	start_menu.kalos_invert=world.map_data.region=="kalos" and save_data.party.any(func(mon):return mon.get("kalos_turn_ready",false) and mon.get("held","")!="EVERSTONE")
 	start_menu.kalos_opowers=world.map_data.region=="kalos" and bool(_flags().get("k_starter",0))
 	start_menu.alola_editions=world.map_data.id=="alola_home" and _flags().get("a_started",false)
 	start_menu.alola_pelago=world.map_data.region=="alola" and _flags().get("a_ride_charizard",false)
-	start_menu.setup(_in_pokemon_center())
+	if first:start_menu.setup(_in_pokemon_center(),web_controls.docked)
+	else:start_menu.has_fusion=_in_pokemon_center()
 	var badge_region: String = world.map_data.region
 	if badge_region in ["armor","crown"]:
 		badge_region = "galar"
 	start_menu.show_field_status(world.display_name(), world.player_pos, int(save_data.get("money", 0)), Journey.badges(save_data, badge_region).size())
-	snd.play_sfx("select")
 
 func _remove_start_menu() -> void:
 	var menu := start_menu
@@ -9156,13 +9187,39 @@ func _close_start_menu() -> void:
 
 func _resume_start_menu() -> void:
 	if is_instance_valid(start_menu) and not start_menu.visible and panel_open == 1 and not is_instance_valid(active_battle):
+		_start_details(false)
 		start_menu.resume()
+
+func _region_shortcut()->void:
+	if _bag_count(Data.REGION_TRANSFER_ITEM)>0:_open_world_atlas(true)
+
+func _open_play_settings(title:=false)->void:
+	if is_instance_valid(settings_page):return
+	var page=load("res://scenes/play_options.gd").new()
+	settings_page=page
+	if title:
+		title_screen.hide()
+		title_layer.add_child(page)
+	else:
+		menu_layer.add_child(page)
+		panel_open+=1
+		_set_hud_visible(false)
+	page.closed.connect(func():
+		settings_page=null
+		if title:
+			title_screen.show()
+			title_screen.settings_button.grab_focus()
+		else:
+			panel_open=maxi(0,panel_open-1)
+			_set_hud_visible(panel_open==0))
+	page.setup(self,title)
 
 func _start_selected(command: String) -> void:
 	snd.play_sfx("select")
 	# Keep the selected row underneath a child page. Field actions return to the map.
 	var pages := {"图鉴": _open_dex, "队伍": _open_party, "背包": _open_bag, "电脑": _open_pc,
-		"修改器": _open_editor, "融合": _open_fusion, "秘传": _open_hm}
+		"修改器": _open_editor, "融合": _open_fusion, "秘传": _open_hm,
+		"设置":_open_play_settings,"地区转移":_region_shortcut}
 	if pages.has(command):
 		start_menu.hide()
 		pages[command].call()
@@ -9180,11 +9237,13 @@ func _start_selected(command: String) -> void:
 			if _bag_count(registered)>0:_use_bag_item(registered)
 		"回忆链接":
 			var past: bool=_flags().get("u1_memory",false)
-			_pick("回忆链接",["回到两年后的桧扇市" if past else "重访两年前的鹿子镇","留在这里"],func(i):
+			var album:=preload("res://scenes/unova_album.gd")
+			_pick("回忆链接",["回到两年后的桧扇市" if past else "重访两年前的鹿子镇"]+album.TITLES+["留在这里"],func(i):
 				if i==0:
 					_persist()
 					var staged:=Journey.switch_unova_memory(save_data)
-					if not staged.is_empty(): _load_chapter(staged))
+					if not staged.is_empty(): _load_chapter(staged)
+				elif i in [1,2]:album.album(self,i-1))
 		"骑行": _toggle_bike()
 		"存档": _show_toast("进度已保存。" if _manual_save() else "存档写入失败，请检查设备空间。")
 
@@ -9283,7 +9342,7 @@ func _test_fusion() -> bool:
 func _open_form_items() -> void:
 	var ui := FormItemUI.new()
 	menu_layer.add_child(ui)
-	ui.setup()
+	ui.setup(save_data.get("party",[]),_bag_count)
 	panel_open += 1
 	_set_hud_visible(false)
 	ui.connect("closed", func() -> void:
@@ -9363,7 +9422,8 @@ func _open_fusion() -> void:
 		return
 	var ui := FusionUI.new()
 	menu_layer.add_child(ui)
-	ui.setup(save_data.get("party", []))
+	var researcher:bool=world.npcs.any(func(n):return n.get("form_items",false))
+	ui.setup(save_data.get("party", []),_open_form_items if researcher else Callable())
 	panel_open += 1
 	_set_hud_visible(false)
 	ui.connect("closed", func() -> void:
@@ -9412,34 +9472,34 @@ func _change_held(slot: int, held_key: String, item_name: String, ui) -> void:
 		if ui:
 			ui.refresh()
 		return
-	# 旧的回到背包
-	if AlolaZ.crystal(new_key) and _bag_count(item_name)<=0:return
+	# Validate the source before returning the old item: a late second
+	# tap on a stale row must not manufacture a free held item.
+	var source:Dictionary={}
+	if new_key!="":
+		for it in bag_items:
+			if it is Dictionary and int(it.get("count",0))>0 and str(it.get("category",""))==("berry" if new_is_berry else "held") and str(it.get("berry" if new_is_berry else "held",""))==new_key:
+				source=it
+				break
+		if source.is_empty():
+			if ui:ui.refresh()
+			return
 	if old_held != "" and not AlolaZ.crystal(old_held):
 		_give_bag_item(Data.item_name(old_held), "held", old_held)
 	if old_berry != "":
 		_give_bag_item(Data.berry_name(old_berry), "berry", "", old_berry)
-	# 从背包取一个新的
-	if new_key != "" and not AlolaZ.crystal(new_key):
-		for it in bag_items:
-			if it is Dictionary and int((it as Dictionary).get("count", 0)) > 0 \
-					and String((it as Dictionary).get("category", "")) == ("berry" if new_is_berry else "held") \
-					and String((it as Dictionary).get("berry" if new_is_berry else "held", "")) == new_key:
-				it["count"] = int(it["count"]) - 1
-				break
+	if new_key!="" and not AlolaZ.crystal(new_key):source.count=int(source.count)-1
 	mon["held"] = ""
 	mon["berry"] = ""
 	if new_is_berry:
 		mon["berry"] = new_key
 	else:
 		mon["held"] = new_key
-		# 带上石板 / 家电 / 卡带这类，当场变形态
-		var fmsg := FusionScript.apply_held_form(mon)
-		if fmsg != "":
-			_show_toast(fmsg)
-			DexVariants.record(save_data, mon, true)
+	var fmsg := FusionScript.apply_held_form(mon,old_held)
+	if fmsg != "":DexVariants.record(save_data,mon,true)
 	_persist()
 	_refresh_hud()
-	_show_toast("已让 %s 带上 %s" % [String(mon.get("name", "?")), item_name])
+	var outcome:="携带物品已放回背包。" if new_key.is_empty() else "已让 %s 带上 %s" % [String(mon.get("name", "?")),item_name]
+	_show_toast(fmsg if fmsg!="" else outcome)
 	if ui:
 		var sl := slot
 		ui.call("_open_detail", sl)
@@ -9501,10 +9561,8 @@ func _evolve_with_item(slot: int, item_name: String, ui) -> void:
 	save_data["party"] = PartyScript.compact(party)
 	_persist()
 	if ui and is_instance_valid(ui):
-		ui.queue_free()
-		panel_open = maxi(0, panel_open - 1)
-		_set_hud_visible(true)
-		_open_party()
+		ui.party=save_data.party
+		ui._open_detail(slot)
 
 ## 用太晶碎块改太晶属性
 func _change_tera(slot: int, tera_type: String, ui) -> void:
@@ -9514,6 +9572,7 @@ func _change_tera(slot: int, tera_type: String, ui) -> void:
 	var mon = party[slot]
 	if not (mon is Dictionary) or (mon as Dictionary).is_empty():
 		return
+	if str(mon.get("tera_type",""))==tera_type or not Data.tera_shards.has(tera_type):return
 	# 扣碎块
 	var shard_name := "太晶碎块·" + Data.type_name(tera_type)
 	var consumed := false
@@ -9532,10 +9591,8 @@ func _change_tera(slot: int, tera_type: String, ui) -> void:
 	_persist()
 	_show_toast("%s 的太晶属性变成了 %s。" % [String(mon.get("name", "?")), Data.type_name(tera_type)])
 	if ui and is_instance_valid(ui):
-		ui.queue_free()
-		panel_open = maxi(0, panel_open - 1)
-		_set_hud_visible(true)
-		_open_party()
+		ui.party=save_data.party
+		ui._open_detail(slot)
 
 func _play_truck() -> void:
 	_escort_active = true
@@ -9661,18 +9718,22 @@ func _open_world_atlas(travel: bool, from_bag: BagUI = null) -> void:
 		if travel and not hub.is_empty():
 			if is_instance_valid(from_bag):
 				from_bag.handle_back()
-				_close_start_menu()
+			_close_start_menu()
 			_do_warp(hub.merged({"regional_travel":true}))
 			_persist())
+	atlas.chapters=save_data.get("chapters",{})
+	atlas.grotto_entrance=str(save_data.get("unova_grotto_visit",{}).get("map",""))
 	atlas.setup(Data.travel_regions(), world.map_data, travel, world.player_pos, world.area_name(), _flags())
 
 func _open_bag() -> void:
 	var ui := BagUI.new()
 	menu_layer.add_child(ui)
+	ui.registered=str(_flags().get("fr_registered_item",""))
 	ui.setup(bag_items)
 	panel_open += 1
 	_set_hud_visible(false)
 	_bag_ui = ui
+	ui.shortcut.connect(_set_shortcut)
 	ui.on_use = func(nm: String) -> void: _use_bag_item(nm)
 	ui.closed.connect(func() -> void:
 		_bag_ui = null
@@ -9689,7 +9750,7 @@ func _studio_picture(number:int) -> void:
 		Callable(),[],load(works[number][1]))
 
 func _pick(title: String, options: Array, cb: Callable, on_cancel := Callable(),
-		starter_species:Array=[], illustration:Texture2D=null, dance:=-1, looks:=[]) -> void:
+		starter_species:Array=[], illustration:Texture2D=null, dance:=-1, looks:=[],members:=[]) -> void:
 	var ui := Control.new()
 	ui.set_anchors_preset(Control.PRESET_FULL_RECT)
 	menu_layer.add_child(ui)
@@ -9713,17 +9774,18 @@ func _pick(title: String, options: Array, cb: Callable, on_cancel := Callable(),
 	head.add_theme_color_override("font_color", Color(0.42, 0.80, 0.72))
 	ui.add_child(head)
 
-	var sc := ScrollContainer.new()
-	sc.position = Vector2(20, 48)
-	sc.size = Vector2(vp.x - 40, vp.y - 100)
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	ui.add_child(sc)
-	TouchScroll.attach(sc)
-
-	var box := VBoxContainer.new()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_constant_override("separation", 6)
-	sc.add_child(box)
+	var sc:=FieldMenu.scroll(ui,Vector2(20,48),vp-Vector2(40,100))
+	var box:Container
+	if members.is_empty():
+		box=FieldMenu.list_box(sc)
+	else:
+		var grid:=GridContainer.new()
+		grid.columns=2
+		grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		grid.add_theme_constant_override("h_separation",5)
+		grid.add_theme_constant_override("v_separation",4)
+		sc.add_child(grid)
+		box=grid
 	if illustration:
 		var poster:=TextureRect.new()
 		poster.name="StudioPrint"
@@ -9753,33 +9815,12 @@ func _pick(title: String, options: Array, cb: Callable, on_cancel := Callable(),
 			str(_flags().get("a_version","sun")).begins_with("ultra"))
 	elif not starter_species.is_empty():
 		preload("res://scenes/alola_starter_cards.gd").layout(self,ui,head,sc,box,options,starter_species,choose)
-	for i in (options.size() if starter_species.is_empty() and dance<0 else 0):
-		var b := Button.new()
-		b.text = String(options[i])
-		b.custom_minimum_size = Vector2(0, 38)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.add_theme_font_size_override("font_size", 14)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.09, 0.13, 0.18, 0.95)
-		sb.set_corner_radius_all(7)
-		sb.border_width_left = 1
-		sb.border_width_top = 1
-		sb.border_width_right = 1
-		sb.border_width_bottom = 1
-		sb.border_color = Color(0.42, 0.80, 0.72, 0.35)
-		b.add_theme_stylebox_override("normal", sb)
-		b.add_theme_stylebox_override("hover", sb)
-		b.add_theme_stylebox_override("pressed", sb)
-		b.add_theme_color_override("font_color", Color(0.95, 0.96, 0.93))
-		if i<looks.size():preload("res://core/galar_fashion.gd").card(b,sb,looks[i])
-		b.pressed.connect(choose.bind(i))
-		box.add_child(b)
-
-	var cancel := Button.new()
-	cancel.text = "返回"
-	cancel.size = Vector2(72, 32)
-	cancel.position = Vector2(vp.x - 96, vp.y - 44)
-	cancel.add_theme_font_size_override("font_size", 13)
+	var cancel:=FieldMenu.button("返回",Callable())
+	cancel.name="Return"
+	cancel.size=Vector2(72,36)
+	cancel.position=Vector2(vp.x-96,vp.y-44)
+	if starter_species.is_empty() and dance<0:
+		preload("res://scenes/field_choices.gd").layout(veil,head,sc,box,options,choose,cancel,looks,members,illustration!=null)
 	var back := func() -> void:
 		if not ui.visible: return
 		snd.play_sfx("select")
@@ -9788,6 +9829,71 @@ func _pick(title: String, options: Array, cb: Callable, on_cancel := Callable(),
 	ui.set_meta("choice_back",back)
 	cancel.pressed.connect(back)
 	ui.add_child(cancel)
+
+func _set_shortcut()->void:
+	var names:Array=[]
+	for row in bag_items:
+		if row is Dictionary and str(row.get("category",""))=="key" and int(row.get("count",0))>0:
+			var nm:=str(row.get("name",""))
+			if nm!="" and nm!=Data.REGION_TRANSFER_ITEM and not names.has(nm):names.append(nm)
+	if _flags().get("fr_registered_item","")!="":names.append("取消快捷道具")
+	if not names:
+		_show_toast("地区转移已在工具中，其他重要道具可在这里登记。")
+		return
+	_pick("将哪件道具放到 START 的工具菜单？",names,func(i:int):
+		if i<0 or i>=names.size():return
+		var nm:=str(names[i])
+		if nm=="取消快捷道具":nm=""
+		if nm!="" and _bag_count(nm)<1:return
+		_flags().fr_registered_item=nm
+		if is_instance_valid(_bag_ui):
+			_bag_ui.registered=nm
+			_bag_ui.refresh()
+		_persist()
+		_show_toast("已取消快捷道具。" if nm=="" else "可从 START 的工具菜单使用"+nm+"。"))
+
+func _equip_from_bag(row:Dictionary)->void:
+	var nm:=str(row.get("name",""))
+	var cat:=str(row.get("category",""))
+	var key:=str(row.get("held",""))
+	if cat=="berry":key="berry:"+str(row.get("berry",""))
+	if cat=="tera":key=str(row.get("tera",""))
+	if key in ["","berry:"]:
+		_show_toast("这件道具无法直接装备。")
+		return
+	var options:Array=[]
+	var slots:Array=[]
+	var members:Array=[]
+	var party:Array=save_data.get("party",[])
+	for i in party.size():
+		if not party[i] is Dictionary or party[i].is_empty():continue
+		var m:Dictionary=party[i]
+		var current:=Data.item_name(str(m.held)) if str(m.get("held",""))!="" else Data.berry_name(str(m.get("berry","")))
+		if cat=="tera":current=Data.type_name(str(m.get("tera_type","normal")))
+		options.append("%s  ·  %s"%[str(m.get("name","")),current if current!="" else "未携带"])
+		slots.append(i)
+		members.append(m)
+	if options.is_empty():
+		_dialog(["队伍里还没有宝可梦。"])
+		return
+	var title:="把「%s」交给谁携带？"%nm
+	if cat=="tera":title="选一位伙伴改为太晶%s属性"%Data.type_name(key)
+	_pick(title,options,func(idx:int):
+		if idx<0 or idx>=slots.size() or _bag_count(nm)<1:return
+		var slot:int=slots[idx]
+		var m:Dictionary=party[slot]
+		if cat=="tera":
+			if str(m.get("tera_type",""))==key:
+				_show_toast("已经是这个太晶属性了。")
+				return
+			_pick("为%s消耗 1 个%s？"%[m.name,nm],["确认使用"],func(_k:int):
+				_change_tera(slot,key,null)
+				if is_instance_valid(_bag_ui):_bag_ui.refresh(),
+				_equip_from_bag.bind(row))
+		else:
+			_change_held(slot,key,nm,null)
+			if is_instance_valid(_bag_ui):_bag_ui.refresh(),
+		Callable(),[],null,-1,[],members)
 
 ## 背包里点中一件东西：能用的都真的用掉，不能用的说清为什么
 func _use_bag_item(nm: String) -> void:
@@ -9865,8 +9971,10 @@ func _use_bag_item(nm: String) -> void:
 		_item_evolve(Data.evo_item_name(evo_key))
 		return
 	var cat := ""
+	var found:Dictionary={}
 	for it in bag_items:
 		if it is Dictionary and String((it as Dictionary).get("name", "")) == nm:
+			found=it
 			cat = Data.bag_category(str(it.get("category", "other")))
 			break
 	match cat:
@@ -9875,55 +9983,39 @@ func _use_bag_item(nm: String) -> void:
 		"evo":
 			_item_evolve(nm)
 		"berry":
-			_item_berry(nm)
+			if Recovery.for_berry(Data.berry_def(str(found.get("berry","")))).is_empty():_equip_from_bag(found)
+			else:
+				_pick("怎样使用「%s」？"%nm,["现在食用","交给伙伴携带"],func(k:int):
+					if k==0:_item_berry(nm)
+					elif k==1:_equip_from_bag(found))
 		"ball":
 			_show_toast("精灵球要在战斗里扔。")
 		"battle":
 			_show_toast("这个是战斗中用的。")
-		"tera":
-			_show_toast("太晶碎块在队伍界面换属性。")
+		"tera","held":
+			_equip_from_bag(found)
+		"key":
+			_show_toast("「%s」需在对应地区或剧情地点使用。"%nm)
 		_:
 			if nm in ["金珠", "珍珠", "大珍珠", "星砂", "星之碎片", "小蘑菇", "大蘑菇", "心之鳞片"]:
 				_show_toast("「%s」是拿去商店换钱的，不能直接用。" % nm)
 			elif nm == "离洞绳":
 				_show_toast("「%s」在洞窟里才用得上。" % nm)
 			else:
-				_show_toast("「%s」是携带道具，到「队伍」里挂给宝可梦。" % nm)
+				_show_toast("「%s」在这里没有可用的效果。"%nm)
 
 
-# Match the effect across regional translations. Keep the original inventory
-# label to charge exactly the stack that was selected.
-func _medicine_key(nm: String) -> String:
-	var key := nm.replace("ＰＰ", "PP").replace("ＨＰ", "HP")
-	if key == "HP增强剂": return "HP 增强剂"
-	if key == "PP提升剂": return "PP 提升剂"
-	if key == "PP 极限提升剂": return "PP极限提升剂"
-	if key.begins_with("PP单项") or key.begins_with("PP多项"): return "PP " + key.substr(2)
-	if key == "解麻药": return "麻痹药"
-	if key == "果汁牛奶": return "柠檬汁"
-	return key
+const Recovery:=preload("res://core/recovery.gd")
+const HEAL_TABLE:=Recovery.HEAL_TABLE
 
-## 常用回复道具：名字 → 效果（hp 回血、hp_mode 按上限比例、cure 解状态、pp 回 PP、revive 复活）
-const HEAL_TABLE := {
-	"密阿雷格雷派饼":{"cure":true},"元气粉":{"hp":50,"bitter":5},"元气根":{"hp":200,"bitter":10},"万能粉":{"cure":true,"bitter":5},"复活草":{"revive":99,"bitter":15},
-	"哞哞鲜奶": {"hp": 100}, "美味之水": {"hp": 50}, "劲爽汽水": {"hp": 60}, "柠檬汁": {"hp": 80}, "伤药": {"hp": 20}, "好伤药": {"hp": 50}, "厉害伤药": {"hp": 200},
-	"全满药": {"hp": 9999}, "全复药": {"hp": 9999, "cure": true},
-	"活力碎片": {"revive": 1}, "活力块": {"revive": 99}, "圣灰": {"revive": 99, "all": true},
-	"解毒药": {"cure": true, "only":["psn","tox","poison","toxic"]},
-	"麻痹药": {"cure": true, "only":["par","paralysis"]}, "解眠药": {"cure": true, "only":["slp","sleep"]},
-	"灼伤药": {"cure": true, "only":["brn","burn"]}, "解冻药": {"cure": true, "only":["frz","freeze"]}, "万灵药": {"cure": true},
-	"树果汁":{"hp":20},"心形甜点":{"hp":20},"森之羊羹":{"cure":true},"愤怒馒头":{"cure":true},"飞云冰淇淋":{"cure":true},"娑罗沙布蕾":{"cure":true},"深灰米果":{"cure":true},
-	"熔岩饼干": {"cure": true}, "釜炎仙贝": {"cure": true}, "大马拉萨达": {"cure": true},
-	"PP 单项小补剂": {"pp": 10}, "PP 单项全补剂": {"pp": 9999},
-	"PP 多项小补剂": {"pp": 10, "multi": true}, "PP 多项全补剂": {"pp": 9999, "multi": true},
-	"PP 单项": {"pp": 10}, "PP 多项": {"pp": 10, "multi": true}, "PP 全满": {"pp": 9999, "multi": true},
-}
+func _medicine_key(nm:String)->String:
+	return Recovery.key_for(nm)
 
 ## 扣掉一件道具，数量归零就从背包里删掉
 func _consume_item(nm: String) -> void:
 	for i in bag_items.size():
 		var it: Dictionary = bag_items[i]
-		if String(it.get("name", "")) != nm:
+		if String(it.get("name", "")) != nm or int(it.get("count",0))<=0:
 			continue
 		var left := int(it.get("count", 0)) - 1
 		if left <= 0:
@@ -9935,106 +10027,64 @@ func _consume_item(nm: String) -> void:
 		return
 
 
-func _item_heal(nm: String) -> void:
-	var eff: Dictionary = HEAL_TABLE.get(_medicine_key(nm), {})
+func _item_heal(nm:String)->void:
+	var eff:Dictionary=HEAL_TABLE.get(_medicine_key(nm),{})
 	if eff.is_empty():
-		_show_toast("这里用不上「%s」。" % nm)
+		_show_toast("这里用不上「%s」。"%nm)
 		return
-	var names: Array = []
-	var slots: Array = []
-	for i in (save_data.get("party", []) as Array).size():
-		var m: Dictionary = save_data["party"][i]
-		if m.is_empty() or int(m.get("species_id", 0)) == 0:
-			continue
-		var hp := int(m.get("hp", 0))
-		var mx := int(m.get("max_hp", 1))
-		names.append("%s  %d/%d%s" % [String(m.get("name", "?")), hp, mx, "（濒死）" if hp <= 0 else ""])
+	_pick_recovery(nm,eff)
+
+func _pick_recovery(nm:String,eff:Dictionary)->void:
+	var names:Array=[]
+	var slots:Array=[]
+	var members:Array=[]
+	for i in save_data.get("party",[]).size():
+		var m:Dictionary=save_data.party[i]
+		if m.is_empty() or int(m.get("species_id",0))==0:continue
+		var state:=Recovery.ailment(m)
+		var desc:="%s  %d/%d"%[str(m.get("name","?")),int(m.get("hp",0)),int(m.get("max_hp",1))]
+		if int(m.get("hp",0))<=0:desc+="（濒死）"
+		elif Recovery.SIGN.has(state):desc+="（%s）"%Recovery.SIGN[state]
+		names.append(desc)
 		slots.append(i)
+		members.append(m)
 	if slots.is_empty():
-		_dialog(["队伍里还没有宝可梦。"], "")
+		_dialog(["队伍里还没有宝可梦。"],"")
 		return
-	_pick("对谁用「%s」？" % nm, names, func(idx: int) -> void:
-		if idx < 0 or idx >= slots.size():
-			return
-		_apply_heal(nm, int(slots[idx]), eff))
+	_pick("对谁用「%s」？"%nm,names,func(idx:int):
+		if idx<0 or idx>=slots.size():return
+		var slot:int=slots[idx]
+		var selected:Dictionary=save_data.party[slot]
+		if eff.has("pp") and not eff.get("multi",false):
+			var missing:=Recovery.depleted(selected)
+			if missing.size()>1:
+				var options:=missing.map(func(i):return Recovery.pp_caption(selected,i))
+				_pick("让%s的哪个招式恢复 PP？"%selected.name,options,func(k:int):
+					if k>=0 and k<missing.size():_apply_heal(nm,slot,eff,false,missing[k]),
+					_pick_recovery.bind(nm,eff))
+				return
+		_apply_heal(nm,slot,eff),
+		Callable(),[],null,-1,[],members)
 
-
-func _apply_heal(nm: String, slot: int, eff: Dictionary, free := false) -> void:
-	var party: Array = save_data.get("party", [])
-	if slot < 0 or slot >= party.size() or (not free and _bag_count(nm) <= 0):
+func _apply_heal(nm:String,slot:int,eff:Dictionary,free:=false,move_slot:=-1)->void:
+	var party:Array=save_data.get("party",[])
+	if slot<0 or slot>=party.size() or (not free and _bag_count(nm)<=0):return
+	var m:Dictionary=party[slot]
+	var reason:=Recovery.reason(m,eff)
+	if reason!="":
+		_show_toast("「%s」%s。"%[nm,reason])
 		return
-	var m: Dictionary = party[slot]
-	if eff.has("only") and str(m.get("status","")) not in eff.only:
-		_show_toast("「%s」对现在的状态无效。" % nm)
-		return
-	var mx := int(m.get("max_hp", 1))
-	var hp := int(m.get("hp", 0))
-	var before := hp
-	if eff.has("revive"):
-		if hp > 0:
-			_show_toast("「%s」只在濒死时有用。" % nm)
-			return
-		if bool(eff.get("all", false)):
-			for j in party.size():
-				var mj: Dictionary = party[j]
-				if mj.is_empty() or int(mj.get("species_id", 0)) == 0:
-					continue
-				mj["hp"] = int(mj.get("max_hp", 1))
-				mj["hp_text"] = "%d/%d" % [int(mj["max_hp"]), int(mj["max_hp"])]
-				mj.erase("status")
-			save_data["party"] = party
-			_consume_item(nm)
-			_persist()
-			_show_toast("队伍里的宝可梦全都恢复了。")
-			return
-		hp = maxi(1, int(mx / 2.0)) if int(eff["revive"]) <= 1 else mx
-	elif eff.has("pp"):
-		var pps: Array = m.get("pp", [])
-		var moves: Array = m.get("moves", [])
-		var full := true
-		var bonus = m.get("pp_bonus", {})
-		for i in mini(pps.size(), moves.size()):
-			var cap := int((Data.move_of(int(moves[i])) as Dictionary).get("pp", 10))
-			if bonus is Dictionary: cap += int(bonus.get(str(int(moves[i])), 0))
-			if int(pps[i]) < cap:
-				full = false
-				pps[i] = mini(cap, int(pps[i]) + int(eff["pp"]))
-				if not bool(eff.get("multi", false)):
-					break
-		if full:
-			_show_toast("招式 PP 还是满的。")
-			return
-	else:
-		if hp <= 0:
-			_show_toast("这只宝可梦需要先使用活力碎片。")
-			return
-		if (hp >= mx or not eff.has("hp") and not eff.has("hp_mode")) and not (eff.get("cure",false) and str(m.get("status","")) not in ["","none"]):
-			_show_toast("%s 的体力是满的。" % String(m.get("name", "?")))
-			return
-		var add := int(eff.get("hp", 0))
-		if eff.has("hp_mode"):
-			match String(eff["hp_mode"]):
-				"half": add = int(mx / 2.0)
-				"third": add = int(mx / 3.0)
-				_: add = int(eff.get("hp", 10))
-		hp = mini(mx, hp + maxi(0, add))
-	m["hp"] = hp
-	m["hp_text"] = "%d/%d" % [hp, mx]
-	if eff.has("bitter"):
-		m["friendship"]=maxi(0,int(m.get("friendship",70))-int(eff.bitter))
-	if bool(eff.get("cure", false)):
-		m.erase("status")
-	party[slot] = m
-	save_data["party"] = party
-	if not free:
-		_consume_item(nm)
+	var text:=""
+	if eff.get("all",false):
+		for other in party:
+			if other is Dictionary and not other.is_empty():Recovery.treat(other,eff)
+		text="濒死的伙伴都恢复了体力。"
+	else:text=Recovery.treat(m,eff,move_slot)
+	if text=="":return
+	if not free:_consume_item(nm)
 	_persist()
 	snd.play_sfx("confirm")
-	if hp != before:
-		_show_toast("%s 回复了 %d 点体力（%d/%d）。" % [String(m.get("name", "?")), hp - before, hp, mx])
-	else:
-		_show_toast(("%s 的招式 PP 恢复了。" if eff.has("pp") else "%s 的状态恢复了。") % String(m.get("name", "?")))
-
+	_show_toast(text)
 
 func _item_evolve(nm: String) -> void:
 	var party: Array = save_data.get("party", [])
@@ -10239,32 +10289,11 @@ func _item_berry(nm: String) -> void:
 		var b: Dictionary = Data.berries[k]
 		if String(b.get("name", "")) != nm:
 			continue
-		var kind := String(b.get("kind", ""))
-		var eff := {}
-		if kind == "heal":
-			eff = {"hp_mode": String(b.get("mode", "flat")), "hp": int(b.get("value", 10))}
-		elif kind == "cure" or kind == "cure_all":
-			eff = {"cure": true}
-		elif kind == "pp":
-			eff = {"pp": int(b.get("value", 10))}
-		else:
-			_show_toast("「%s」是战斗里才会触发的树果。" % nm)
+		var eff:=Recovery.for_berry(b)
+		if eff.is_empty():
+			_show_toast("「%s」由伙伴携带后可在战斗中触发。"%nm)
 			return
-		var names: Array = []
-		var slots: Array = []
-		for i in (save_data.get("party", []) as Array).size():
-			var m: Dictionary = save_data["party"][i]
-			if m.is_empty() or int(m.get("species_id", 0)) == 0:
-				continue
-			names.append("%s  %d/%d" % [String(m.get("name", "?")), int(m.get("hp", 0)), int(m.get("max_hp", 1))])
-			slots.append(i)
-		if slots.is_empty():
-			_dialog(["队伍里还没有宝可梦。"], "")
-			return
-		var e2 := eff
-		_pick("把「%s」给谁吃？" % nm, names, func(idx: int) -> void:
-			if idx >= 0 and idx < slots.size():
-				_apply_heal(nm, int(slots[idx]), e2))
+		_pick_recovery(nm,eff)
 		return
 	_show_toast("「%s」认不出来是什么。" % nm)
 
@@ -10613,20 +10642,33 @@ func _toggle_bike() -> void:
 
 
 func _open_editor() -> void:
-	var ui := EditorUI.new()
+	var ui:=EditorUI.new()
 	menu_layer.add_child(ui)
-	ui.setup(save_data.get("party", []), bag_items, save_data.get("species_override", {}))
-	ui.changed.connect(func() -> void:
-		save_data["party"] = PartyScript.compact(ui.party)
-		DexVariants.sync_owned(save_data, save_data.party)
-		save_data["species_override"] = ui.overrides
-		bag_items = ui.bag
-		_persist())
-	panel_open += 1
+	ui.setup(save_data.get("party",[]),bag_items,save_data.get("species_override",{}))
+	ui.submit=_commit_editor
+	panel_open+=1
 	_set_hud_visible(false)
-	ui.closed.connect(func() -> void:
-		panel_open = maxi(0, panel_open - 1)
-		_set_hud_visible(true))
+	ui.closed.connect(func():
+		panel_open=maxi(0,panel_open-1)
+		_set_hud_visible(panel_open==0))
+
+func _commit_editor(units:Array,stock:Array,overrides:Dictionary,edits:Dictionary)->bool:
+	# Do not mutate live party, boxes or records if replacing save.json fails.
+	var previous:=save_data
+	var before:=bag_items
+	save_data=previous.duplicate(true)
+	bag_items=stock
+	save_data.party=units
+	save_data.species_override=overrides
+	if not edits.is_empty():
+		for key in save_data:
+			if key=="boxes" or "nurser" in key or "daycare" in key or "day_care" in key:
+				preload("res://core/workbench.gd").refresh_storage(save_data[key],edits)
+	DexVariants.sync_owned(save_data,units)
+	if _persist():return true
+	save_data=previous
+	bag_items=before
+	return false
 
 func _open_dex() -> void:
 	var dex: Dictionary = save_data.get("dex", {})
@@ -10677,6 +10719,13 @@ func _writeback_mon(dst: Dictionary, src: Dictionary) -> void:
 	var mx := int(dst.get("max_hp", 1))
 	dst["hp"] = clampi(int(src.get("hp", mx)), 0, mx)
 	dst["hp_text"] = "%d/%d" % [int(dst["hp"]), mx]
+	if src.has("status"):
+		Recovery.clear_status(dst,false)
+		var condition:=Recovery.ailment(src)
+		if dst.hp>0 and condition in ["psn","tox","slp","par","brn","frz"]:
+			dst.status=condition
+			if condition=="slp":dst.status_turns=maxi(1,int(src.get("status_turns",1)))
+	if src.has("friendship"):dst.friendship=int(src.friendship)
 	if src.has("pp"):
 		dst["pp"] = (src["pp"] as Array).duplicate()
 	if src.has("moves"):
@@ -10695,10 +10744,11 @@ func _writeback_mon(dst: Dictionary, src: Dictionary) -> void:
 func _dex_mark(species_id: int, caught: bool) -> void:
 	DexVariants.record(save_data, {"species_id": species_id}, caught)
 
-func _battle_variant_seen(side: String, mon: Dictionary, has_player_party: bool) -> void:
-	if side == "a" and not has_player_party:
-		return
-	DexVariants.record(save_data, mon, side == "a")
+func _battle_variant_seen(side: String, mon: Dictionary, has_player_party: bool, loan:=false) -> void:
+	# The trainer standing beside us in doubles owns their own partner.
+	var guest:bool=loan or mon.get("trainer_group","")=="second"
+	if side=="a" and not has_player_party and not guest:return
+	DexVariants.record(save_data,mon,side=="a" and not guest)
 
 ## 城都开场事件的冒烟检查；完整新档走图由 tools/test_johto_journey.py 执行。
 func _e2e_johto_story() -> void:
@@ -10728,7 +10778,8 @@ func _last_dialog_lines() -> Array:
 	return out
 
 func _bag_count(nm: String) -> int:
+	var count:=0
 	for it in bag_items:
 		if it is Dictionary and String((it as Dictionary).get("name", "")) == nm:
-			return int((it as Dictionary).get("count", 0))
-	return 0
+			count+=maxi(0,int(it.get("count",0)))
+	return count

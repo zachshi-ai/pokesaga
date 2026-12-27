@@ -57,7 +57,9 @@ func chart(x:int,y:int)->void:
 	else:chart_count+=1
 
 func village_services()->void:
-	await chart(19,14)
+	# The centre of the arrivals apron remains clear of the navigator.
+	if not walk(Vector2i(20,14)):return
+	await chart(20,13)
 	if not walk(Vector2i(24,11)):return
 	game.save_data.party[0].hp=1
 	game._on_action()
@@ -77,6 +79,8 @@ func village_services()->void:
 	for button in shop.rows.get_children():
 		if button is Button and button.text=="200 元":
 			button.pressed.emit()
+			if not shop.overlay or int(game.save_data.money)!=1000:issue("payment before confirmation");return
+			shop.purchase.pressed.emit()
 			break
 	if int(game.save_data.money)!=800 or game._bag_count("精灵球")!=have+1:issue("payment")
 	else:counters+=1
@@ -142,7 +146,8 @@ func dream()->void:
 func rift()->void:
 	enter("distortion_threshold",{})
 	seen[current]=true
-	await chart(20,15)
+	if not walk(Vector2i(21,15)):return
+	await chart(22,16)
 	if not look_at(19,12,"up","星仪"):return
 	if not cross_to("distortion_pillars",Vector2i(1,13),1):return
 	if not look_at(33,10,"right","箭头"):return

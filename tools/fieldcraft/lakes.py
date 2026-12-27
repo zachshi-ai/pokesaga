@@ -166,6 +166,8 @@ def turnback(p):
     p.linking([(13,55),(12,50),(32,46)])
     p.linking([(32,40),(30,32)])
     p.sail((30,32),(31,16))
+    from .wooded_lake import crater
+    p.depth.append(lambda im:crater(p,im))
 
 
 def landing(_key,doc):

@@ -1,194 +1,270 @@
 extends Control
-
-const TouchScroll := preload("res://core/touch_scroll.gd")
-## 商店：读 content/shop.json 的货架，买完直接改背包与金钱。
-## 界面只做展示和取值，扣钱/入包都回给外层，避免两处各算一遍。
-
+## The three shop layouts share one order sheet and one checked checkout.
+## Stock, price modifiers and story counters are provided by Boot.
 signal closed
-signal bought(item_name: String, price: int, category: String)
 
-const INK := Color(0.06, 0.09, 0.13, 0.96)
-const MINT := Color(0.42, 0.80, 0.72)
-const CREAM := Color(0.95, 0.96, 0.93)
-const DIM := Color(0.60, 0.66, 0.68)
-const WARN := Color(0.90, 0.45, 0.40)
-const GOLD := Color(0.95, 0.82, 0.45)
+const FieldUI:=preload("res://core/field_ui.gd")
+const Satchel:=preload("res://scenes/bag_ui.gd")
+const WARN:=Color("#a13c26")
+const GROUPS:=["全部","补给","树果","携带","进化"]
+var goods:Array=[]
+var evolution_catalog:Array=[]
+var show_catalog:=false
+var money:=0
+var rows:Control
+var scroller:ScrollContainer
+var money_label:Label
+var tip:Label
+var quantity:Callable
+var sale:Callable
+var icons:Dictionary
+var overlay:Control
+var selected:=-1
+var amount:=0
+var limit:=0
+var counter:Label
+var remaining:Label
+var purchase:Button
+var changes:Array=[]
+var working:=false
+var search:LineEdit
+var catalog_tab:Button
+var filters:Array=[]
+var group_filter:="全部"
+var saved_filter:=""
+var saved_offset:=0
+var local_by_name:Dictionary={}
+var locations:Dictionary={}
+var evolution_notes:Dictionary={}
 
-var goods: Array = []
-var evolution_catalog: Array = []
-var show_catalog := false
-var money := 0
-var rows: Control
-var scroller: ScrollContainer
-var money_label: Label
-var tip: Label
+func preview_evolutions(party:Array,region:String)->void:
+	var growth:=preload("res://core/growth.gd")
+	for m in party:
+		if not m is Dictionary or m.is_empty():continue
+		for rule in growth.item_evolutions(m.duplicate(),region):
+			var nm:=Data.evo_item_name(str(rule.item))
+			var next:=Data.stats_of(int(rule.to),str(rule.get("form","")))
+			var note:="%s → %s"%[m.get("name",""),next.get("name","")]
+			if not evolution_notes.has(nm):evolution_notes[nm]=[]
+			if note not in evolution_notes[nm]:evolution_notes[nm].append(note)
 
-func setup(p_goods: Array, p_money: int) -> void:
-	goods = p_goods
-	evolution_catalog = Data.load_shop().filter(func(g): return g.get("category") == "evo")
-	money = p_money
+func _describe(offer:Dictionary)->String:
+	if not Data.bag_evo_key(offer).is_empty():
+		var targets:Array=evolution_notes.get(str(offer.name),[])
+		if targets.is_empty():return "进化道具 · 目前没有适合的队员"
+		var text:="、".join(targets.slice(0,2))
+		if targets.size()>2:text+=" 等 %d 种"%targets.size()
+		return text
+	return Satchel.describe(offer,str(offer.get("category","other")))
+
+func setup(p_goods:Array,p_money:int)->void:
+	goods=p_goods
+	evolution_catalog=Data.load_shop().filter(func(g):return g.get("category")=="evo")
+	money=p_money
+	icons=Data.load_json("res://content/ui_item_icons.json")
 	_build()
 
-func _build() -> void:
+static func _group(item:Dictionary)->String:
+	if not Data.bag_evo_key(item).is_empty():return "进化"
+	match item.get("category",""):
+		"berry":return "树果"
+		"held","tera":return "携带"
+		"evo":return "进化"
+	return "补给"
+
+func _build()->void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var vp := get_viewport_rect().size
-	if vp.x < 10:
-		vp = Vector2(480, 320)
-
-	var veil := ColorRect.new()
-	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
-	veil.color = Color(0.02, 0.04, 0.07, 0.94)
-	add_child(veil)
-
-	var head := Label.new()
-	head.position = Vector2(16, 10)
-	head.text = "商店"
-	head.add_theme_font_size_override("font_size", 15)
-	head.add_theme_color_override("font_color", MINT)
-	add_child(head)
-
-	var tab := Button.new()
-	tab.text = "进化材料产地"
-	tab.toggle_mode = true
-	tab.position = Vector2(80, 4)
-	tab.size = Vector2(130, 32)
-	_style(tab, 13)
-	tab.toggled.connect(func(enabled: bool):
-		show_catalog = enabled
-		tab.text = "返回本店货架" if enabled else "进化材料产地"
-		scroller.scroll_vertical = 0
+	var paper:=FieldUI.sheet(self)
+	FieldUI.header(paper,"商店","",handle_back)
+	paper.get_node("Heading/Return").text="返回"
+	search=FieldUI.search(paper,"搜索商品或用途",145,4,184,36)
+	search.text_changed.connect(func(_s):
+		scroller.scroll_vertical=0
 		_refresh())
-	add_child(tab)
-
-	money_label = Label.new()
-	money_label.position = Vector2(size.x - 150, 12)
-	money_label.size = Vector2(134, 20)
-	money_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	money_label.add_theme_font_size_override("font_size", 13)
-	money_label.add_theme_color_override("font_color", GOLD)
-	add_child(money_label)
-
-	# 货架有六七十件，必须能滚，否则下面的树果根本看不到
-	scroller = ScrollContainer.new()
-	TouchScroll.attach(scroller)
-	scroller.position = Vector2(14, 36)
-	scroller.size = Vector2(size.x - 28, size.y - 76)
-	add_child(scroller)
-	rows = Control.new()
-	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroller.add_child(rows)
+	money_label=FieldUI.label("",14,FieldUI.GREEN)
+	money_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	FieldUI.place(paper,money_label,331,4,138,36)
+	var regions:=Data.travel_regions()
+	for entry in evolution_catalog:
+		locations[entry.name]=str(regions.get(str(entry.get("region","")),{}).get("name","异地"))
+	var present:Dictionary={}
+	for i in goods.size():
+		var item:Dictionary=goods[i]
+		local_by_name[str(item.name)]=i
+		present[_group(item)]=true
+	var count:=present.size()+1 if present.size()>1 else 1
+	var width:=floori(330./count)
+	for title in GROUPS:
+		if title!="全部" and (not present.has(title) or count==1):continue
+		var tab:=FieldUI.button(title,_turn_filter.bind(title))
+		if count==1:tab.text="本店货架 · %d 种"%goods.size()
+		FieldUI.place(paper,tab,8+filters.size()*width,53,width-4,36)
+		filters.append(tab)
+	catalog_tab=FieldUI.button("进化材料产地",Callable())
+	catalog_tab.toggle_mode=true
+	catalog_tab.toggled.connect(_toggle_catalog)
+	FieldUI.place(paper,catalog_tab,339,53,133,36)
+	scroller=FieldUI.scroll(paper,Vector2(8,95),Vector2(464,184))
+	rows=FieldUI.list_box(scroller,5)
+	tip=FieldUI.label("点选商品可查看效果和购买数量",12,FieldUI.MUTED)
+	tip.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	FieldUI.place(paper,tip,11,281,457,35)
 	_refresh()
 
-	tip = Label.new()
-	tip.position = Vector2(16, size.y - 30)
-	tip.text = "点价格即可购买"
-	tip.add_theme_font_size_override("font_size", 11)
-	tip.add_theme_color_override("font_color", DIM)
-	add_child(tip)
+func _toggle_catalog(enabled:bool)->void:
+	if show_catalog==enabled:return
+	show_catalog=enabled
+	if enabled:
+		saved_filter=search.text
+		saved_offset=scroller.scroll_vertical
+	search.text="" if enabled else saved_filter
+	scroller.scroll_vertical=0
+	catalog_tab.text="返回本店货架" if enabled else "进化材料产地"
+	tip.add_theme_color_override("font_color",FieldUI.MUTED)
+	tip.text="标出地区的道具需前往当地购买" if enabled else "点选商品可查看效果和购买数量"
+	_refresh()
+	if not enabled and saved_offset>0:
+		await get_tree().process_frame
+		if is_inside_tree() and not show_catalog and saved_offset>0:scroller.scroll_vertical=saved_offset
 
-	var close := Button.new()
-	close.text = "返回"
-	close.position = Vector2(size.x - 78, size.y - 34)
-	close.size = Vector2(64, 28)
-	_style(close, 12)
-	close.pressed.connect(func() -> void:
-		closed.emit()
-		queue_free())
-	add_child(close)
+func _turn_filter(label:String)->void:
+	if show_catalog:catalog_tab.button_pressed=false
+	group_filter=label
+	tip.text="点选商品可查看效果和购买数量"
+	tip.add_theme_color_override("font_color",FieldUI.MUTED)
+	search.text=""
+	scroller.scroll_vertical=0
+	saved_offset=0
+	_refresh()
 
-const CAT_ORDER := ["ball", "heal", "evo", "battle", "berry", "held", "tera"]
-const CAT_NAME := {"ball": "精灵球", "heal": "伤药", "battle": "战斗道具",
-	"berry": "树果", "held": "携带道具", "evo": "进化道具", "tera": "太晶"}
+func _refresh()->void:
+	FieldUI.clear(rows)
+	money_label.text="持有 %d 元"%money
+	for tab in filters:FieldUI.style_button(tab,not show_catalog and (filters.size()==1 or tab.text==group_filter))
+	FieldUI.style_button(catalog_tab,show_catalog)
+	var q:=search.text.strip_edges()
+	var stock:Array=evolution_catalog if show_catalog else goods
+	for k in stock.size():
+		var offer:Dictionary=stock[k]
+		if not show_catalog and group_filter!="全部" and _group(offer)!=group_filter:continue
+		var nm:=str(offer.name)
+		var where:=str(locations.get(nm,""))
+		var i:=int(local_by_name.get(nm,-1)) if show_catalog else k
+		var description:=_describe(offer)
+		if q!="" and not (nm+" "+description+" "+where).containsn(q):continue
+		var total:=int(quantity.call(nm)) if quantity.is_valid() else 0
+		var owned:bool=i>=0 and goods[i].get("owned",false)
+		var price:=int(goods[i].price) if i>=0 else 0
+		var label:="%d 元"%price if i>=0 else where+"有售"
+		var b:=FieldUI.button("已拥有" if owned else label,order.bind(i))
+		b.disabled=i<0 or owned or price>money or price<=0
+		b.alignment=HORIZONTAL_ALIGNMENT_RIGHT
+		b.set_meta("offer",i)
+		b.accessibility_name="%s，%s，已有%d"%[nm,b.text,total]
+		b.add_theme_stylebox_override("pressed",FieldUI.box(FieldUI.PALE,FieldUI.GREEN))
+		b.add_theme_color_override("font_pressed_color",FieldUI.GREEN)
+		b.add_theme_color_override("font_color",FieldUI.GREEN)
+		b.add_theme_color_override("font_disabled_color",WARN if i>=0 and not owned else FieldUI.MUTED)
+		for mode in ["normal","pressed","hover","disabled"]:b.get_theme_stylebox(mode).content_margin_right=12
+		b.custom_minimum_size.y=58
+		rows.add_child(b)
+		FieldUI.place(b,_icon(offer),5,6,46,46)
+		var name_tag:=FieldUI.label(nm,14 if nm.length()<14 else 12)
+		name_tag.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		FieldUI.place(b,name_tag,55,3,210,25)
+		FieldUI.place(b,FieldUI.label("已有 %d"%total,12,FieldUI.MUTED),271,3,86,25)
+		var hint:=FieldUI.label(description,12,FieldUI.MUTED)
+		hint.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		FieldUI.place(b,hint,55,29,290,24)
+		var rule:=ColorRect.new()
+		rule.color=FieldUI.LINE
+		rule.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		FieldUI.place(b,rule,348,9,1,40)
+	if rows.get_child_count()==0:rows.add_child(FieldUI.label("没有找到匹配的商品。",14,FieldUI.MUTED))
 
-func _refresh() -> void:
-	for c in rows.get_children():
-		rows.remove_child(c)
-		c.queue_free()
-	money_label.text = "持有 %d 元" % money
+func _icon(offer:Dictionary)->TextureRect:
+	var img:=FieldUI.inventory_icon(str(offer.name),icons)
+	if not img.texture:
+		img.free()
+		var fallback:={"tm":"TM","held":"携带","berry":"橙橙果","evo":"火之石","heal":"伤药","ball":"精灵球"}
+		return FieldUI.inventory_icon(str(fallback.get(offer.get("category",""),"其他")),icons)
+	return img
 
-	# 按分类排好再画，一屏里能顺着看下来
-	var sorted: Array = evolution_catalog.duplicate() if show_catalog else goods.duplicate()
-	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var ca := CAT_ORDER.find(String(a.get("category", "")))
-		var cb := CAT_ORDER.find(String(b.get("category", "")))
-		if ca < 0:
-			ca = CAT_ORDER.size()
-		if cb < 0:
-			cb = CAT_ORDER.size()
-		return ca < cb)
-
-	var y := 0
-	var last_cat := ""
-	for i in sorted.size():
-		var g: Dictionary = sorted[i]
-		var g_idx := goods.find(g)
-		var price := int(g.get("price", 0))
-		var cat := String(g.get("category", "other"))
-		if cat != last_cat:
-			last_cat = cat
-			var sec := Label.new()
-			sec.position = Vector2(0, y + 8)
-			sec.size = Vector2(200, 18)
-			sec.text = String(CAT_NAME.get(cat, "其他"))
-			sec.add_theme_font_size_override("font_size", 11)
-			sec.add_theme_color_override("font_color", MINT)
-			rows.add_child(sec)
-			y += 24
-
-		var name_l := Label.new()
-		name_l.position = Vector2(8, y + 6)
-		name_l.size = Vector2(170, 20)
-		name_l.text = String(g.get("name", "?"))
-		name_l.add_theme_font_size_override("font_size", 13)
-		name_l.add_theme_color_override("font_color", CREAM)
-		rows.add_child(name_l)
-
-		var buy := Button.new()
-		buy.position = Vector2(216, y)
-		buy.size = Vector2(96, 28)
-		_style(buy, 12)
-		if g.get("owned",false):
-			buy.text = "已拥有"
-			buy.disabled = true
-		elif g_idx >= 0:
-			buy.text = "%d 元" % price
-			buy.disabled = money < price
-			buy.add_theme_color_override("font_color", GOLD if money >= price else WARN)
-			buy.pressed.connect(_buy.bind(g_idx))
-		else:
-			var region: Dictionary = Data.travel_regions().get(str(g.get("region", "")), {})
-			buy.text = str(region.get("name", "")) + "有售"
-			buy.disabled = true
-		rows.add_child(buy)
-		y += 34
-
-	rows.custom_minimum_size = Vector2(0, y)
-
-func _buy(i: int) -> void:
-	var g: Dictionary = goods[i]
-	if g.get("owned",false):return
-	var price := int(g.get("price", 0))
-	if money < price:
-		tip.text = "钱不够。"
-		tip.add_theme_color_override("font_color", WARN)
+func handle_back()->void:
+	if working or is_queued_for_deletion():return
+	if overlay:
+		remove_child(overlay)
+		overlay.queue_free()
+		overlay=null
+		changes.clear()
+		selected=-1
 		return
-	money -= price
-	if g.has("owned"):g.owned=true
-	tip.text = "买了 %s。" % String(g.get("name", "?"))
-	tip.add_theme_color_override("font_color", MINT)
-	bought.emit(String(g.get("name", "?")), price, String(g.get("category", "other")))
+	hide()
+	closed.emit()
+	queue_free()
+
+func order(i:int)->void:
+	if overlay or working or is_queued_for_deletion() or i<0 or i>=goods.size():return
+	var o:Dictionary=goods[i]
+	var unit:=int(o.price)
+	if o.get("owned",false) or unit<=0 or unit>money:return
+	limit=1 if o.has("owned") else mini(99,floori(float(money)/unit))
+	amount=1
+	selected=i
+	overlay=FieldUI.sheet(self,Color("#0b2233da"))
+	var slip:=Panel.new()
+	slip.add_theme_stylebox_override("panel",FieldUI.box(FieldUI.PAPER,FieldUI.LINE,10))
+	FieldUI.place(overlay,slip,31,13,418,294)
+	FieldUI.place(slip,_icon(o),15,8,55,55)
+	var title:=FieldUI.label(o.name,17 if str(o.name).length()<16 else 14)
+	title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	FieldUI.place(slip,title,83,5,319,30)
+	FieldUI.place(slip,FieldUI.label("单价 %d 元　 已有 %d"%[unit,int(quantity.call(o.name))],13,FieldUI.MUTED),83,34,310,25)
+	var desc:=_describe(o)
+	FieldUI.place(slip,FieldUI.wrapped(desc,13,FieldUI.GREEN),17,62,384,45)
+	counter=FieldUI.center(slip,"",22,FieldUI.INK,142,116,134,50)
+	for j in 4:
+		var btn:=FieldUI.button(["−10","−1","＋1","＋10"][j],change.bind([-10,-1,1,10][j]))
+		changes.append(btn)
+		FieldUI.place(slip,btn,[14,78,282,346][j],116,58,50)
+	remaining=FieldUI.center(slip,"",14,FieldUI.INK,10,174,398,39)
+	FieldUI.place(slip,FieldUI.button("取消",handle_back),14,227,127,51)
+	purchase=FieldUI.button("",pay.bind(overlay),true)
+	FieldUI.place(slip,purchase,154,227,250,51)
+	change(0)
+
+func change(delta:int)->void:
+	if not overlay:return
+	amount=clampi(amount+delta,1,limit)
+	counter.text="× %d"%amount
+	for i in 4:changes[i].disabled=amount==1 if i<2 else amount==limit
+	var cost:=amount*int(goods[selected].price)
+	remaining.text="持有 %d 元　　购买后 %d 元"%[money,money-cost]
+	purchase.text="确认购买　%d 元"%cost
+
+func pay(sheet:Control)->void:
+	if not is_instance_valid(sheet) or overlay!=sheet or working:return
+	var i:=selected
+	var count:=amount
+	handle_back()
+	buy_many(i,count)
+
+func buy_many(i:int,count:int)->void:
+	if overlay or working or is_queued_for_deletion() or i<0 or i>=goods.size() or count<1 or count>99:return
+	var offer:Dictionary=goods[i]
+	if offer.get("owned",false) or (offer.has("owned") and count!=1):return
+	working=true
+	var cost:=count*int(offer.price)
+	if cost>0 and cost<=money and sale.is_valid() and sale.call(i,count):
+		money-=cost
+		if offer.has("owned"):offer.owned=true
+		tip.text="买了 %s × %d"%[offer.name,count]
+		tip.add_theme_color_override("font_color",FieldUI.GREEN)
+	else:
+		tip.text="没有完成购买。请检查余额和库存。"
+		tip.add_theme_color_override("font_color",WARN)
+	working=false
 	_refresh()
 
-func _style(c: Control, fs: int) -> void:
-	c.add_theme_font_size_override("font_size", fs)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.09, 0.13, 0.18, 0.96)
-	sb.set_corner_radius_all(5)
-	sb.border_width_left = 1
-	sb.border_width_top = 1
-	sb.border_width_right = 1
-	sb.border_width_bottom = 1
-	sb.border_color = Color(0.42, 0.78, 0.72, 0.40)
-	if c is Button:
-		for st in ["normal", "hover", "pressed", "focus", "disabled"]:
-			(c as Button).add_theme_stylebox_override(st, sb)
+func _buy(i:int)->void:
+	buy_many(i,1)

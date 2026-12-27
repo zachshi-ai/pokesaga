@@ -262,6 +262,7 @@ def main():
         fieldcraft.mall.create()
         fieldcraft.hollows.create()
         fieldcraft.funfair.create()
+        fieldcraft.join_avenue.create()
         fieldcraft.sandstone.create()
         fieldcraft.peal.create()
         fieldcraft.caldera.create()

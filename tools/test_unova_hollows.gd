@@ -21,6 +21,7 @@ func grove()->void:
 	world.refresh_story_actors(game._flags())
 	if not present(15,13,"b2_keldeo"):return
 	seek(15,14)
+	await preload("walk_photo.gd").save(self,"stone")
 	for slot in [1,2]:
 		var mon:Dictionary=game.save_data.party[slot]
 		world.facing="up"
@@ -34,6 +35,7 @@ func grove()->void:
 	for i in [1,2]:
 		if game.save_data.party[i].get("form","")!="KELDEO_RESOLUTE":report("lost form")
 	seek(7,15,true)
+	await preload("walk_photo.gd").save(self,"water")
 	seek(14,19,true)
 	seek(25,21,true)
 	seek(15,54,true)
@@ -101,7 +103,7 @@ func run()->void:
 	db.set_unova_era(era)
 	game._flags().merge({"u1_ghetsis":true,"u2_started":true,"u2_maps":true,"u2_catch":true,
 		"u2_alder_visit":true,"u2_surf":true,"u2_hm_3":true},true)
-	grove()
+	await grove()
 	lakes()
 	Save.clear_test_slot()
 	if transitions!=4 or inspected!=6 or awakened!=2 or watchers!=3:report("short walk")

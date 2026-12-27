@@ -24,22 +24,25 @@ func buy(x:int,y:int,key:String,face:String="up",over_counter:bool=true)->void:
 	if model.is_empty():report("missing "+key);return
 	var before:int=game.save_data.money
 	var old:int=game._bag_count(model.name)
-	var index:int=panel.rows.get_children().find_custom(func(n):return n is Label and n.position.x==8 and n.text==model.name)
+	var index:int=panel.rows.get_children().find_custom(func(n):return n is Button and n.get_meta("offer",-1)==panel.goods.find(model) and n.accessibility_name.begins_with(model.name+"，"))
 	if index<0:report("missing label "+key);return
-	var button:Button=panel.rows.get_child(index+1)
+	var button:Button=panel.rows.get_child(index)
 	if button.disabled or not button.is_visible_in_tree():report("disabled "+key);return
 	button.pressed.emit()
+	if not panel.overlay or game.save_data.money!=before or game._bag_count(model.name)!=old:report("unconfirmed purchase");return
+	if model.has("owned") and panel.limit!=1:report("machine limit");return
+	panel.purchase.pressed.emit()
 	if game._bag_count(model.name)!=old+1 or game.save_data.money!=before-int(model.price):report("purchase "+key);return
 	if model.has("owned"):
-		var check:Button=panel.rows.get_child(index+1)
+		var check:Button=panel.rows.get_child(index)
 		if not check.disabled or check.text!="已拥有":report("repeat button "+key);return
 		# A second tap in the old frame must also be harmless.
 		button.pressed.emit()
 		if game.save_data.money!=before-int(model.price):report("charged twice");return
 		duplicates+=1
 	purchases+=1
-	for n in panel.get_children():
-		if n is Button and n.text=="返回":n.pressed.emit()
+	for n in panel.find_children("*","Button",true,false):
+		if n.text=="返回":n.pressed.emit()
 	if game.panel_open!=0:report("back")
 	resume()
 	if game._bag_count(model.name)!=old+1 or game.save_data.money!=before-int(model.price):report("lost after reload")
@@ -77,10 +80,12 @@ func tour(period:String)->void:
 	buy(7,3,"PROTEIN")
 	buy(9,3,"X_SPEED")
 	read_at(15,7,"up")
+	await field_view(era+"-counters")
 	buy(21,10,"TM68" if late else "TM15")
 	seek(23,12)
 	leave(Vector2i.DOWN,zone(351),5,8)
 	read_at(6,3,"up")
+	await field_view(era+"-warehouse")
 	take_loot(11,2)
 	resume()
 	seek(7,8)
@@ -124,8 +129,8 @@ func run()->void:
 	game.save_data.party=[load("res://core/party.gd").make(130,55,[33,57,127])]
 	game.save_data.money=500000
 	world=game.world
-	tour("bw")
-	if issues.is_empty():tour("b2")
+	await tour("bw")
+	if issues.is_empty():await tour("b2")
 	Save.clear_test_slot()
 	if purchases!=10 or gathered!=9 or hidden!=3 or denied!=1 or signs!=14 or duplicates!=2 or restores!=12 or transitions!=18:report("incomplete")
 	print("UNOVA MALL ","PASS" if issues.is_empty() else "FAIL"," steps=",steps," transitions=",transitions,

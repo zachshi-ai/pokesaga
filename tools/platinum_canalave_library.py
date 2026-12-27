@@ -124,7 +124,72 @@ def facade():
     line((39,66,39,68),fill="#bd5646")
     for y,c in enumerate((edge,stone,trim,shade,edge),92):
         line((30, y,49, y),fill=c)
-    return pic
+    # Deep eaves above a narrow plot. An inset row of five tall lit panes
+    # separates the clock floor and the street door. The cornices project
+    # over the side paths but the foot of the building stays five tiles.
+    face = Image.new("RGBA", (92, 125))
+    face.alpha_composite(pic.crop((0, 0, 80, 61)), (6, 0))
+    face.alpha_composite(pic.crop((0, 50, 80, 97)), (6, 78))
+    p = ImageDraw.Draw(face)
+    box, line = p.rectangle, p.line
+    box((9,60,82,84), fill=edge)
+    box((11,60,80,83), fill="#b38a68")
+    box((12,62,79,80), fill=deep)
+    for x in (14,27,40,53,66):
+        box((x-1,62,x+12,80),fill=ink,outline=edge)
+        box((x,63,x+11,79), fill="#577384")
+        box((x,64,x+11,70), fill="#77a5b0")
+        for dx in (0,6):
+            line((x+dx,69,x+dx+4,65),fill="#b1dfd9",width=2)
+            line((x+dx,75,x+dx+3,72),fill="#87b5b8")
+        line((x+5,64,x+5,78),fill=deep,width=2)
+        line((x,71,x+11,71),fill=ink)
+        box((x+11,62,x+13,80),fill=ink)
+        line((x+12,63,x+12,79),fill=ivory)
+    for x in (9,78):
+        box((x,60,x+4,83),fill=ink,outline=edge)
+        box((x+1,60,x+3,80),fill=stone)
+        line((x+1,62,x+1,79),fill=ivory)
+    for y in (57,79):
+        box((6,y,85,y+5),fill=edge)
+        for dy,colour in enumerate((trim,ivory,stone,shade)):
+            line((7,y+dy+1,84,y+dy+1),fill=colour)
+        for x in range(10,85,7):
+            line((x,y+3,x+2,y+3),fill=brass)
+    # Chamfered copper roof caps over the ends of the stacks.
+    for flip in (False,True):
+        x = 10 if not flip else 81
+        v = -1 if flip else 1
+        p.polygon([(x+10*v,9),(x-9*v,30),(x-9*v,37),(x+5*v,37),(x+10*v,23)],
+                  fill=deep,outline=edge)
+        for y in range(15,34,5):
+            e=x+10*v-((y-9)*19//21)*v
+            line((x+9*v,y,e,y),fill=sun)
+            line((x+9*v,y+1,e,y+1),fill=copper)
+        line((x+10*v,9,x-9*v,30),fill=edge,width=2)
+        line((x+10*v,10,x-8*v,31),fill=sun)
+        line((x+5*v,36,x-8*v,36),fill=ivory)
+        box((x-3,38,x+3,56),fill=shade,outline=edge)
+        box((x-2,39,x+1,55),fill=trim)
+        line((x-2,40,x-2,54),fill=ivory)
+        for y in (40,54,85):
+            box((x-4,y,x+4,y+3),fill=stone,outline=ink)
+            line((x-3,y+1,x+3,y+1),fill=ivory)
+        # Narrow baskets of cascading foliage under the lower windows.
+        cx = x + v*13
+        box((cx-7,107,cx+7,114),fill=ink,outline=edge)
+        line((cx-6,112,cx+6,112),fill=brass)
+        for offset,h in [(-5,0),(-1,2),(3,1),(6,0)]:
+            a = cx+offset
+            p.ellipse((a-3,106-h,a+2,110),fill="#316863")
+            line((a-2,107-h,a+1,107-h),fill="#79ae62",width=2)
+            p.point((a,106-h),fill="#ffb172" if h else ivory)
+    # Recessed portico with an enamel emblem on top of the cornice.
+    box((34,82,57,98), fill=deep,outline=edge)
+    box((35,83,56,97),outline=brass)
+    open_book(p,39,87)
+    line((45,94,45,96),fill="#d35845")
+    return face
 
 
 def harbour_house(original):

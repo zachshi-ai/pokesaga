@@ -115,6 +115,7 @@ def create():
     clinic(64,64).save(FOLDER/"town_neighborhood.png")
     hollow_oak().save(FOLDER/"town_oak.png")
     beacon_tower().save(FOLDER/"town_beacon_tower.png")
+    signal_lab().save(FOLDER/"town_signal_lab.png")
     for name,w,h,color,tags in [
         ("coal",80,106,"grey",""),("brass",80,99,"sand",""),("vinyl",80,102,"indigo","hotel"),
         ("exchange",144,120,"indigo","clock"),("bank",112,149,"grey","hotel"),
@@ -269,4 +270,83 @@ def beacon_tower():
     d.polygon([(100,28),(103,2),(105,2),(108,28)],fill="#a6bfda",outline="#535473")
     d.ellipse((101,2,106,7),fill="#e5745c",outline="#773c59")
     watch(im,104,77,ROOFS["blue"])
+    return im
+
+
+def signal_lab():
+    """A five-tile coastal laboratory. Mast, dish and roof garden lie
+    over the rear wall. The one door has a centre line at pixel 40."""
+    im=Image.new("RGBA",(80,98))
+    d=ImageDraw.Draw(im)
+    deep="#303950";ink="#3e5364";moss="#507b77";sea="#347081";cyan="#65b9c3"
+    snow="#faf5d0";body="#bccdca";bright="#e6e8d9";dim="#859caa"
+    def box(l,t,r,b,c,o=None):d.rectangle((l,t,r,b),fill=c,outline=o)
+    # Two rustproof air stacks stand behind the control floor.
+    for x,h in ((5,20),(13,24)):
+        box(x,h,x+7,53,dim,deep)
+        box(x+2,h+1,x+4,43,bright)
+        box(x-1,h-1,x+8,h+3,ink,deep)
+        box(x,h,x+7,h+1,body)
+    box(71,6,73,46,ink,deep)
+    box(72,9,72,31,bright)
+    for y in (11,16,21):box(67,y,77,y+1,deep)
+    d.ellipse((70,3,74,7),fill="#ec7054",outline=deep)
+    d.point((72,4),fill=snow)
+    # Set-back top floor, cooling vents and a shallow receiver bowl.
+    box(20,19,67,55,body,deep)
+    box(21,20,22,52,bright)
+    box(63,20,66,54,dim)
+    box(18,16,68,25,ink,deep)
+    box(19,17,67,22,dim)
+    box(20,17,66,18,bright)
+    for x in range(23,64,7):box(x,21,x+3,23,moss)
+    d.line((30,17,28,11,24,14,24,17),fill=deep,width=3)
+    d.pieslice((14,-11,39,15),15,158,fill=dim,outline=deep,width=2)
+    d.polygon([(16,2),(38,5),(32,9),(24,8)],fill=bright,outline=snow)
+    d.line((28,10,33,2),fill=deep,width=2)
+    d.ellipse((31,0,35,4),fill=GOLD,outline=deep)
+    def bank(l,t,count,h):
+        box(l-2,t-2,l+8*count+1,t+h+2,ink,deep)
+        for i in range(count):
+            x=l+i*8
+            box(x,t,x+6,t+h,sea)
+            box(x,t+1,x+5,t+h-3,cyan)
+            d.line((x,t+5,x+4,t+1),fill="#ace3d7",width=2)
+            d.line((x+2,t+6,x+5,t+3),fill=bright)
+            box(x-1,t+h+1,x+6,t+h+1,snow)
+    bank(26,31,3,11)
+    for y in (30,33,36,39,42):
+        box(53,y,62,y+1,deep)
+        box(53,y,59,y,dim)
+    # Front awning. Continuous highlight is aligned above the door.
+    box(2,55,77,96,dim,deep)
+    box(4,59,74,91,body,ink)
+    box(6,62,72,86,bright)
+    for y in range(67,88,5):box(5,y,73,y,body)
+    for sx in (4,72):
+        box(sx,59,sx+3,93,ink,deep)
+        box(sx+1,61,sx+2,90,dim)
+    box(0,49,79,61,ink,deep)
+    for y,c in ((50,body),(51,bright),(52,cyan),(54,sea),(56,moss),(58,deep)):
+        box(1,y,78,y+1,c)
+    for x in range(2,79,9):box(x,53,x+1,57,ink)
+    for x in (11,54):
+        bank(x,68,2,10)
+        box(x-2,84,x+16,88,ink,deep)
+        for i in range(4):box(x+i*4,85,x+i*4+1,87,dim)
+        box(x-2,92,x+16,94,body)
+    box(29,67,50,96,dim,deep)
+    box(31,68,48,95,ink,deep)
+    for x in (33,40):
+        box(x,70,x+6,94,sea,deep)
+        box(x+1,72,x+5,79,cyan)
+        d.line((x+1,76,x+4,73),fill=bright)
+        box(x+1,87,x+5,93,dim)
+    box(29,95,50,97,body,deep)
+    box(25,52,54,65,bright,deep)
+    box(27,54,52,63,ink)
+    for i,c in enumerate(("#ffe478","#db6969","#84cfed","#9d77c8")):
+        u=29+i*6
+        box(u,56,u+3,61,c)
+        box(u,56,u+2,57,snow)
     return im

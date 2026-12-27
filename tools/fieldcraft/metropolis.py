@@ -17,19 +17,20 @@ from . import boulevard
 ELEVATIONS={
     "annex":(64,179,"cream","teal",4,False),
     "press":(64,177,"grey","blue",4,False),
-    "gallery":(64,168,"sand","teal",3,False),
+    "gallery":(64,148,"sand","teal",3,False),
+    "balcony":(64,159,"cream","rust",3,False),
     "residence":(80,140,"cream","slate",3,True),
     "row":(128,118,"sand","teal",2,False),
     "wing":(64,211,"ice","slate",5,False),
     "depot":(80,172,"teal","blue",4,False),
-    "archive":(64,202,"grey","teal",5,False),
+    "archive":(64,169,"sand","teal",4,False),
     "trading":(176,104,"teal","slate",2,False)
 }
 SITES=(
     ("annex",23,19),("depot",50,11),("trading",15,34),
     ("wing",10,42),("wing",28,42),("residence",10,52),
     ("row",28,57),("residence",37,52),
-    ("press",57,36),("archive",57,48),("gallery",57,57),("gallery",53,57)
+    ("press",57,36),("archive",57,48),("gallery",57,57),("balcony",53,57)
 )
 
 
@@ -60,7 +61,7 @@ def front(name,w,h,wall,style,floors,door):
         b=terrace+8+j*22
         for i in range(count):
             a=10+round((i+.5)*(w-20)/count)
-            if name in ("annex","residence","row"):
+            if name in ("annex","residence","row","balcony","gallery"):
                 window(p,a-5,b+1,10,10,flowers=(i+j*2)%5==2)
             else:glass(d,a-6,b,12,13,(j*3+i+floors)%11==0)
         band(d,left-1,b+14,w-left,colors,4)
@@ -69,8 +70,24 @@ def front(name,w,h,wall,style,floors,door):
         portal(p,x,y,9,20,style,open_gate=False,door=True)
         for a in (16,w-16):window(p,a-4,y-17,9,9,flowers=True)
     else:
-        for i in range(11,w-12,16):glass(d,i,y-18,12,11)
-        if name in ("gallery","row","trading"):
+        # Flush shop windows at ground level read as glass, never doors.
+        d.rectangle((left+1,y-22,w-left-2,y-4),fill=colors[0],outline=EDGE)
+        glass(d,left+4,y-20,w-2*left-8,13,name=="balcony")
+        for i in range(left+8,w-8,12):
+            d.line((i,y-19,i,y-9),fill=IVORY)
+        if name in ("balcony","archive","annex","wing"):
+            for k in (1,3):
+                if k>=floors:continue
+                z=terrace+k*22
+                d.rectangle((2,z-5,w-3,z+3),fill=colors[1],outline=EDGE)
+                d.line((3,z-4,w-4,z-4),fill=colors[3])
+                for i in range(5,w-4,6):
+                    d.line((i,z-3,i,z+1),fill=IVORY)
+                for a in (10,26,43):
+                    d.rectangle((a-2,z-6,a+9,z-2),fill="#438051",outline="#394f4b")
+                    d.line((a-1,z-6,a+4,z-7,a+8,z-5),fill="#94bd68",width=2)
+                    d.point((a+4,z-6),fill=GOLD)
+        if name in ("gallery","row","trading","balcony","press"):
             for i in range(7,w-10,6):
                 d.rectangle((i,y-22,min(w-7,i+5),y-17),fill=IVORY if i%12==1 else colors[3],outline=colors[1])
     return p

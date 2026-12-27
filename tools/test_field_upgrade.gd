@@ -2,6 +2,7 @@ extends "res://tools/test_world_walks.gd"
 ## Use audit_field_upgrade.py to sample changed squares in an older APK.
 ## Exercise resume_footing, load the real regional geometry and test that
 ## a player can walk away. No progress flags or existing saves are written.
+var saved_revision := 0
 var examined := 0
 var moved := 0
 var wet := 0
@@ -21,7 +22,7 @@ func probe(old:Vector2i, afloat:bool)->void:
 	world.player_pos=vec(world.map_data.spawn)
 	world.surfing=false
 	world.bike=false
-	var tile:Vector2i=world.resume_footing(old, afloat, 0)
+	var tile:Vector2i=world.resume_footing(old, afloat, saved_revision)
 	if world.map_data.get("source_id","")==load("res://core/sinnoh_amity.gd").PARK:
 		tile=load("res://core/sinnoh_amity.gd").return_to_bank(world,tile,{})
 	if old!=tile:moved+=1
@@ -31,6 +32,8 @@ func probe(old:Vector2i, afloat:bool)->void:
 	world.bike=world.surfing and world.map_data.region in ["galar","armor","crown"]
 	if not Rect2i(Vector2i.ZERO,world.tile_size).has_point(tile):
 		problem("outside",old,tile)
+	elif saved_revision>=1 and afloat and not world.is_water(tile):
+		problem("beached",old,tile)
 	elif world.is_water(tile) and not afloat:
 		problem("soaked",old,tile)
 	elif not world.surfing and world.is_blocked(tile):
@@ -56,6 +59,7 @@ func run()->void:
 		return
 	var report:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(args[0]))
 	if args.size()>1:trace=FileAccess.open(args[1],FileAccess.WRITE)
+	if args.size()>2:saved_revision=int(args[2])
 	db=root.get_node("Data")
 	world=Walker.new()
 	root.add_child(world)
@@ -82,6 +86,6 @@ func run()->void:
 	if count!=report.stats.changed or examined!=report.stats.dry+report.stats.wet or count<1:
 		warnings["coverage"]=1
 	print("FIELD UPGRADE ","PASS" if warnings.is_empty() else "FAIL"," maps=",count,
-		" positions=",examined," moved=",moved," water=",wet," issues=",warnings)
+		" revision=",saved_revision," positions=",examined," moved=",moved," water=",wet," issues=",warnings)
 	world.queue_free()
 	quit(int(not warnings.is_empty()))

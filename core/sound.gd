@@ -5,6 +5,7 @@ extends Node
 var bgm: AudioStreamPlayer
 var sfx_pool: Array = []
 var cur_key := ""
+var level:=0.
 var music_on := true
 var sfx_on := true
 var _cache: Dictionary = {}
@@ -17,7 +18,7 @@ func _ready() -> void:
 		sfx_on = false
 	bgm = AudioStreamPlayer.new()
 	bgm.bus = "Master"
-	bgm.volume_db = -8.0
+	bgm.volume_db = -8.0+level
 	add_child(bgm)
 	for i in 3:
 		var p := AudioStreamPlayer.new()
@@ -71,7 +72,7 @@ func play_music(key: String) -> void:
 	bgm.stream = s
 	if s is AudioStreamOggVorbis:
 		(s as AudioStreamOggVorbis).loop = true
-	bgm.volume_db = -8.0
+	bgm.volume_db = -8.0+level
 	if music_on:
 		bgm.play()
 

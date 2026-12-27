@@ -53,6 +53,7 @@ func harbour(row:Array,phase:int)->void:
 		seek(31,44)
 		seek(start.x,start.y)
 	leave(Vector2i.RIGHT,row[1],row[4],row[5])
+	await preload("walk_photo.gd").save(self,str(row[1])+"-"+str(row[4]))
 	leave(Vector2i.RIGHT if row[4]==13 else Vector2i.LEFT,key,start.x,start.y)
 	if issues.is_empty() and not world.map_data.get("ship_present",false):report("ship not present on exit")
 
@@ -70,7 +71,7 @@ func run()->void:
 	world=game.world
 	for phase in 4:
 		for row in DOCKS:
-			if issues.is_empty():harbour(row,phase)
+			if issues.is_empty():await harbour(row,phase)
 	Save.clear_test_slot()
 	if transitions!=10 or denied!=19 or variants!=20 or blocked_sea==0:report("incomplete dock test")
 	print("UNOVA MOORINGS ", "PASS" if issues.is_empty() else "FAIL", " variants=",variants," walk=",steps," warps=",transitions," denied=",denied," hull and sea cells=",blocked_sea)

@@ -46,7 +46,20 @@ def walled(p):
     lift[15:17,1:8]=[[5],[10]]
     lift[19:21,1:6]=[[10],[5]]
     lift[19:25,25:27]=[[19],[19],[16],[11],[7],[3]]
-    p.art["overpass"]={"deck":[192,222,80,98],"floor":[192,311],"lower":2,"upper":4,"lift":lift.tolist()}
+    # This passage and its street share a bond pattern. The former copy
+    # of the scene below the arch was still showing the old large cobbles.
+    key=p.id+"-passage.png"
+    vault=Image.fromarray(texture("quay",80,112,p.salt)).crop((0,14,80,112))
+    walls=ImageDraw.Draw(vault)
+    for x in (0,79):
+        k=1 if x==0 else -1
+        for j,color in enumerate(("#45485c","#646d81","#8995a0","#8694a0","#9ca2aa")):
+            walls.line((x+k*j,0,x+k*j,97),fill=color)
+        for j in range(2,98,8):
+            walls.line((x,j,x+k*5,j),fill="#bbc0b9")
+    p.room_layers={key:vault}
+    p.art["overpass"]={"deck":[192,222,80,98],"floor":[0,0],
+        "floor_texture":"res://assets/street_layers/"+key,"lower":2,"upper":4,"lift":lift.tolist()}
     # Face the west and east landings, keeping both lanes of stairs free.
     row(p,"planter_compact",(3,23),(2,29),(9,29),(26,29),(23,5))
     row(p,"lantern",(7,15),(21,15),(24,23))

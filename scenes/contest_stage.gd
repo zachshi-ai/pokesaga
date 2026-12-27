@@ -42,8 +42,8 @@ func button_at(parent: Control, title: String, action: Callable) -> Button:
 	var button:=Button.new()
 	button.text=title
 	button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	button.custom_minimum_size=Vector2(0,37)
-	button.add_theme_font_size_override("font_size",13)
+	button.custom_minimum_size=Vector2(0,43)
+	button.add_theme_font_size_override("font_size",14)
 	var style:=StyleBoxFlat.new()
 	style.bg_color=Color("#294b54")
 	style.set_border_width_all(1)
@@ -110,7 +110,7 @@ func render() -> void:
 	label_at(column,"第 %d / 5 回合　　观众热度 %d / 5" % [contest.round_number+1,contest.crowd],14)
 	var names: Array=[]
 	for i in contest.order:names.append(str(contest.entrants[i].name))
-	label_at(column,"出场顺序　"+" → ".join(names),11,MUTED)
+	label_at(column,"出场顺序　"+" → ".join(names),12,MUTED)
 	var grid:=GridContainer.new()
 	grid.columns=2
 	column.add_child(grid)
@@ -121,6 +121,7 @@ func render() -> void:
 			last_results=contest.turn(id)
 			mode="round"
 			render())
+	button_at(column,"离场",handle_back).name="Return"
 
 func end(won: bool) -> void:
 	if done:return
@@ -130,6 +131,12 @@ func end(won: bool) -> void:
 	queue_free()
 
 func handle_back() -> void:
-	if mode in ["results","round"]:return
+	if mode=="results":
+		end(contest.standings()[0]==0)
+		return
+	if mode=="round":
+		mode="results" if contest.round_number==5 else "choose"
+		render()
+		return
 	mode="choose" if mode=="confirm" else "confirm"
 	render()

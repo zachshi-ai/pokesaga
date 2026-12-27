@@ -306,7 +306,7 @@ def goods(p,pic):
         d.rectangle((112,y*16,143,y*16+29),fill=BLUE[1])
         shelf(d,7,y,2,p.salt+y)
         shelf(d,7,y+1,2,p.salt+y+1)
-    carpet(d,(2,7,3,10),BLUE)
+    carpet(d,(2,7,4,10),BLUE)
     clock(d,158,31)
     leaf(d,1,11);leaf(d,10,11)
     doormat(d,3,11,1,BLUE)
@@ -361,6 +361,18 @@ def concourse(p,pic):
     d.line((18,178,45,178),fill=GOLD)
     d.rectangle((31,190,47,211),fill=INK)
     d.rectangle((96,220,120,243),fill=INK)
+    # End caps and the enclosed pit below both flights. The stair must
+    # continue into a visible landing instead of ending in the void.
+    for a,b,scheme in ((5,161,RED),(110,218,BLUE)):
+        d.rounded_rectangle((a,b,a+28,b+44),3,fill="#493d50",outline=INK,width=2)
+        d.line((a+2,b+3,a+25,b+3),fill=scheme[1],width=3)
+        for j in range(2,25,5):
+            d.line((a+j,b+6,a+j,b+40),fill="#716076",width=2)
+        d.rectangle((a,b+39,a+28,b+43),fill=scheme[1],outline=INK)
+        d.line((a+2,b+40,a+26,b+40),fill=GOLD)
+        x=a+2 if a<36 else a+22
+        d.rectangle((x,b+5,x+4,b+37),fill=scheme[2],outline=INK)
+        d.line((x+2,b+8,x+2,b+34),fill=PALE)
     threshold(d,2,12,False,True,RED)
     threshold(d,6,14,True,False,BLUE)
     for x in (10,13,16,19):

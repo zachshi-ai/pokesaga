@@ -7,6 +7,7 @@ var elevators:=0
 var classes_given:=0
 var calls:=0
 var rendezvous:=0
+var receptions:=0
 
 func floor_name(n:int)->String:
 	return "castelia_plasma" if era=="bw" and n==48 else zone(n)
@@ -88,12 +89,35 @@ func open_house(late:bool)->void:
 			var point:=vec([[15,29],[29,45],[11,54],[41,30]][i])
 			load_walk("driftveil",point)
 			leave(U,zone(100+i),6,12)
+			if not world.is_desk(Vector2i(7,4)):report("missing desk");return
+			if not seek(7,5):return
+			world.facing="up"
+			world._sync_player()
+			world.step_interact()
+			if world.last_npc.get("name","")!="前台" or not str(world.last_npc.get("lines",[])).contains("电梯"):
+				report("wrong receptionist "+str(i)+" "+str(world.last_npc));return
+			world.last_npc={}
+			world.last_event=""
+			game._on_action()
+			if game._dialogs.is_empty():report("silent desk");return
+			if snapshots!="":
+				for tick in 67:await process_frame
+			await photo("reception"+str(i))
+			game._close_all_dialogs()
+			receptions+=1
 			if not i:
 				if not present(5,8,"b2_tutor_red"):return
 				seek(5,9)
 				await photo("hotel")
 			ride(2,543+2*i,2)
+			read_at([10,7,10,6][i],3,"up")
+			if i==0:read_at(4,10,"up")
+			await photo("middle"+str(i))
 			ride(1,544+2*i,2)
+			read_at([10,10,5,9][i],3,"up")
+			if i==1:read_at(6,10,"up")
+			if i==2:read_at(9,5,"up")
+			await photo("upper"+str(i))
 			seek(4,8)
 			resume()
 			ride(2,543+2*i,1)
@@ -124,9 +148,9 @@ func run()->void:
 	await open_house(false)
 	if issues.is_empty():await open_house(true)
 	Save.clear_test_slot()
-	if elevators!=50 or classes_given!=2 or calls!=20 or rendezvous!=1 or transitions!=90:report("incomplete")
+	if receptions!=4 or elevators!=50 or classes_given!=2 or calls!=20 or rendezvous!=1 or transitions!=90:report("incomplete")
 	print("UNOVA OFFICES ","PASS" if issues.is_empty() else "FAIL"," steps=",steps," warps=",transitions,
-		" addresses=",calls," lifts=",elevators," classes_given=",classes_given," hideout=",rendezvous," signs=",signs," saves=",restores)
+		" addresses=",calls," desks=",receptions," lifts=",elevators," classes_given=",classes_given," hideout=",rendezvous," signs=",signs," saves=",restores)
 	game.queue_free()
 	for i in 10:await process_frame
 	quit(0 if issues.is_empty() else 1)

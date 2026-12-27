@@ -5,6 +5,9 @@ var game
 var failed := false
 
 func _initialize() -> void:
+	# Drive off-screen runs only through explicit test inputs. Do not take
+	# keyboard focus from the player's desktop during a screenshot series.
+	if DisplayServer.get_name()!="headless":root.unfocusable=true
 	call_deferred("run")
 
 func expect(ok: bool, message: String) -> bool:
@@ -42,6 +45,7 @@ func tap(point: Vector2) -> void:
 		root.push_input(event, true)
 
 func choose(label: String) -> bool:
+	if not is_instance_valid(game.start_menu):return expect(false,"no menu for "+label)
 	for button in game.start_menu.rows:
 		if button.text == label:
 			button.pressed.emit()
@@ -101,7 +105,7 @@ func run() -> void:
 		return
 	var menu = game.start_menu
 	expect(menu.visible and game.panel_open == 1 and not game.touch_layer.visible, "field modal")
-	expect(menu.rows.size() == 7 and menu.rows[0].text == "图鉴", "first page")
+	expect(menu.rows.map(func(b):return b.text)==["图鉴","队伍","背包","电脑","工具","存档","设置","退出菜单"], "first page")
 	game._move("down")
 	expect(game.world.player_pos == position, "moving under menu")
 	for label in ["图鉴","队伍","背包","电脑"]:
@@ -111,13 +115,19 @@ func run() -> void:
 		await frames()
 		expect(menu.visible and game.panel_open == 1 and menu.rows[menu.selected].text == label, "return " + label)
 	choose("工具")
-	expect(menu.rows.map(func(b): return b.text) == ["骑行","秘传","修改器","返回"], "outside tools")
+	expect(menu.rows.map(func(b): return b.text) == ["地区转移","骑行","秘传","修改器","返回"], "outside tools")
 	choose("修改器")
 	game._on_back()
 	await frames()
-	expect(menu.tools_open and menu.visible and menu.rows[menu.selected].text == "修改器", "editor return")
+	if not expect(menu.tools_open and menu.visible and menu.rows[menu.selected].text == "修改器", "editor return"):
+		print("RETURN editor depth=",game.panel_open," visible=",menu.visible," tools=",menu.tools_open,
+			" row=",menu.rows[menu.selected].text," children=",game.menu_layer.get_children()," input=",root.gui_get_focus_owner())
+		finish()
+		return
 	pad(JOY_BUTTON_B)
-	expect(not menu.tools_open and menu.rows[menu.selected].text == "工具", "tools back on controller")
+	if not expect(not menu.tools_open and menu.rows[menu.selected].text == "工具", "tools back on controller"):
+		finish()
+		return
 	choose("存档")
 	await frames()
 	expect(not is_instance_valid(game.start_menu) and game.touch_layer.visible and game.panel_open == 0, "save closes menu")
@@ -126,7 +136,7 @@ func run() -> void:
 	game.world.load_map(root.get_node("Data").load_map("kanto","viridiancity_pokemoncenter_1f"))
 	pad(JOY_BUTTON_START)
 	choose("工具")
-	expect(game.start_menu.rows.size() == 5 and game.start_menu.rows[3].text == "融合", "centre fusion")
+	expect(game.start_menu.rows.map(func(b):return b.text)==["地区转移","骑行","秘传","融合","修改器","返回"], "centre fusion")
 	choose("融合")
 	game._on_back()
 	await frames()

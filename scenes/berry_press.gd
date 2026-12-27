@@ -25,18 +25,37 @@ var hint: Label
 var meter: ProgressBar
 var address: LineEdit
 
+# Load the presentation helpers when this screen opens. The ENet tests
+# also use BerryPress without the project's autoloads at parse time.
+var theme_ui=load("res://core/field_ui.gd")
+var card:=PanelContainer.new()
+
 func setup(key: String) -> void:
 	berry=key
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	color=Color("#263542")
+	color=theme_ui.INK
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	var center:=CenterContainer.new()
 	add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	center.add_child(layout)
-	layout.custom_minimum_size.x=336
+	center.add_child(card)
+	var mat:StyleBoxFlat=theme_ui.box(theme_ui.PAPER,theme_ui.SUN,10)
+	mat.set_border_width_all(2)
+	mat.set_content_margin_all(10.)
+	card.add_theme_stylebox_override("panel",mat)
+	card.add_child(layout)
+	layout.custom_minimum_size.x=382
 	layout.add_theme_constant_override("separation",5)
 	menu()
+
+func _draw()->void:
+	for y in range(0,320,24):
+		draw_line(Vector2(0,y+6),Vector2(480,y-47),Color("#204844"),10.)
+	for x in [11,455]:
+		for i in range(7):
+			var p:=Vector2(x,57+i*34)
+			draw_rect(Rect2(p,Vector2(14,14)),Color("#28615a"))
+			draw_rect(Rect2(p+Vector2(4,4),Vector2(6,6)),theme_ui.SUN if i==3 else Color("#419480"))
 
 func clear_panel() -> void:
 	for child in layout.get_children():
@@ -46,21 +65,29 @@ func clear_panel() -> void:
 	meter=null
 
 func label_for(value: String, size: int) -> Label:
-	var line:=Label.new()
-	line.text=value
+	var line:Label=theme_ui.label(value,size,theme_ui.GREEN if size>=18 else theme_ui.INK)
 	line.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	line.add_theme_font_size_override("font_size",size)
+	line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	line.custom_minimum_size.x=382
+	line.max_lines_visible=2 if phase=="match" else 3
+	line.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	layout.add_child(line)
 	return line
 
 func action(label: String, fn: Callable) -> Button:
-	var button:=Button.new()
-	button.text=label
-	button.custom_minimum_size.y=36
-	button.add_theme_font_size_override("font_size",14)
+	var strong:=label.begins_with("与") or label.begins_with("和") or label.begins_with("装") or label.begins_with("登记") or label.begins_with("开始") or label in ["按下压杆","全员开始","启动混合机","连接","继续对战"]
+	var button:Button=theme_ui.button(label,fn,strong)
+	button.custom_minimum_size.y=43 if phase!="match" else 37
+	button.add_theme_font_size_override("font_size",15)
 	layout.add_child(button)
-	button.pressed.connect(fn)
 	return button
+
+func room_actions() -> void:
+	if OS.has_feature("web"):
+		label_for("浏览器里可以单人练习。局域网联机请用安卓版。",13)
+		return
+	action("创建房间 · 同一 Wi-Fi",host_room)
+	action("加入房间 · 同一 Wi-Fi",join_menu)
 
 func menu() -> void:
 	clear_panel()
@@ -68,8 +95,7 @@ func menu() -> void:
 	label_for("树果压榨",20)
 	hint=label_for("两至五人同时压榨可获得更多粉末",12)
 	action("与工作人员练习",practice)
-	action("同一 Wi-Fi · 创建房间",host_room)
-	action("同一 Wi-Fi · 加入房间",join_menu)
+	room_actions()
 	action("返回柜台",func():leave(0))
 
 func practice() -> void:
@@ -84,6 +110,7 @@ func port_number() -> int:
 	return PORT
 
 func host_room() -> void:
+	if OS.has_feature("web") or wire:return
 	wire=ENetMultiplayerPeer.new()
 	var error:=wire.create_server(port_number(),LIMIT)
 	if error!=OK:
@@ -104,11 +131,21 @@ func join_menu() -> void:
 	hint=label_for("输入创建者屏幕上的局域网地址",13)
 	address=LineEdit.new()
 	address.placeholder_text="192.168.1.100"
+	address.accessibility_name="房间地址"
+	address.clear_button_enabled=true
+	address.custom_minimum_size.y=44
+	address.add_theme_stylebox_override("normal",theme_ui.box(theme_ui.CARD,theme_ui.LINE))
+	address.add_theme_stylebox_override("focus",theme_ui.box(theme_ui.CARD,theme_ui.GREEN))
+	address.add_theme_color_override("font_color",theme_ui.INK)
+	address.add_theme_color_override("caret_color",theme_ui.GREEN)
+	address.add_theme_color_override("font_placeholder_color",theme_ui.MUTED)
 	layout.add_child(address)
+	address.text_submitted.connect(func(text):join_room(text.strip_edges()))
 	action("连接",func():join_room(address.text.strip_edges()))
 	action("返回",menu)
 
 func join_room(ip: String) -> void:
+	if OS.has_feature("web") or wire:return
 	if not ip.is_valid_ip_address():
 		hint.text="请输入有效的局域网地址。"
 		return
@@ -159,7 +196,10 @@ func start_round(berries: Array=[]) -> void:
 	hint=label_for("一起连点压榨",14)
 	meter=ProgressBar.new()
 	meter.max_value=target
-	meter.custom_minimum_size.y=22
+	meter.custom_minimum_size.y=24
+	meter.add_theme_stylebox_override("background",theme_ui.box(theme_ui.LINE))
+	meter.add_theme_stylebox_override("fill",theme_ui.box(theme_ui.GREEN,theme_ui.GREEN))
+	meter.show_percentage=false
 	layout.add_child(meter)
 	var paddle:=action("按下压杆",press)
 	paddle.custom_minimum_size.y=78
@@ -283,4 +323,7 @@ func leave(reward: int) -> void:
 	queue_free()
 
 func handle_back() -> void:
+	if phase=="address":
+		menu()
+		return
 	leave(finished_reward if phase=="result" else 0)

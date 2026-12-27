@@ -198,6 +198,25 @@ def gallery(p):
                 d.line((x,t+5,x,b-4),fill=c[5],width=2)
                 for v in range(t+8,b,16):d.line((x,v,x,v+5),fill=c[7])
         else:
+            # Match the parent gallery's notch count. Light up a single
+            # corner of the compass rosette for this particular branch.
+            west="west" in p.id
+            north="north" in p.id
+            u=l+18 if west else r-18
+            y=t-10
+            for x in (l-11,r+11):
+                d.rectangle((x-6,y-7,x+6,y+7),fill=c[0],outline=c[4])
+                for i in range(depth):
+                    v=y+2*i-depth+1
+                    d.line((x-3,v,x+3,v),fill=BRASS)
+            d.line((l+5,y+3,r-5,y+3),fill=c[1])
+            d.line((l+5,y+4,r-5,y+4),fill=c[5])
+            for dx in (-1,1):
+                for dy in (-1,1):
+                    lit=(dx<0)==west and (dy<0)==north
+                    px,py=u+dx*4,y+dy*4
+                    d.polygon([(px-3,py),(px,py-3),(px+3,py),(px,py+3)],outline=c[0],fill=BRASS if lit else c[4])
+                    if lit:d.point((px,py-1),fill=BONE)
             for y in range(t//16,(b+1)//16):
                 for x in range(l//16,(r+1)//16):
                     if p.fixed[y,x]:tooth(pic,p,"limestone",x,y,depth+37)

@@ -33,13 +33,14 @@ def woodland(p,*corridors):
             missing[30*16:32*16,32*16:]=True
         field=Image.fromarray(texture("fern",*pic.size,p.salt)).convert("RGBA")
         d=ImageDraw.Draw(field)
-        tree=fir()
+        from .windbreaks import tree
         for j in range(1,p.h+3,2):
             for i in range((j//2)%2-1,p.w+1,2):
                 if not missing[max(0,(j-1)*16):(j+1)*16,max(0,i*16):(i+2)*16].any():continue
                 n=speckle(i,j,p.salt)
                 if n%19<2:continue
-                field.alpha_composite(tree,(i*16,(j+1)*16-48))
+                leaf=tree(p,i,j,False)
+                field.alpha_composite(leaf,(i*16,(j+1)*16-leaf.height))
         for x,y,x1,y1 in corridors:
             # Continue the path that is actually visible at the boundary.
             # Its surveyed shoulders can be wider than the worn track.
@@ -239,6 +240,8 @@ def winter(p,base):
     if not p.data["unova_drifts"]["steps"]:
         for source,target in [("397e54","90b6c1"),("5dd02e","dcebed"),("398b31","9fc5d5")]:
             color[code==int(source,16)]=list(bytes.fromhex(target))+[255]
+    from .windbreaks import season
+    season(code,color,"snow")
     # Cluster a little snow on the sides of the worn public paths.
     encounter=np.repeat(np.repeat(p.encounters,16,0),16,1)
     color[encounter]=0

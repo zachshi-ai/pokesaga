@@ -41,6 +41,9 @@ def create():
     for t in range(16):
         light(t).save(FOLDER/f"lantern_tower_{t:02d}.png")
         windmill(t).save(FOLDER/f"windmill_{t:02d}.png")
+        for east in (False,True):
+            name="reed_mill" if east else "ridge_mill"
+            tower(t,east).save(FOLDER/f"{name}_{t:02d}.png",optimize=True)
 
 
 def light(t):
@@ -524,3 +527,103 @@ def landing(p):
             d.point((u,v-6),fill=BRASS)
     p.depth.append(terrace)
     stairs(p,60,60,33,33)
+
+def tower(t,east):
+    """Two five-cell round towers. A narrow shoulder and a dark foot
+    leave the wet meadow level readable even when the roof covers a cell."""
+    from .civic import glass
+    pic=Image.new("RGBA",(80,101))
+    d=ImageDraw.Draw(pic)
+    u=39
+    roof=("#386279","#4e8a9c","#88bcc1") if east else ("#94404a","#c9604b","#ee905e")
+    d.ellipse((2,86,77,100),fill="#437362")
+    d.ellipse((7,82,72,98),fill="#4a4349")
+    for v in range(30,96):
+        r=17+(v-30)//6
+        d.line((u-r,v,u+r,v),fill="#463945")
+        for a,b,c in ((-r+2,-r+6,"#c78c60"),(-r+7,r-10,"#f8d6a3"),(r-9,r-6,"#c58156"),(r-5,r-2,"#90554a")):
+            d.line((u+a,v,u+b,v),fill=c)
+        if v%5==0:
+            d.line((u-r+1,v,u+r-1,v),fill="#ba825c")
+        elif v%5==1:
+            for i in range(4):
+                x=round(u-r*.82+i*r*.43)
+                d.line((x,v,x+4,v),fill="#fce1b5")
+    for h,r in ((57,24),(90,28)):
+        d.rectangle((u-r,h,u+r,h+6),fill="#875040",outline=INK)
+        d.line((u-r+1,h+1,u+r-1,h+1),fill="#edaf6a")
+    for x in (23,55):
+        glass(d,x-4,71,10,14,lit=not east)
+        d.rectangle((x-6,85,x+7,88),fill="#8c5b42",outline=INK)
+        d.line((x-5,86,x+6,86),fill="#dd9958")
+    # Only a high shutter for grain, no false street door.
+    glass(d,32,71,15,18)
+    for x in (31,46):d.rectangle((x-3,71,x+2,89),fill=roof[1],outline=INK)
+    for x in range(14,67,5):
+        d.line((x,52,x,63),fill="#785142",width=3)
+        d.line((x-1,52,x-1,60),fill="#f4cf84")
+    for h in (50,61):
+        d.rectangle((10,h,69,h+4),fill="#955339",outline=INK)
+        d.line((11,h+1,68,h+1),fill="#ffc978")
+    for j in range(25):
+        r=3+round(22*sin(.5*pi*j/24));y=9+j
+        d.line((u-r,y,u+r,y),fill=INK)
+        for a,b,c in ((-r+2,r-2,roof[0]),(-r+3,r//2,roof[1]),(-r+5,-r//3,roof[2])):
+            if a<b:d.line((u+a,y,u+b,y),fill=c)
+        if j%5==4:d.line((u-r+2,y,u+r-2,y),fill=INK)
+    d.rectangle((12,32,66,36),fill=roof[0],outline=INK)
+    d.line((14,33,64,33),fill=LIGHT)
+    d.line((u,1,u,9),fill=INK,width=2)
+    d.polygon([(u+1,1),(u+13,4),(u+1,7)],fill="#b55447",outline=INK)
+    d.ellipse((u-4,7,u+4,12),fill=BRASS,outline=INK)
+    for i in range(4):
+        a=pi/2*(i+(t+(4 if east else 0))/16.)
+        def at(h,w):
+            return round(u+cos(a)*h-sin(a)*w),round(43+sin(a)*h+cos(a)*w)
+        d.polygon([at(10,0),at(12,-6),at(36,-9),at(37,0)],fill=LIGHT,outline="#754136")
+        for k in (15,19,23,27,31,35):
+            d.line((at(k,-1),at(k,-5-k//11)),fill="#c48345")
+        d.line((at(3,0),at(38,0)),fill=INK,width=3)
+        d.line((at(3,0),at(38,0)),fill="#ad6954")
+    for r,c in ((6,INK),(5,"#925d3e"),(3,BRASS)):
+        d.ellipse((u-r,43-r,u+r,43+r),fill=c)
+    d.point((38,42),fill=LIGHT)
+    return pic
+
+
+def outer_mills(p):
+    for x,y,key,phrase in [
+        (57,44,"reed_mill","苇塘风车　风带着水汽。木叶片慢慢转，给水道送来清水。"),
+        (28,61,"ridge_mill","山脊风车　积雪封住西坡前，最后一批麦子就要磨完了。")]:
+        cycle=[uri(f"{key}_{i:02d}") for i in range(16)]
+        assert cells(x-2,y-4,x+2,y)<=p.hard
+        p.art.setdefault("prop_cycles",{})[cycle[0]]=cycle
+        fixture(p,cycle[0],x,y,width=5,depth=5,anchor=[40,101])
+        for i in range(-1,2):
+            exhibit(p,x+i,y,phrase)
+            exhibit(p,x-2,y-2+i,phrase)
+    def gardens(pic):
+        from .groves import floret
+        from .station_approach import ground,replace
+        from .streetside import fill
+        # The two old projections extended behind the stair and into the
+        # lower verge. Remove their palette, not the whole stair rectangle.
+        colors=ground(p,pic)
+        replace(p,pic,colors,[(54,39,60,45),(25,54,30,61)],
+                "676658 615949 d5d3ae 7a7b5e 958b67 413931 b49c83 393918 414139 3e572e b1ae8f ac9c73 bebd87","lawn")
+        fill(pic,"lawn",26,55,29,56)
+        # Restore the narrow cliff lip beside the west sail and the
+        # diagonal under the stair. Both start at a half-cell boundary.
+        ink=ImageDraw.Draw(pic)
+        ink.line((458,876,501,893),fill="#a74e39",width=3)
+        ink.line((458,875,501,892),fill="#e99772")
+        source=sprite(p.art["scene"][0])
+        lip=source.crop((496,953,506,969))
+        for v in (927,942):pic.paste(lip,(496,v))
+        for x,y in ((57,44),(28,61)):
+            for v in range(y-4,y+1):
+                for u in range(x-2,x+3):
+                    pic.paste(surface("lawn",speckle(u,v)%7),(16*u,16*v))
+            for a,b in ((-2,-1),(-2,-3),(2,-2),(2,0)):
+                pic.alpha_composite(floret(3 if a<0 else 1,2),((x+a)*16,(y+b)*16))
+    p.depth.append(gardens)

@@ -98,6 +98,9 @@ def worn(im,x,y,w,h,material,other,seed):
 def finish(p,im):
     name=p.id[7:]
     if name=="valor_lakefront":lake(p,im)
+    from .lake_edges import GLADES,glade,terraces
+    if name in GLADES:glade(p,im,name)
+    if name in ("valor_lakefront","213"):terraces(p,im,name)
     if name in ("205","fuego_ironworks_outside"):ravine(p,im,name!="205")
     if name=="211":cobbles(p,im)
     if name=="eterna":

@@ -212,7 +212,22 @@ def drapes(d):
 
 
 def lounge(d):
-    table(d,3,8,4,9,0);table(d,7,7,8,8,1);table(d,11,9,12,10,2)
+    # Fit the seat backs and cushions into the same 2x2 furniture
+    # footprint. Keep the six guest cells and the access aisles free.
+    for i,(x,y,palette) in enumerate([(3,8,PINE),(7,7,BERRY),(11,9,INDIGO)]):
+        l,t=x*16,y*16
+        for dx in (3,17):
+            for v in (t-5,t+20):
+                d.rounded_rectangle((l+dx,v,l+dx+11,v+10),2,fill=WOOD,outline=INK)
+                d.rounded_rectangle((l+dx+1,v+1,l+dx+10,v+8),2,fill=palette[2],outline=palette[1])
+                d.line((l+dx+2,v+2,l+dx+9,v+2),fill=palette[3])
+        wood(d,l,t+2,l+30,t+21)
+        d.rectangle((l+4,t+4,l+26,t+15),fill=palette[2],outline=palette[1])
+        d.line((l+15,t+5,l+15,t+14),fill=PALE)
+        for dx,dy in ((8,11),(22,7)):
+            d.ellipse((l+dx-2,t+dy-2,l+dx+2,t+dy+2),fill=INK)
+            d.line((l+dx-1,t+dy-1,l+dx+1,t+dy-1),fill=GOLD if i else PALE)
+            d.point((l+dx,t+dy+1),fill=PALE)
     cabinet(d,5,4,3,9);console(d,8,4,3,"tv");console(d,11,4,2,"tank")
     leaf(d,12,5,2)
     doormat(d,7,11,1,SPICE)

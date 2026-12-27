@@ -13,6 +13,23 @@ var panel_count:=0
 var cabin_count:=0
 var sealed_count:=0
 var state_bits:=0
+var out_of_view:=[]
+var framed:=0
+
+func verify_landing(label:String)->void:
+	if not issues.is_empty():return
+	await process_frame
+	await process_frame
+	game.toast.hide()
+	await photo(label)
+	var foot:Vector2=world.get_canvas_transform()*(Vector2(world.player_pos)*16.+Vector2(8,8))
+	if not Rect2(16,44,448,252).has_point(foot):
+		out_of_view.append([label,world.player_pos,foot])
+	if label.begins_with("hall"):
+		if absf(foot.y-160.)>23.:out_of_view.append([label,foot,"over controls"])
+		var label_ok:String="南舱通道" if world.player_pos.y>30 else "北舱通道"
+		if not world.display_name().ends_with(label_ok):report("wrong gangway caption")
+	framed+=1
 
 func lit()->void:
 	if not issues.is_empty():return
@@ -56,6 +73,7 @@ func cabin(room:int,port:bool,y:int,entry:int=5)->void:
 	var x:=11 if port else 20
 	pass_at(12 if port else 20,y,L if port else R,room,x,entry)
 	if not issues.is_empty():return
+	await verify_landing("inside-%d-%d"%[room,entry])
 	if room==576 or room==581:
 		if not seek(25,2):return
 		if load("res://core/unova_campaign.gd").bed(game,Vector2i(24,2)):report("worktop is not a bunk");return
@@ -78,6 +96,7 @@ func cabin(room:int,port:bool,y:int,entry:int=5)->void:
 	for row in LINKS.get(room,[]):await transmission(room,row)
 	resume()
 	pass_at(x,entry,R if port else L,558,12 if port else 20,y)
+	await verify_landing("hall-%d-%d"%[room,entry])
 	cabin_count+=1
 
 func forward_deck()->void:
@@ -146,6 +165,11 @@ func frigate(late:bool)->void:
 	leave(R,"frigate_giant",23,29)
 	pass_at(32,48,D,554,11,1)
 	pass_at(11,4,D,561,15,22)
+	await photo("lift")
+	read_at(13,57,"down")
+	read_at(19,57,"down")
+	seek(15,47)
+	await photo("engine")
 	lock(25,10,R)
 	lock(5,10,L)
 	for key in ["u2_card","u2_password","u2_zinzolin_last"]:progress(key)
@@ -188,9 +212,10 @@ func run()->void:
 	await frigate(false)
 	if issues.is_empty():await frigate(true)
 	Save.clear_test_slot()
+	if framed!=24 or out_of_view:report("unsafe camera "+str(out_of_view))
 	if cabin_count!=12 or pair_count!=11 or panel_count!=4 or sealed_count!=5 or gathered!=2 or healed!=2:report("incomplete")
 	print("UNOVA FRIGATE ","PASS" if issues.is_empty() else "FAIL"," steps=",steps," warps=",transitions,
-		" cabins=",cabin_count," pairs=",pair_count," switches=",panel_count," locks=",sealed_count," loot=",gathered," beds=",healed," signs=",signs," saves=",restores)
+		" landings=",framed," cabins=",cabin_count," pairs=",pair_count," switches=",panel_count," locks=",sealed_count," loot=",gathered," beds=",healed," signs=",signs," saves=",restores)
 	game.queue_free()
 	for i in 10:await process_frame
 	quit(0 if issues.is_empty() else 1)

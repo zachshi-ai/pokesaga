@@ -297,10 +297,16 @@ def gallery(p):
         d=trim_room(pic,5,1,25,27,theme,windows=[(5,3),(11,3),(17,3),(22,3)],floor="promenade")
         for y in range(1,13):
             for x in range(5,26):pic.paste(surface("quay",speckle(x,y)%5),(x*16,y*16))
+        from .concourse import panel
+        # Guide aisle and the side counters all start at the landing.
         carpet(d,(12,3,18,8),theme)
-        carpet(d,(13,18,17,20),PALETTES[0])
+        carpet(d,(14,8,16,10),theme)
+        for a,c in [(8,"ball"),(20,"disc")]:
+            t=list(theme);t[2]=CLOTH[c]
+            carpet(d,(a-1,9,a+3,10),t)
+        carpet(d,(13,17,17,20),PALETTES[0])
         carpet(d,(11,23,19,25),theme,1)
-        carpet(d,(14,25,16,27),PALETTES[0],1)
+        carpet(d,(14,26,16,27),PALETTES[0])
         d.rectangle((5*16,207,26*16-1,255),fill="#b27853",outline=INK)
         for i in range(82,414,8):
             d.rectangle((i,211,i+5,249),fill="#d29c74",outline="#855544")
@@ -313,6 +319,7 @@ def gallery(p):
             if a==5:
                 for x in range(5,9):
                     for y in (14,15):pic.paste(surface("promenade"),(x*16,y*16))
+                carpet(d,(6,14,8,15),theme)
             else:wood(d,a*16,222,b*16+15,249)
         case(d,14,21,16,"welcome")
         for x in (13,17):
@@ -326,8 +333,12 @@ def gallery(p):
         d.rectangle((365,224,386,238),fill=BERRY,outline=GOLD)
         doormat(d,23,13,1,PALETTES[5])
         furnish(d,theme,props)
+        panel(d,227,84,42)
+        panel(d,355,404,42,True)
+        for x,k in enumerate(("ball","disc","aid")):ware(d,361+x*14,82,k,5+x)
         for l,y,r,k in SALES:case(d,l,y,r,k)
-        for y in [11,19]:logo(d,15*16+8,y*16+8)
+        logo(d,15*16+8,18*16+9)
+        logo(d,15*16+8,8*16+13)
         doormat(d,14,28,3,PALETTES[0])
     p.depth.append(paint)
 
@@ -337,6 +348,7 @@ def stockroom(p):
     p.data["name"]="九号购物中心·配送间"
     group=[("books",2,2,2),("books",8,2,3),("work",2,5,2),("leaf",11,6,1),
            ("tea",9,5,2),("chart",3,8,2),("leaf",10,8,2)]
+    group.append(("exhibit",2,6,2))
     init(p,(6,7),(1,0,13,11),cells(2,2,11,8)|cells(5,9,7,9),wall=footprints(group))
     neighbors(p,{(6,2):("仓管员","每天清早，第一列货车就会带来新鲜的树果。角落里那件东西你可以带走。")})
     exhibit(p,3,8,"送货单　待装车的货物按目的地分开堆放。")
@@ -344,8 +356,10 @@ def stockroom(p):
     def paint(pic):
         theme=PALETTES[4]
         d=trim_room(pic,2,2,11,8,theme,windows=[(6,2)])
-        clock(d,63,12)
+        clock(d,77,14)
         carpet(d,(5,6,7,8),theme)
         furnish(d,theme,group)
+        from .concourse import dispatch
+        dispatch(d)
         doormat(d,5,9,3,theme)
     p.depth.append(paint)

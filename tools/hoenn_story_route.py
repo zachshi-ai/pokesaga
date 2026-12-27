@@ -11,6 +11,14 @@ def prepare(player, event):
             for x,y,_,_,blocked in door["open"]:
                 field.grid["collision"][y*field.w+x]=blocked
     player.routes.edges.cache_clear()
+    # The space centre partner battle uses the first three slots. Visit
+    # the local nurse after the gym or grunts if that group is exhausted.
+    if event["id"] in ("h_space_stairs", "h_space") and any(
+            m[3] * 2 < m[4] for m in player.state["party"][:3]):
+        center = "em_mossdeep_city_pokemon_center_1f"
+        nurse = next(n for n in player.routes.fields[center].data["npcs"] if n.get("heal") or n["name"] == "护士")
+        player.use_at(center, nurse["at"])
+        assert all(m[3] == m[4] for m in player.state["party"]), ("Mossdeep clinic", player.pos)
     if event["id"] != "h_magma_tabitha":
         return
     machine(player,70)

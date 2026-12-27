@@ -65,11 +65,28 @@ func light(n:int)->void:
 	resume()
 	if not game._flags().get(Gym.flag(world.map_data,row),false):report("lost button "+str(pt))
 
+func kiosk(tag:String)->void:
+	read_at(31,10,"up")
+	if not seek(24,15):return
+	if not is_equal_approx(world.cam.zoom.x,1.25):report("wrong fountain scale")
+	await shoot(tag+"-fountain")
+	if not seek(32,12):return
+	await shoot(tag+"-apples")
+	if not seek(54,18):return
+	await shoot(tag+"-wheel")
+	if world.cam.zoom.x>1.02:report("wheel clipped")
+	if not seek(54,17):return
+	await shoot(tag+"-wheel-meeting")
+	if not seek(37,13):return
+	if not is_equal_approx(world.cam.zoom.x,1.25):report("wheel zoom remained")
+
 func original()->void:
 	era="bw"
 	db.set_unova_era(era)
 	game._flags().merge({"u1_started":true,"u1_badge_3":true,"u1_father":true,"u1_ferris":true},true)
 	load_walk(zone(64),Vector2i(39,11))
+	await kiosk("bw")
+	if not seek(39,11):return
 	leave(U,"bw_gym_nimbasa",14,44)
 	read_at(15,44,"up")
 	await station(0,false,Vector2i(14,44))
@@ -97,8 +114,11 @@ func return_visit()->void:
 	db.set_unova_era(era)
 	game._flags().merge({"u1_ghetsis":true,"u2_started":true,"u2_badge_3":true,"u2_colress_4":true},true)
 	load_walk(zone(64),Vector2i(71,11))
+	await kiosk("b2")
+	if not seek(71,11):return
 	postpone(U)
 	pass_at(39,11,U,"nimbasa_old_gym",13,44)
+	await shoot("old-station")
 	await station(0,false,Vector2i(17,40))
 	await station(1,false,Vector2i(30,41))
 	seek(48,43)

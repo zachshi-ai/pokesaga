@@ -48,8 +48,9 @@ func render() -> void:
 		for j in 2:
 			var state:Array=insects if j==0 else TARGETS[level]
 			var idx:=state.find_custom(func(b):return int(b[0])==i)
-			var rect:=ColorRect.new();rect.color=Color("#5a867c") if j==0 else Color("#94aa9a")
-			UI.place(paper,rect,17+j*173+(i%3)*48,94+(i/3)*42,45,39)
+			var rect:=ColorRect.new();rect.color=Color("#38675d") if j==0 else Color("#517962")
+			if idx>=0 and TARGETS[level].has(state[idx]) and j==0:rect.color=Color("#12614b")
+			UI.place(paper,rect,9+j*158+(i%3)*48,94+(i/3)*42,45,39)
 			if idx>=0:
 				var arrow:=UI.label(ARROWS[int(state[idx][1])],18,Color("#fff8d4"));arrow.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 				if j==0:
@@ -57,7 +58,7 @@ func render() -> void:
 				else:UI.place(rect,arrow,0,0,45,39)
 	for i in 4:
 		var b:=UI.button(Rules.LABELS[i],selected.bind(i));b.disabled=not message.is_empty()
-		UI.place(paper,b,345+(i%2)*61,102+(i/2)*52,59,47)
+		UI.place(paper,b,318+(i%2)*79,98+(i/2)*58,74,53)
 	UI.place(paper,UI.label(message if message!="" else "剩余 %d 次"%(4-presses),14),18,229,445,32)
 	UI.place(paper,UI.button("重新开始",reset),17,267,137,40)
 	if insects==TARGETS[level] and level<3:

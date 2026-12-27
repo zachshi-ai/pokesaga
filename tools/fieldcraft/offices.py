@@ -56,6 +56,12 @@ def lamps(p):
     shaft=doors(p)
     n=int(p.data["unova_zone_id"])
     def lit(pic,d,theme):
+        if 44<=n<=61 or n==494:
+            from .calling_cards import floor,plaque
+            floor(pic,d,theme,n,p.region=="b2")
+            if shaft:
+                level_no=3 if n in (46,494) else 1 if n in FRONTS else 2
+                plaque(d,min(shaft)[0]*16-14,level_no)
         for (x,y),dest in sorted(shaft.items()):
             lintel(d,x,y,level(dest)>n)
     return lit
@@ -108,9 +114,9 @@ def castelia(p):
                     (9,5,99,"down","等离子队队员","不许再往前走！")])
         pieces,mat={
             44:([("work",9,2,3),("leaf",13,2),("books",1,2,2),("tea",10,8,2),("sofa",1,7,3),("leaf",5,11),("leaf",9,11,2)],(5,4,8,9)),
-            47:([("chart",1,2,3),("tank",10,2,3),("tea",10,6,2),("sofa",9,8,3),("books",1,9,2),("leaf",12,11)],(8,5,12,9)),
-            49:([("gallery",9,2,3),("leaf",1,2),("books",1,8,2),("sofa",9,10,3),("tea",11,9,2),("leaf",5,11,1)],(8,7,12,10)),
-            54:([("chart",1,2,3),("tank",9,2,3),("leaf",13,2),("sofa",2,5,3),("tea",3,7,2),("leaf",12,9,2)],(1,4,5,8)),
+            47:([("chart",1,2,3),("tank",10,2,3),("tea",10,6,2),("sofa",9,8,3),("books",1,9,2),("leaf",12,11)],[(8,5,12,9),(2,4,5,7)]),
+            49:([("gallery",9,2,3),("leaf",1,2),("books",1,8,2),("sofa",2,10,2),("sofa",9,10,3),("tea",11,9,2),("leaf",5,11,1)],[(8,7,12,10),(1,8,4,10)]),
+            54:([("chart",1,2,3),("tank",9,2,3),("leaf",13,2),("sofa",2,5,3),("tea",3,7,2),("leaf",12,9,2),("drawers",9,8,3)],(1,4,5,8)),
             56:([("work",1,2,3),("gallery",11,2,3),("books",1,6,3),("sofa",11,7,3),("leaf",2,11),("leaf",11,11,2)],(4,4,10,10)),
             58:([("work",10,2,3),("books",1,2,2),("tea",9,6,2),("sofa",1,9,2),("leaf",8,10),("leaf",13,10,1)],(8,4,12,8)),
             60:([("tv",10,2,3),("work",1,2,2),("tea",7,6,3),("sofa",10,9,3),("leaf",2,9,1),("leaf",4,11)],(6,5,10,9)),
@@ -135,12 +141,12 @@ def castelia(p):
              ("leaf",1,14),("leaf",13,14,1)],[(8,5,12,9),(1,8,5,11)]),
         50:("东街·会客层",3,"壁画里，一条栈桥在黄昏时从港口伸向海面。",
             ["每张画的光线都不一样。","这扇窗下正好是迎客的长街。","最热闹的时候，所有椅子都坐满了。"],
-            [("gallery",1,2,3),("chart",8,2,3),("books",13,6),("sofa",2,9,3),("tea",3,7,2),("bed",12,13),
-             ("leaf",1,14)],(1,6,5,10)),
+            [("gallery",1,2,3),("chart",8,2,3),("books",13,6),("sofa",2,9,3),("tea",3,7,2),("bed",12,13),("drawers",12,10,1),
+             ("sofa",9,8,3),("leaf",1,14)],[(1,6,5,10),(8,6,11,9)]),
         55:("访客中心·休息层",4,"抱枕的背面绣着访客的名字。有人留下了一片绿色的羽毛。",
             ["白天在市中心走得太久了，坐下歇一会吧。"],
             [("sofa",1,6,3),("tank",1,2,3),("tv",10,2,3),("tea",4,8,2),("bed",1,12),
-             ("bed",12,12),("leaf",9,10,2)],[(3,6,7,10),(8,5,12,8)]),
+             ("bed",12,12),("leaf",9,10,2),("sofa",9,6,3)],[(3,6,7,10),(8,5,12,8)]),
         57:("奖牌事务所" if late else "道馆街·空楼上层",3,
             "奖牌陈列在装有玻璃门的橱柜里。往上的电梯在右侧，左侧可以回到大堂。" if late else
             "资料已经封存，架子上还能看到原先摆放东西的痕迹。",
@@ -182,9 +188,9 @@ def harbour(p):
     # top the only cabin always faces down.
     note=blurb+("电梯下去是中层。" if last else "左侧上行，右侧下行。" if upper else "搭乘左侧绿灯电梯上楼。")
     if not upper:
-        pieces=[("work",6,4,3),("books",11,2,3),("leaf",4,2),("leaf",1,12,1),("leaf",13,12,2),
+        pieces=[("register",6,4,3),("books",11,2,3),("leaf",4,2),("leaf",1,12,1),("leaf",13,12,2),
                 ("sofa",9,10,3),("tea",9,8,2)]
-        carpet=[(8,7,12,11),(5,5,7,7)]
+        carpet=[(9,7,12,11),(6,5,8,7)]
         visitors=[("前台",note),("商旅","前台替人保管行李。我要到这里住上几天。"),
             ("常客","以前港边还没这么多高楼。"),("客人","从这里去集市很近。")]
     else:
@@ -212,12 +218,27 @@ def harbour(p):
         d.polygon([(x*16+2,5),(x*16+14,5),(x*16+14,25),(x*16+8,20),(x*16+2,25)],
                   fill=theme[2],outline=INK)
         d.rectangle((x*16+6,9,x*16+10,13),outline=GOLD)
-        if n==100:
-            for i,c in enumerate(["#792d49","#e55959","#f2a85a"]):
-                t=6*16+i*5
-                d.polygon([(t+1,119),(t+4,114),(t+8,116),(t+5,120)],fill=c,outline=INK)
+        from .hearthpieces import harbor
+        if not upper:harbor(pic,d,idx,theme)
+    if not upper:
+        # The actor banks do not put reception first in the port and
+        # miners' hotels. Bind the role to the desk in all four lobbies.
+        desk=[a for a in p.npcs if a.get("unova_gfx")==76]
+        assert len(desk)==1,p.id
+        guests_in_hall=[a for a in p.npcs if a not in desk]
+        for person,(label,line) in zip(desk+guests_in_hall,visitors):
+            person.update(name=label,lines=[line])
+        desk[0].update(facing="down",at=[7,3])
+        for actor in p.data["unova_cast"]:
+            if actor.get("model")==76:actor["at"]=[7,3]
+        visitors=[]
     dress(p,"帆巴市·"+title+level_name,(1,2,13,12),hue,carpet,pieces,note,service=visitors,
-          windows=[10] if not upper else [],details=window)
+          windows=[10] if not upper else [],details=window,spawn=None if upper else (7,12))
+    if not upper:
+        counter=p.fixed.copy()
+        counter[:,:]=False
+        counter[4,7]=True
+        p.data["physics"].update(counter=counter.astype(int).tolist(),authored_counters=True)
 
 
 @each([42,43,53])
@@ -225,11 +246,19 @@ def culture(p):
     n=int(p.data["unova_zone_id"])
     if n==42:
         def gallery(pic,d,theme):
+            from .galleria import print_art
+            from PIL import Image
+            pic.paste(print_art(0,p.region=="b2").resize((42,15),Image.Resampling.NEAREST),(115,20))
             for x,y,i in [(4,7,0),(9,4,1),(8,9,2)]:
                 a,v=16*x+15,16*y+1
                 d.rectangle((a-8,v-1,a+8,v+7),fill="#a7b7c5",outline=INK)
                 d.ellipse((a-6,v-12,a+6,v+3),fill=("#db955c","#679796","#b66270")[i],outline=INK)
                 d.arc((a-3,v-10,a+3,v),140,300,fill=PALE,width=2)
+                if i!=1:
+                    d.rectangle((a-3,v-15,a+3,v-9),fill=("#e69660","#679796","#c4727e")[i],outline=INK)
+                    d.ellipse((a-5,v-16,a+5,v-12),fill=WOOD,outline=GOLD)
+                d.line((a-4,v-2,a,v-5,a+4,v-2),fill=GOLD)
+                d.rectangle((a-4,v+7,a+4,v+10),fill=PALE,outline=WOOD)
         dress(p,"飞云市·艺廊",(1,2,12,11),3,[(2,6,5,9),(7,4,10,7),(7,8,10,10)],
             [("gallery",2,2,2),("chart",7,2,3),("drawers",4,7,2),("drawers",9,4,2),
              ("drawers",8,9,2),("leaf",1,11,2),("leaf",12,11)],

@@ -147,6 +147,7 @@ def fork(p):
     west,east,note1,note2=MARKS[floor-1]
     rock=("crag","icewall","bluff")[floor-1]
     bed=("cave","limestone","marl")[floor-1]
+    p.strata=("slate","glacier","limestone")[floor-1]
     trailhead(p,rock,[west,east])
     p.points((12,7),(12,15))
     if floor==1:
@@ -335,6 +336,7 @@ def cavern(p):
     n=int(floor)
     c=MARKS[n-1][int(direction=="right")]
     wall=("crag","icewall","crag")[n-1] if direction=="left" else ("crag","icewall","bluff")[n-1]
+    p.strata=(("lava","slate"),("glacier","glacier"),("shale","iron"))[n-1][int(direction=="right")]
     trailhead(p,wall,[ROSE])
     ((kiln,foundry),(delta,rime),(fault,updraft))[n-1][int(direction=="right")](p)
     p.points((13,9),(13,16))
@@ -403,6 +405,7 @@ def stations(im):
 
 @district("crown_max_lair","cave","mist","iron")
 def headquarters(p):
+    p.strata="shale"
     trailhead(p,"crag",[ROSE])
     p.oval("cave",(1,3,16,15),(11,2,27,17),(4,7,24,16))
     p.box("crag",(0,0,28,4),(0,11,2,16),(23,13,28,18))
@@ -410,6 +413,9 @@ def headquarters(p):
     p.lane(3,(6,13),(10,11),(14,11),(18,13),(22,13))
     p.square("plank",(5,8,9,12),(19,8,23,12))
     p.square("slate",(12,7,16,10))
+    p.square("basalt",(13,11,15,13))
+    p.rail("iron",(12,12),(12,13))
+    p.rail("iron",(16,12),(16,13))
     p.lane(2,(10,10),(12,8),(16,8),(18,10))
     p.people((7,9,"down"))
     p.npcs[0]["lines"]=["普通伙伴留在自己的队伍里。先到场地中间领一只租借伙伴，进洞后还能换队。"]
@@ -429,6 +435,7 @@ def headquarters(p):
 
 @district("crown_adventure_nest","cave","mist","iron")
 def nest(p):
+    p.strata="slate"
     trailhead(p,"crag",[])
     p.oval("cave",(1,1,25,15),(6,6,20,18))
     p.oval("crag",(1,5,5,15),(21,6,25,16),(10,0,16,3))

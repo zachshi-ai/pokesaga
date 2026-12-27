@@ -49,20 +49,8 @@ def survey(p,solid,water,grass,dark,*,require=()):
 def treeline(p,border):
     """Impassable canopy with a ragged, lighter front. At most the
     outside few pixels of a crown may project into a passage."""
-    def paint(im):
-        trunk=sprite("tree")
-        shade=surface("fern",1)
-        for x,y in sorted(coords(border)):
-            im.paste(shade,(16*x,16*y))
-        branches=Image.new("RGBA",im.size)
-        for y in range(0,p.h+3,2):
-            for i in range(-1,p.w+3,2):
-                x=i+(y//2)%2
-                if not border[max(0,y-3):y+1,max(0,x-1):x+2].any():continue
-                branches.alpha_composite(trunk,(x*16-16,y*16-32))
-        mask=Image.fromarray(border.astype(np.uint8)*255).resize(im.size,Image.Resampling.NEAREST)
-        im.paste(Image.alpha_composite(im.convert("RGBA"),branches),mask=mask)
-    p.feature(paint)
+    from .windbreaks import scatter
+    p.feature(lambda pic:scatter(p,pic,border,baked=True))
 
 
 def village_ground(p,late):

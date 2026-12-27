@@ -6,6 +6,17 @@ var denied:=0
 var service:=0
 var lodge_panels:=0
 
+func field_view(tag:String)->void:
+	var args:=OS.get_cmdline_user_args()
+	if args.is_empty() or not issues.is_empty() or DisplayServer.get_name()=="headless":return
+	game._refresh_hud()
+	DirAccess.make_dir_recursive_absolute(args[0])
+	await process_frame
+	await process_frame
+	await RenderingServer.frame_post_draw
+	if root.get_texture().get_image().save_png(args[0].path_join(tag+".png"))!=OK:
+		report("field image "+tag)
+
 func lodge_plaque(x:int,y:int)->void:
 	if not seek(x,y):return
 	world.facing="up"
@@ -42,6 +53,9 @@ func press(label:String,head:String)->void:
 
 func visit(street:String,x:int,y:int,door:int,fx:int,fy:int)->void:
 	seek(x,y)
+	await field_view(era+"-"+street+"-"+str(door))
+	if door==479 and not preload("walk_photo.gd").fits(world,22):report("tower cut")
+	if door==478 and not preload("walk_photo.gd").fits(world,90):report("tree cut")
 	leave(Vector2i.UP,era+"_zone_"+str(door),fx,fy)
 	if not issues.is_empty():return
 	match door:
@@ -116,24 +130,24 @@ func tour(period:String)->void:
 	game._flags()["u2_champion" if late else "u1_ghetsis"]=true
 	seek(14,6)
 	leave(Vector2i.RIGHT,"white_forest",9,49 if late else 50)
-	visit("white_forest",18 if late else 19,47,426,6,8)
-	if late:visit("white_forest",28,20,478,7,13)
-	visit("white_forest",45 if late else 43,37,425,6,18)
+	await visit("white_forest",18 if late else 19,47,426,6,8)
+	if late:await visit("white_forest",28,20,478,7,13)
+	await visit("white_forest",45 if late else 43,37,425,6,18)
 	seek(52 if late else 50,10)
 	leave(Vector2i.UP,era+"_zone_375",6,13)
 	seek(5,13)
 	leave(Vector2i.DOWN,"black_city",50,10)
 	if late:
-		visit("black_city",27,18,479,7,13)
-		visit("black_city",42,38,1,6,18)
-		visit("black_city",42,47,2,7,11)
-		visit("black_city",27,43,5,13,23)
+		await visit("black_city",27,18,479,7,13)
+		await visit("black_city",42,38,1,6,18)
+		await visit("black_city",42,47,2,7,11)
+		await visit("black_city",27,43,5,13,23)
 	else:
-		visit("black_city",43,37,1,6,18)
-		visit("black_city",35,46,4,7,11)
-		visit("black_city",27,39,5,13,23)
-		visit("black_city",19,46,3,7,11)
-		visit("black_city",11,38,2,7,11)
+		await visit("black_city",43,37,1,6,18)
+		await visit("black_city",35,46,4,7,11)
+		await visit("black_city",27,39,5,13,23)
+		await visit("black_city",19,46,3,7,11)
+		await visit("black_city",11,38,2,7,11)
 	seek(10,50)
 	leave(Vector2i.LEFT,era+"_zone_379",14,5)
 	seek(2,5)
@@ -148,8 +162,8 @@ func run()->void:
 	game._close_all_dialogs()
 	game.save_data.party=[load("res://core/party.gd").make(130,55,[33,57,127])]
 	world=game.world
-	tour("bw")
-	if issues.is_empty():tour("b2")
+	await tour("bw")
+	if issues.is_empty():await tour("b2")
 	Save.clear_test_slot()
 	if transitions!=36 or healed!=4 or denied!=4 or service!=2 or lodge_panels!=8:report("incomplete circuit")
 	print("UNOVA DISTRICTS ", "PASS" if issues.is_empty() else "FAIL", " steps=",steps," warps=",transitions," nurses=",healed," locked=",denied," services=",service," lodge_panels=",lodge_panels)

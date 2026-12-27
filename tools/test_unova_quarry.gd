@@ -102,6 +102,7 @@ func sample(x:int,y:int)->void:
 func trailhead()->void:
 	load_walk("7",Vector2i(44,0))
 	arrival(U,"twist",12,31,false)
+	read_at(21,21,"up")
 	read_at(17,26,"up")
 	seek(15,22)
 	await photo("head")

@@ -202,6 +202,14 @@ def altar_plan(p,sun):
         side(3,(11,144),(21,136),(25,128),(25,114),(21,106),(22,95),(26,89),(26,82),(12,82),(7,77),k=path)
         side(2,(25,123),(31,119),(32,104),(26,101),(23,94),k=path)
         side(3,(1,113),(15,113),(25,108),k=curb)
+        # Carry the stone through the junction beside each water garden.
+        middle=65+s*23
+        p.plaza(curb,(middle-3,105,middle+3,111))
+        p.grove("tree",(65+s*28-2,111,65+s*28,116))
+        p.grove("tree",(65+s*20-3,114,65+s*20,117))
+        p.prop("standing",(65+s*32,116),(65+s*30,105))
+        p.bed("rose" if sun else "iris",(65+s*28-1,107,65+s*28+1,110))
+        p.rail("iron",(65+s*19,107),(65+s*19,109))
         side(2,(6,134),(20,134),(26,128),k=path)
         side(3,(7,77),(12,82),(36,82),(43,76),(43,59),(36,50),(39,33),(36,22),(36,13),k=curb)
         side(3,(21,60),(29,55),(38,55),(45,48),(45,34),(39,29),k=path)
@@ -343,6 +351,10 @@ def malie_garden(p):
          (36,80,48,91),(94,39,105,65),(62,34,71,47))
     p.box("lawn",(62,20,72,23),(95,46,101,63),(14,46,22,59))
     p.oval("water",(41,78,48,83),(28,58,38,69))
+    p.oval("lawn",(38,68,50,76))
+    p.bed("iris",(38,68,45,71))
+    p.grove("tree",(43,72,47,76))
+    p.prop("bamboo",(43,70),(47,73))
     # Keep the inlet meandering below the bamboo walk and back to
     # the main lake. It has to survive the last layer of planted banks.
     p.river("water",4,(29,45),(31,52),(34,58),(32,64),(31,72),(27,77))
@@ -367,7 +379,26 @@ def malie_garden(p):
     p.lane(2,(19,85),(29,85),(35,79))
     p.lane(2,(42,61),(42,54),(51,48),(60,48),(65,52),(65,60))
     p.lane(2,(20,40),(29,41),(32,34))
-    p.plaza("promenade",(44,55,65,67))
+    p.plaza("promenade",(46,55,62,66))
+    p.verge("lawn",(42,56,45,59),(61,63,65,65),(46,65,48,67),(60,54,62,57))
+    p.bed("rose",(46,65,48,67),(60,54,62,57),(61,63,65,65))
+    p.grove("tree",(65,67,69,71),(62,36,68,41),(95,27,99,32),(94,53,98,57),(57,48,60,51))
+    p.prop("bamboo",(60,67),(68,66),(67,44),(95,55),(102,30),(94,34))
+    p.rail("white",(61,66),(65,66))
+    p.rail("white",(44,56),(44,57))
+    p.rail("white",(62,55),(65,55))
+    def terrace(im):
+        # Flush brick inlay below the tea stand. Leave room for all
+        # three story groups and for the approach to the sign.
+        q=Facade(im,54*16+8,61*16+8)
+        for r,c in [(41,"#996051"),(39,"#e0ab88"),(37,"#fff2bb"),(34,"#bf7964"),(32,"#f1d7a5")]:
+            q.oval(-r,-r,r,r,c)
+        for i in (-1,1):
+            for j in (-1,1):
+                q.poly([(i*2,j*3),(i*15,j*5),(i*21,j*20),(i*7,j*16)],"#99b690","#6c8578")
+                q.q.line((54*16+8+i*7,61*16+8+j*7,54*16+8+i*16,61*16+8+j*15),fill="#fff2bb",width=2)
+        q.oval(-6,-6,6,6,"#bb6148","#7b5048")
+    p.feature(terrace)
     p.square("plank",(48,53,60,56),(72,36,84,42),(32,28,44,34))
     # Stalls open onto a landing. A northbound visitor can already
     # see the bridge mouth before reaching either counter.
@@ -480,7 +511,28 @@ def flower_meadow(p):
     p.square("plank",(78,31,82,38))
     p.square("teak",(78,50,82,56))
     p.square("plank",(16,67,26,71),(34,44,37,56))
-    p.square("promenade",(39,30,48,38),(23,19,32,24),(63,18,72,24))
+    p.plaza("promenade",(39,30,48,38),(23,19,32,24),(63,18,72,24))
+    p.grove("tree",(5,46,9,51),(11,55,15,60),(89,48,93,52),(91,59,94,65),
+            (37,18,41,21),(39,40,42,44))
+    p.bed("rose",(9,51,11,54),(88,51,92,54),(40,39,42,42),(38,20,40,22))
+    p.prop("bench",(8,53),(91,52),(40,45))
+    p.rail("white",(8,48),(11,48))
+    p.rail("white",(91,46),(94,46))
+    def bloom(im):
+        from PIL import ImageDraw
+        from math import pi,sin,cos
+        d=ImageDraw.Draw(im)
+        for a,b,size in ((44,34,29),(28,21,19),(68,21,19)):
+            u=16*a+8;v=16*b+8
+            for r,c in ((size,"#9e7264"),(size-2,"#ffeab6"),(size-4,"#527767")):
+                d.ellipse((u-r,v-r,u+r,v+r),c)
+            for j in range(5):
+                dx=round(.48*size*sin(j*2*pi/5))
+                dy=round(-.48*size*cos(j*2*pi/5))
+                w=size//4
+                d.ellipse((u+dx-w,v+dy-w,u+dx+w,v+dy+w),"#eac6c8","#724c65")
+            d.ellipse((u-5,v-5,u+5,v+5),"#f2c86c","#704553")
+    p.feature(bloom)
     p.square("plank",(23,52,28,60))
     for y in (53,57):
         for x in (79,80,81):p.fences.pop((x,y),None)

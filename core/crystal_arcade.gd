@@ -25,7 +25,7 @@ static func machine(g,obj:Dictionary)->bool:
 
 static func reels(g,bet:int):
 	g.save_data.j_coins-=bet;g._persist()
-	var ui=preload("res://scenes/crystal_reels.gd").new()
+	var ui=load("res://scenes/crystal_reels.gd").new()
 	g.menu_layer.add_child(ui);g.panel_open+=1;g.held_dir="";g._set_hud_visible(false)
 	ui.setup(bet,g.rng)
 	ui.finished.connect(func(won:int):

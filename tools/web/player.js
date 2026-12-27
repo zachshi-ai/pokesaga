@@ -1,0 +1,319 @@
+'use strict';
+window.Stage = (() => {
+  const id = name => document.getElementById(name);
+  const {bundle, single} = window.StudyData;
+  const parts = [];
+  let failure = false;
+  let mounted = false;
+  let resolved = 0;
+  let timeout, toast;
+  let pickerCallback;
+  const cache = new Map();
+  const jobs = [];
+  const arrays = {};
+  const canvas = id("game");
+  const storage = id("storage");
+  const total = Object.values(bundle).flatMap(b => b.parts).reduce((a,b) => a+b.size,0);
+  const mb = bytes => (bytes / 1000000).toFixed(1);
+  const delay = ms => new Promise(resolve => setTimeout(resolve,ms));
+
+  function activate() {
+    if (!document.querySelector("dialog[open]")) canvas.focus({preventScroll:true});
+  }
+  function tell(text) {
+    clearTimeout(toast);
+    id("notice").hidden = false;
+    id("notice").textContent = text;
+    toast = setTimeout(() => id("notice").hidden = true,6000);
+  }
+  function fail(err) {
+    if (failure) return;
+    failure = true;
+    clearTimeout(timeout);
+    console.error(err);
+    id("loading").hidden = false;
+    id("loadTitle").textContent = "暂时无法出发";
+    id("tip").textContent = err.userMessage || "未能载入游戏。请关闭占用较大的页面后重新加载。";
+    id("retry").hidden = false;
+    id("progress").hidden = true;
+  }
+  const problem = text => Object.assign(new Error(text),{userMessage:text});
+  function timer() {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => {
+      if (failure || mounted) return;
+      id("tip").textContent = "这次读取的时间有些长。可以继续等，或重新加载。";
+      id("retry").hidden = false;
+    },60000);
+  }
+  function report(size=0) {
+    if (failure) return;
+    resolved += size;
+    timer();
+    id("retry").hidden = true;
+    const ratio = resolved/total;
+    id("progress").value = Math.round(ratio*97);
+    id("tip").textContent = ratio < 1
+      ? (single ? "正在展开" : "正在加载") + "   " + mb(resolved) + " / " + mb(total) + " MB"
+      : "正在打开标题画面…";
+  }
+  function synced(err) {
+    if (!err) return;
+    storage.textContent = "请导出存档";
+    storage.classList.add("warn");
+    tell("浏览器保存失败。请回到标题页导出存档，避免丢失进度。");
+  }
+
+  function setupTools() {
+    canvas.addEventListener("contextmenu",e=>e.preventDefault());
+    id("retry").onclick = () => location.reload();
+    id("help").onclick = () => id("guide").showModal();
+    id("guide").onclose = activate;
+    id("expand").hidden = !document.fullscreenEnabled;
+    id("expand").onclick = async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await id("console").requestFullscreen({navigationUI:"hide"});
+      } catch (_) { tell("此浏览器不能切换全屏。"); }
+      activate();
+    };
+    document.addEventListener("fullscreenchange",activate);
+    canvas.addEventListener("webglcontextlost",()=>tell("画面暂时中断，正在等待显卡恢复。"));
+    document.addEventListener("keydown",e=>{
+      if (document.activeElement === canvas && ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"," "].includes(e.key)) e.preventDefault();
+    },true);
+    // All file access stays local. A real input remains accessible on browsers
+    // that disallow opening a file picker after a deferred canvas event.
+    id("picker").onclose = () => {
+      if (pickerCallback) finish("cancel","");
+      activate();
+    };
+    id("file").onchange = async e => {
+      const file = e.target.files[0];
+      const active = pickerCallback;
+      if (!file || !active) return;
+      if (file.size > active.limit) return finish("large","");
+      try {
+        const content = await file.text();
+        if (active === pickerCallback) finish("ok",content);
+      } catch (_) { if (active === pickerCallback) finish("error",""); }
+    };
+  }
+  function finish(state,text) {
+    const active = pickerCallback;
+    pickerCallback = null;
+    if (id("picker").open) id("picker").close();
+    if (active) active.fn(state,text);
+    activate();
+  }
+  function setupDeck(send) {
+    const deck=id("deck"),cross=id("cross");
+    const held = new Map();
+    const buttons = Array.from(deck.querySelectorAll("button"));
+    let docked=false;
+    const switchKey=(finger,button)=>{
+      const old=held.get(finger);
+      if (old===button) return;
+      if (old) {
+        held.delete(finger);
+        if (![...held.values()].includes(old)) {
+          old.classList.remove("held");
+          send(old.dataset.key,false);
+        }
+      }
+      if (button) {
+        const already=button.classList.contains("held");
+        button.classList.add("held");
+        held.set(finger,button);
+        if (!already) send(button.dataset.key,true);
+      }
+    };
+    const release=()=>{ for(const finger of Array.from(held.keys())) switchKey(finger,null); };
+    const resize=()=>{
+      release();
+      const css=getComputedStyle(id("console"));
+      const px=key=>parseFloat(css[key])||0;
+      const h=id("console").clientHeight-px("paddingTop")-px("paddingBottom");
+      const w=id("console").clientWidth-px("paddingLeft")-px("paddingRight");
+      const height=innerHeight;
+      const padHeight=3*Math.min(innerWidth*.15,height*.085,74)+height*.076+44;
+      const enough=matchMedia("(orientation:portrait) and (min-height:520px) and (max-width:920px)").matches
+        && h>=w*2/3+padHeight+(document.fullscreenElement?8:69);
+      id("console").classList.toggle("has-deck",enough);
+      if (docked!==enough) {
+        docked=enough;
+        send("docked",docked);
+      }
+    };
+    const directionAt=e=>{
+      const r=cross.getBoundingClientRect();
+      const x=(e.clientX-r.left)/r.width-.5;
+      const y=(e.clientY-r.top)/r.height-.5;
+      const d=Math.hypot(x,y);
+      if(d<.09 || d>.69)return null;
+      const dir=Math.abs(x)>Math.abs(y)?(x<0?"left":"right"):(y<0?"up":"down");
+      return buttons.find(b=>b.dataset.key===dir);
+    };
+    const dirs=new Set();
+    deck.addEventListener("contextmenu",e=>e.preventDefault());
+    deck.addEventListener("pointerdown",e=>{
+      if (!docked || e.button!==0) return;
+      const onDpad=cross.contains(e.target);
+      if (onDpad) dirs.add(e.pointerId);
+      const button=onDpad?directionAt(e):e.target.closest("button");
+      if (!button&&!onDpad) return;
+      e.preventDefault();
+      deck.setPointerCapture(e.pointerId);
+      activate();
+      switchKey(e.pointerId,button);
+    });
+    deck.addEventListener("pointermove",e=>{
+      if(docked && dirs.has(e.pointerId) && deck.hasPointerCapture(e.pointerId))
+        switchKey(e.pointerId,directionAt(e));
+    });
+    for(const type of ["pointerup","pointercancel","lostpointercapture"]) {
+      deck.addEventListener(type,e=>{
+        dirs.delete(e.pointerId);
+        switchKey(e.pointerId,null);
+      });
+    }
+    for (const button of buttons) {
+      button.addEventListener("click",e=>{
+        if (e.detail!==0 || !docked) return;
+        switchKey("focus",button);switchKey("focus",null);activate();
+      });
+    }
+    window.addEventListener("resize",resize);
+    window.addEventListener("blur",release);
+    document.addEventListener("visibilitychange",release);
+    document.addEventListener("fullscreenchange",resize);
+    resize();
+  }
+  window.PokeSagaFiles = {
+    mirror(flip){id("deck").classList.toggle("mirrored",flip);},
+    ready(persistent,send,flip) {
+      if (mounted) return;
+      mounted = true;
+      if (typeof send==="function") {
+        window.PokeSagaFiles.mirror(flip);
+        requestAnimationFrame(()=>setupDeck(send));
+      }
+      clearTimeout(timeout);
+      id("progress").value=100;
+      storage.textContent = persistent ? "存档在此浏览器" : "临时游玩";
+      if (!persistent) {
+        storage.classList.add("warn");
+        tell("浏览器没有开启本地存储。离开前请从标题页导出存档。");
+      }
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        if (failure) return;
+        id("loading").hidden = true;
+        activate();
+      }));
+    },
+    pick(fn,limit) {
+      pickerCallback = {fn,limit};
+      id("file").value = "";
+      id("picker").showModal();
+      id("file").focus();
+    }
+  };
+  function worklet(name,text) {
+    if (!cache.has(name)) cache.set(name,URL.createObjectURL(new Blob([text],{type:"text/javascript"})));
+    return cache.get(name);
+  }
+  async function asset(file) {
+    if (file !== "index.wasm") throw new Error("Unexpected dependency " + file);
+    return new Response(arrays.wasm,{headers:{"Content-Type":"application/wasm"}});
+  }
+  async function inflate(ext,n,packed) {
+    const spec = bundle[ext].parts[n];
+    if (packed.byteLength!==spec.size) throw new Error("Incomplete packet");
+    if (window.crypto && crypto.subtle) {
+      const hash = new Uint8Array(await crypto.subtle.digest("SHA-256",packed));
+      if (Array.from(hash,b=>b.toString(16).padStart(2,"0")).join("")!==spec.key) throw new Error("Unexpected packet");
+    }
+    const stream = new Response(packed).body.pipeThrough(new DecompressionStream("gzip"));
+    const reader = stream.getReader();
+    const target = new Uint8Array(arrays[ext],spec.offset,spec.length);
+    let offset = 0;
+    for (;;) {
+      const {done,value} = await reader.read();
+      if (done) break;
+      target.set(value,offset);
+      offset+=value.byteLength;
+    }
+    if (offset!==target.length) throw new Error("Truncated block");
+    report(spec.size);
+  }
+  async function remote() {
+    while (parts.length && !failure) {
+      const {ext,n} = parts.shift();
+      const key = bundle[ext].parts[n].key;
+      for (let attempt=0;attempt<3;attempt++) {
+        const abort = new AbortController();
+        const guard = setTimeout(()=>abort.abort(),90000);
+        try {
+          const response = await fetch("bits/"+key+".bin",{cache:attempt?"reload":"default",signal:abort.signal});
+          if (!response.ok) throw new Error("Missing block");
+          await inflate(ext,n,await response.arrayBuffer());
+          break;
+        } catch (err) {
+          if (attempt===2) throw problem("有一部分资源未能读完。请检查网络连接，再重新加载。");
+          await delay(400*(attempt+1));
+        } finally { clearTimeout(guard); }
+      }
+    }
+  }
+  function inline(ext,n,here) {
+    const node=here.previousElementSibling;
+    try {
+      if (failure) return;
+      const data=node.textContent;
+      let bytes;
+      if (Uint8Array.fromBase64) bytes=Uint8Array.fromBase64(data);
+      else {
+        const decoded=atob(data);
+        bytes=new Uint8Array(decoded.length);
+        for (let i=0;i<decoded.length;i++) bytes[i]=decoded.charCodeAt(i);
+      }
+      jobs.push(inflate(ext,n,bytes).catch(fail));
+    } catch (err) { fail(err); }
+    finally { node.remove();here.remove(); }
+  }
+  async function start() {
+    if (failure) return;
+    try {
+      if (single) await Promise.all(jobs);
+      else await Promise.all(Array.from({length:4}, remote));
+      if (failure) return;
+      if (resolved!==total) throw problem("游戏资源不完整，请重新下载。");
+      const engine = new Engine({
+        canvas, canvasResizePolicy:0, focusCanvas:true, executable:"index",
+        experimentalVK:true, args:["--main-pack","index.pck"], unloadAfterInit:true,
+        onExit:()=>fail(problem("游戏已退出。请重新载入继续。"))
+      });
+      await engine.init("index");
+      arrays.wasm=null;
+      await engine.preloadFile(arrays.pck,"index.pck");
+      arrays.pck=null;
+      id("progress").value=99;
+      await delay(45);
+      await engine.start();
+    } catch (err) { fail(err); }
+  }
+  try {
+    setupTools();
+    if (!single && location.protocol==="file:") throw problem("请打开单文件版 HTML，或通过网页服务器访问本页。");
+    if (!window.DecompressionStream || Engine.getMissingFeatures({threads:false}).length) {
+      throw problem("请使用支持 WebGL 2 和 WebAssembly 的新版浏览器，并开启硬件加速。");
+    }
+    for (const [ext,info] of Object.entries(bundle)) {
+      arrays[ext]=new ArrayBuffer(info.length);
+      info.parts.forEach((_,n)=>parts.push({ext,n}));
+    }
+    report();
+    window.addEventListener("unhandledrejection",e=>{if(!mounted)fail(e.reason || new Error("Launch failed"));});
+  } catch (err) { fail(err); }
+  return {inline,start,asset,worklet,synced};
+})();

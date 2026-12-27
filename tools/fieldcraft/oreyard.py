@@ -333,6 +333,7 @@ def hills(im,p):
     full=np.pad(hills,6,mode="edge")
     reach=ndimage.distance_transform_cdt(full,metric="taxicab")[6:-6,6:-6]
     trees=sprite("tree")
+    groves=[sprite(uri("grove_"+k)) for k in ("beech","linden","alder","cedar")]
     ground=Image.new("RGBA",im.size)
     d=ImageDraw.Draw(ground)
     for y,x in zip(*np.nonzero(hills)):
@@ -380,7 +381,9 @@ def hills(im,p):
             if i>8 and j<6 and j>2 and k%3==0:continue
             if p.dry[max(0,j-2):j+1,i:i+2].any() or (i>=9 and j>=7 and i<58 and j<=29):continue
             if (i<10 or j<5 or i>58 or reach[j,i]>3) and k%13<10:
-                ground.alpha_composite(trees,(i*16,(j+1)*16-trees.height))
+                cluster=speckle(i//8,j//6,39)%4
+                tree=groves[cluster] if k%7<5 else trees if k%7==5 else groves[k%4]
+                ground.alpha_composite(tree,(i*16,(j+1)*16-tree.height-k%4))
     ground.putalpha(Image.fromarray(np.repeat(np.repeat(hills.astype("uint8")*255,16,0),16,1)))
     im.alpha_composite(ground)
 

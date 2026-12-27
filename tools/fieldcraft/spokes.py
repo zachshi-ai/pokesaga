@@ -37,6 +37,9 @@ def city_wall(p,west,east,top,styles,entrances=()):
     from .sidewalks import setbacks,walkway
     number=int(p.id[-2:])
     setbacks(p,number)
+    (north,ty),=[q for q in p.ports if q[1]==top]
+    p.art["field_framing"]={"zoom":1.51 if number!=35 else 1.65,
+        "views":[[north,ty+1,11,10,51]]}
     def walls(pic):
         d=ImageDraw.Draw(pic)
         walkway(pic,p,west,east,top,number,entrances)
@@ -154,37 +157,11 @@ def square(p):
     p.paving((0,0,44,50))
     p.box("lawn",(6,9,9,15),(32,9,35,15),(2,23,7,28),(36,22,40,25))
     p.linking([(18,1),(9,31),(16,34),(29,33),(41,29)])
-    # Outline the four quadrants with real exits instead of blank sheets.
-    def perimeter(pic):
-        # A continuous round apron around the original fountain. Using the
-        # centre as a hole leaves its fountain and twelve light wells intact.
-        from .tiles import surface
-        d=ImageDraw.Draw(pic)
-        for y in range(p.h):
-            for x in range(p.w):
-                if p.dry[y,x] or (x,y) in p.support:continue
-                u=x*16
-                v=y*16
-                pic.paste(surface("meadow",speckle(x,y,20)%5),(u,v))
-                if any(p.dry[j,i] for i,j in ((x-1,y),(x+1,y),(x,y-1),(x,y+1)) if p.inside((i,j))):
-                    pic.alpha_composite(rail_tile("hedge",10,speckle(x,y,p.salt)%7),(u,v))
-        # The far avenue has apartment blocks, and small bosquets in the
-        # triangular gaps between the spokes. Never cover a street corner.
-        for y in range(1,p.h,2):
-            for x in range(1+y//2%2,p.w-1,2):
-                if not p.dry[max(y-2,0):y+1,x-1:x+2].any() and not (14<=x<=27 and 6<y<18):
-                    pic.alpha_composite(sprite("tree"),(x*16-16,(y+1)*16-48))
-        for x,y,key in [(0,11,"red"),(9,4,"teal"),(33,4,"red"),(41,12,"sand"),(2,41,"ice"),
-                        (12,43,"grey"),(21,38,"indigo"),(32,42,"teal"),(41,41,"grey")]:
-            w,h=(78,109) if y<=12 else (90,114) if x==21 else (105,114)
-            l=x*16-w//2
-            v=y*16
-            d.rectangle((l-3,v-3,l+w+4,v+10),fill="#5a6772",outline="#45515a")
-            d.rectangle((l-3,v+7,l+w+4,v+10),fill="#b4b6ae")
-            pic.alpha_composite(distant(w,h,key),(l,v-h))
-        for r,k in ((130,"#636873"),(128,"#b99466"),(126,"#fff0bc"),(124,"#727281"),(122,(0,0,0,0))):
-            d.ellipse((336-r,198-r,336+r,198+r),fill=k)
-    p.depth.append(perimeter)
+    from .rotary import park
+    from .relic import start
+    start(p,(22,18))
+    p.art["field_framing"]={"zoom":1.28,"views":[[21,17,15,9,63]]}
+    p.depth.append(lambda pic:park(p,pic))
     for x,y in sorted(p.ports):medallion(p,x,y,"up" if y==0 else "down")
     row(p,"lantern",(10,22),(17,22),(25,22),(32,22))
     row(p,"bench",(7,15),(33,15))
@@ -222,10 +199,9 @@ def wharves(p):
         p.lane(2,(15,16),(19,16))
         p.linking([*[(x,y+1) for x,y in sorted(p.ports) if y<=3],(15,14),(15,22)])
         if n==38 and not late:
-            # Keep the original scene ids and source coordinates. Bianca
-            # faces the promenade from the left edge; Iris & Burgh stand
-            # just behind. A two-wide strip stays open past the meeting.
-            at={3:[14,12],2:[13,12],4:[13,11]}
+            # Retain the story identities. A staggered group lets a northbound
+            # visitor see all three faces and talk from either side.
+            at={3:[14,12],2:[12,12],4:[13,10]}
             for r in p.data["unova_cast"]:
                 if r["local_id"] in at:
                     r["at"]=at[r["local_id"]]
@@ -233,6 +209,22 @@ def wharves(p):
             neighbors(p,{(15,23):("看海的旅人","这条码头安静，坐在长椅上就能看到船入港。"),
                 (11,18):("水手","飞云道馆在西北边的街上，从台阶上去，沿海边向左走。")})
         if n==39:
+            # The closed ticket gate is on the gangway itself. A ship
+            # returning at either story stage leaves the visitor on the
+            # free pier tile to its west. The sailor moves beside the ticket booth.
+            for actor in p.npcs + p.data["unova_cast"]:
+                if actor.get("unova_local_id",actor.get("local_id"))==0:
+                    actor["at"]=[19,16]
+            # Remove just the planter directly beside the ticket booth.
+            # The spare landing at 18,15 must still work on older saves.
+            p.dry[15,17]=True
+            p.fixed[15,17]=False
+            p.hard.discard((17,15))
+            p.data["physics"]["collision"][15][17]=0
+            p.guests.difference_update(((18,16),(18,15)))
+            p.guests.update(((19,16),(17,15)))
+            p.reserved.update(p.guests)
+            p.data["street_actors"]=sorted(p.guests)
             next(w for w in p.warps if w.get("source_warp")=="royal_unova")["to"].update(
                 at=[29,28],arrival_from=[29,29],facing="up")
             p.linking([(15,14),(17,16)])
@@ -243,8 +235,10 @@ def wharves(p):
         if late:
             p.lane(2,(11,18),(10,21),(19,21),(19,17),(18,17))
             p.linking([(11,18),(19,17)])
+    from .harbourside import make
+    make(p)
     for x,y in sorted(p.ports):
         if y<5 or x==1 or (x,y)==(31,6):
-            medallion(p,x,y,"right" if x==31 else "left" if x==1 else "up")
+            medallion(p,x,y,"left" if x==1 else "up")
         elif n==40:medallion(p,x,y,"left",hotel=True)
         else:p.depth.append(anchor_mark(x,y))

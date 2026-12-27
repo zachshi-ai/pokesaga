@@ -52511,8 +52511,7 @@
      "spe": 90
     },
     "abilities": [
-     46,
-     140
+     26
     ],
     "kind": "form",
     "sprite": "res://assets/mon/forms/487_giratina_origin.png"
@@ -68641,8 +68640,7 @@
      "spe": 121
     },
     "abilities": [
-     158,
-     128
+     144
     ],
     "kind": "form",
     "sprite": "res://assets/mon/forms/641_tornadus_therian.png"
@@ -68767,8 +68765,7 @@
      "spe": 101
     },
     "abilities": [
-     158,
-     128
+     10
     ],
     "kind": "form",
     "sprite": "res://assets/mon/forms/642_thundurus_therian.png"
@@ -69079,8 +69076,7 @@
      "spe": 91
     },
     "abilities": [
-     159,
-     125
+     22
     ],
     "kind": "form",
     "sprite": "res://assets/mon/forms/645_landorus_therian.png"
@@ -80912,8 +80908,8 @@
     },
     "abilities": [
      51,
-     146,
-     80
+     72,
+     99
     ],
     "kind": "form",
     "sprite": "res://assets/mon/forms/745_lycanroc_midnight.png"
@@ -80933,9 +80929,7 @@
      "spe": 110
     },
     "abilities": [
-     51,
-     146,
-     80
+     181
     ],
     "kind": "form",
     "sprite": "res://assets/mon/forms/745_lycanroc_dusk.png"

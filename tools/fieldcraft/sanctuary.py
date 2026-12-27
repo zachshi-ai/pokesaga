@@ -304,6 +304,8 @@ def lake(p):
     p.land[masonry]="water"
     p.land[forest]="fern"
     grove_edge(p,forest)
+    from .relic import start
+    p.depth.append(lambda pic:footing(pic,p,late))
     p.depth.append(lambda pic:tower(pic,late))
     p.square("limestone",(15,34,28,36))
     p.square("quay",(20,35,23,44))
@@ -322,6 +324,8 @@ def lake(p):
     p.arrow(21,51,"down")
     if late:local(p,22,45,"修桥工","桥面换成了木板，桥墩还是老的。你看，水下的石头已经长满苔藓了。",155,"left")
     else:local(p,23,46,"调查员","塔基的石环一层压一层。靠近些，还能看见旋转的花纹。",98,"down")
+    start(p,(21,49))
+    p.art["field_framing"]={"zoom":1.33,"views":[[21,35,11,14,74]]}
     p.linking([(21,50),(21,45),(21,35),(22,35),(26,47)])
     p.linking([(35,40),(38,36),(42,36),(43,31),(43,25)])
     p.sail((26,47),(27,45),(30,42),(34,40),(35,40),(33,40),(33,30),(33,26),(33,24),(34,24),(36,24),(38,25))
@@ -331,35 +335,8 @@ def lake(p):
 def grove_edge(p,border):
     """Fit complete tree crowns to the walk mask; compact trees fill the
     irregular perimeter. No straight crop through the middle of a crown."""
-    small=sprite("tree_compact")
-    large=sprite("tree")
-    palette={"395200":"244c36","398b31":"28734c","83c562":"58ab70","b4ff83":"90d673"}
-    def shade(raw):
-        buf=np.array(raw)
-        for a,b in palette.items():
-            old=list(bytes.fromhex(a))
-            buf[(buf[:,:,:3]==old).all(2),:3]=list(bytes.fromhex(b))
-        return Image.fromarray(buf)
-    trees=[(large,shade(large)),(small,shade(small))]
-    empty=border.copy()
-    plantings=[]
-    # Align the inner rows with the lower edge of a glade. Work north
-    # from the trunks, rather than clipping a flat, repeating tree stamp.
-    for y in range(p.h-1,0,-1):
-        for x in range(p.w-1):
-            area=empty[y-1:y+1,x:x+2]
-            if not area.all():continue
-            area[:]=False
-            plantings.append((y,x,0))
-    for y,x in zip(*np.nonzero(empty)):plantings.append((int(y),int(x),1))
-    def paint(pic):
-        for y,x,mini in sorted(plantings):
-            cool=(speckle((x+y//3)//6,(y+x//7)//6,123)%5<2) ^ (speckle(x,y,107)%9==0)
-            art=trees[mini][int(cool)]
-            a=x*16;b=y*16+16-art.height
-            pic.paste(art,(a,b),art)
-    p.feature(paint)
-
+    from .windbreaks import scatter
+    p.feature(lambda pic:scatter(p,pic,border))
 
 
 def ring(d,x,y,r,h,rim,body,detail):
@@ -413,6 +390,7 @@ def basin(pic,level):
         for j in range(65,0,-8):
             d.ellipse((x-202,12+j,x+220,308+j),fill=SHADE if j%16==1 else GREY,outline=INK,width=2)
         d.ellipse((x-203,12,x+220,312),fill="#57617b",outline=INK,width=3)
+        parapet(d,x+8,162)
         return
     radius=(238,262,240,245,253,266,255)[level-1]
     for i in range(8):
@@ -571,6 +549,7 @@ def upper_walk(pic,p,level):
                 d.ellipse((u-7,v-11,u+7,v+3),fill=SHADE,outline=INK)
                 d.ellipse((u-7,v-14,u+7,v-5),fill=GREY,outline=INK)
             else:column(d,u,v,14,True)
+    inset(pic,p,level)
     stairs(pic,p,level)
 
 
@@ -596,6 +575,10 @@ def tower_rooms(p):
             if w["to"]["map"].endswith("_206"):
                 w["to"].update(at=[21,35],arrival_from=[21,34],facing="down")
                 w["settled"]=True
+    from .relic import start
+    start(p,STEPS[level-1][0][1])
+    p.art["field_framing"]={"zoom":[1.71,1.65,1.65,1.64,1.49,1.67,1.43][level-1]}
+    if level==7:p.art["field_framing"]["views"]=[[16,14,11,12,52]]
     p.depth.append(lambda pic:upper_walk(pic,p,level))
     p.square("quay",(0,0,p.w-1,p.h-1))
     p.existing((0,0,p.w-1,p.h-1))
@@ -608,3 +591,93 @@ def tower_rooms(p):
         [(16,28),(23,7),(10,13),(8,24)],
         [(12,24),(16,16),(16,12),(22,8)]]
     p.linking(checks[level-1])
+
+
+def footing(pic,p,late):
+    """The entrance rises on a masonry apron, including a water-facing lip.
+    Its side sections follow the landing. The lower pier is still open."""
+    u=21*16+8 if late else 22*16
+    d=ImageDraw.Draw(pic)
+    for l,r,b in ((15,16,35),(17,19,36),(24,26,36),(27,28,35)):
+        x=l*16;z=r*16+15;v=(b+1)*16
+        for offset,c in enumerate([GREY,STONE,PALE,SHADE,DEEP]):
+            d.line((x,v-5+offset,z,v-5+offset),fill=c)
+        # Short reflection in the water. Keep the edge at the
+        # actual end of the landing so boats can pull up beside it.
+        for a in range(x+3,z-2,13):
+            d.line((a,v+3,a+6,v+3),fill="#416896",width=2)
+            d.line((a-2,v+6,a+2,v+6),fill="#8bb9da")
+        for dx in range(l,r+1):
+            for y in range(34,b+1):
+                x0=dx*16
+                if (dx+y)%2:
+                    d.line((x0+3,y*16+7,x0+13,y*16+7),fill="#b8b59a")
+                    d.line((x0+8,y*16+3,x0+8,y*16+7),fill=STONE)
+    for x,s in ((15,1),(28,-1)):
+        a=x*16+8
+        for v in range(531,575,7):
+            d.line((a-s*7,v,a-s*6,v+6),fill=SHADE,width=3)
+        d.rectangle((a-7,533,a+6,553),fill=GREY,outline=INK)
+        d.rectangle((a-5,535,a+2,551),fill=STONE)
+        d.line((a+2,536,a+2,551),fill=PALE,width=2)
+    for center in (u-47,u+47):
+        d.ellipse((center-12,551,center+12,565),fill="#819599",outline=GREY)
+        d.ellipse((center-10,552,center+10,563),outline=PALE)
+        d.polygon([(center-6,558),(center,554),(center+6,558),(center,561)],fill=JADE)
+
+
+def parapet(d,u,v):
+    # The central surface is broken away. Give the far edge its own
+    # courses so the player sees the brick ledge before the sky.
+    for y,c in ((4,"#40516a"),(1,GREY),(0,"#8d94a0"),(-3,"#6c798a")):
+        d.ellipse((u-202,v-143+y,u+202,v+143+y),fill=c,outline=INK)
+    d.ellipse((u-197,v-140,u+197,v+133),fill="#4c556b",outline=STONE,width=2)
+    for i in range(96):
+        a=i*pi/48
+        q=round(202*cos(a));r=round(143*sin(a))
+        x=u+q;y=v+r-3
+        if i%3!=1:
+            d.line((x,y,u+int(q*.96),v+round(r*.96)-3),fill=SHADE,width=2)
+        if 0<=i<=48:
+            if i%2==0:
+                d.line((x+1,y+6,x+1,y+55),fill="#414c66")
+                for h in (17,33,49):d.line((x-2,y+h,x+2,y+h),fill=GREY,width=2)
+        elif i%8==0:
+            d.rectangle((x-10,y-9,x+11,y+6),fill=GREY,outline=INK)
+            d.rectangle((x-9,y-11,x+9,y-3),fill=STONE,outline=INK)
+            d.line((x-6,y-9,x+5,y-9),fill=PALE)
+    for i in range(4):
+        a=153+i*5
+        d.ellipse((u-a,v-106-i*4,u+a,v+106+i*4),outline="#586078")
+
+
+def inset(pic,p,level):
+    # Traces are inlays in the walking surface. Leave mechanisms, exits
+    # and collectibles fully visible. On the spiral mark only the forks.
+    d=ImageDraw.Draw(pic)
+    if level==5:
+        grid=p.dry
+        placed=[]
+        for x,y in [(18,31),(13,26),(5,19),(7,13),(11,8),(21,7),(29,13),
+                    (33,19),(28,25),(23,27),(18,26),(13,18),(18,13),(26,16),(14,6)]:
+            if not grid[y,x] or (x,y) in p.ports|p.reserved:continue
+            if any(abs(x-a)+abs(y-b)<5 for a,b in placed):continue
+            placed.append((x,y))
+            u=x*16+8;v=y*16+8
+            tint=JADE if (x-18)**2+(y-18)**2>95 else "#96714e"
+            d.polygon([(u-6,v),(u,v-6),(u+6,v),(u,v+6)],fill=tint,outline=SHADE)
+            d.polygon([(u-3,v),(u,v-3),(u+3,v),(u,v+3)],fill=GOLD,outline=LIT)
+    if level==1:
+        for x,y in ((16,27),(19,23),(24,19),(24,10),(25,4)):
+            if p.dry[y,x] and (x,y) not in p.ports|p.reserved:
+                a=x*16+8;b=y*16+8
+                d.ellipse((a-6,b-5,a+6,b+5),fill=JADE,outline=DEEP)
+                d.arc((a-4,b-3,a+3,b+3),70,345,fill=GOLD)
+                d.line((a+3,b+1,a,b+1),fill=GOLD)
+    if level==7:
+        for x in [12,21]:
+            a=x*16+8
+            for u,c in ((a-4,GREY),(a+4,GREY),(a,GOLD)):
+                d.line((u,371,u,411),fill=c)
+            d.polygon([(a-8,391),(a,380),(a+8,391),(a,402)],fill=DEEP,outline=INK)
+            d.polygon([(a-4,391),(a,385),(a+4,391),(a,397)],fill=GOLD)

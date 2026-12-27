@@ -336,6 +336,8 @@ def backstage(p):
 @each([], [228])
 def rival(p):
     p.data["name"]="冠军之路·峰顶隧道"
+    from .relic import start
+    start(p,(22,12))
     landing(p,"victory",(36,6))
     p.data["unova_staging"]={"u2_rival_road":{"story":[14,7]}}
     for w in p.warps:
@@ -373,6 +375,8 @@ def crest(p):
         for x in [27,39]:pennant(d,x*16,45,33,"league")
     p.depth.append(paint)
     snug(p,pad=(4,5,4,4))
+    from .alpenglow import view_ledge
+    view_ledge(p)
 
 
 def pool_house(pic,p,east):
@@ -613,8 +617,8 @@ def cataract(p):
         for x,y in ((7,28),(65,27),(81,27)):
             daylight(d,x,y)
             cap(d,x*16+8,(y+1)*16+4,pale)
-        for u,v in ((3,8),(4,8),(8,6),(12,9),(14,4),(13,16),(17,16),
-            (22,9),(23,10),(27,12),(30,5),(38,6),(44,11),(46,11),(47,12),
+        for u,v in ((3,8),(4,8),(12,9),(14,4),(13,16),(17,16),
+            (22,9),(23,10),(27,12),(38,6),(44,11),(46,11),(47,12),
             (49,12),(54,13),(57,12),(60,14),(63,3),(74,4),(74,15),
             (78,27),(79,27),(85,25),(87,25),(94,20),(9,28),(11,29),(25,28),
             (29,25),(37,25),(38,25),(50,26),(52,26),(59,27),(68,26),(72,26)):

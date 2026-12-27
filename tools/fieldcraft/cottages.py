@@ -20,6 +20,52 @@ def home(key,theme,items,rug,*,wall=((2,2),(6,2)),time=None,door=4,move=None,
                     spawn=spawn or (),exits=[(door,8,1)],desks=list(desks),fixtures=list(fixtures),after=finish)
 
 
+def berth(d,p):
+    # A pond yacht under the window. The child can be addressed from
+    # the aisle as well as from the foot of the bed.
+    x=42;y=48
+    d.polygon([(x-9,y+2),(x+10,y+2),(x+6,y+7),(x-5,y+7)],fill="#b05842",outline=INK)
+    d.line((x-7,y+3,x+7,y+3),fill=GOLD)
+    d.line((x,y-12,x,y+1),fill=INK,width=2)
+    d.polygon([(x+1,y-11),(x+8,y),(x+1,y)],fill=PALE,outline="#735560")
+    d.polygon([(x-2,y-8),(x-8,y),(x-2,y)],fill="#9ed4da",outline=INK)
+    d.line((x+1,y-12,x+5,y-11),fill="#c04840",width=2)
+    # Life ring on the bulkhead.
+    d.ellipse((53,22,66,35),fill="#dc5b49",outline=INK)
+    for a,b in [(55,25),(64,25),(55,32),(64,32)]:
+        d.rectangle((a-1,b-1,a+1,b+1),fill=PALE)
+    d.ellipse((57,26,62,31),fill="#e0b073",outline=INK)
+
+
+def mill(d,p):
+    # The sample shelf, pit helmet and coal bin mark the mine household.
+    for x in (20,36):
+        d.polygon([(x-1,93),(x+6,86),(x+11,91),(x+7,93),(x+1,95)],fill="#a1a5b2",outline=INK)
+    for x in (71,85):
+        d.ellipse((x-5,43,x+6,53),fill="#eb9b34",outline=INK)
+        d.rectangle((x-6,50,x+7,53),fill="#e5a242",outline=INK)
+        d.line((x-3,46,x-1,44,x+2,44),fill=PALE)
+        d.ellipse((x+1,46,x+5,50),fill="#ffe389",outline=INK)
+
+
+def village(d,p):
+    # Small wares between the till and the price list.
+    for x,hue in ((37,"#cf5343"),(48,"#58a9a4"),(59,"#71689d")):
+        d.rounded_rectangle((x-4,80,x+4,88),3,fill=PALE,outline=INK)
+        d.pieslice((x-4,80,x+4,88),180,360,fill=hue,outline=INK)
+        d.line((x-4,84,x+4,84),fill=INK)
+        d.point((x,84),fill=PALE)
+
+
+def petals(d,p):
+    # A wreath of pressed flowers embroidered into the oval carpet.
+    for x,y in [(71,107),(89,109),(74,76),(85,80),(95,98),(61,93)]:
+        d.line((x-4,y,x+1,y+2,x+4,y-2),fill="#62936e",width=2)
+        d.line((x-2,y-1,x+2,y-1),fill="#ffdcf1",width=2)
+        d.line((x,y-3,x,y+1),fill="#ffc2d0",width=2)
+        d.point((x,y-1),fill=GOLD)
+
+
 # Canalave. The hotel retains the wake-up cell immediately next to the
 # berth. The sick child's bed is adjacent to his speaking position.
 home("canalave_city_harbor_inn",INDIGO,[
@@ -27,9 +73,10 @@ home("canalave_city_harbor_inn",INDIGO,[
     (1,6,"chest",2),(2,8,"sofa",2),(6,7,"study",2),(9,8,"plant")],
     (3,4,6,6,1),wall=((3,2),(7,2)),time=(24,30),spawn=(3,7))
 home("canalave_city_sailor_eldritch_house",INDIGO,[
-    (1,3,"tank",2),(3,3,"chart",2),(6,3,"books"),(7,3,"sink"),(8,3,"stove",2),
+    (1,3,"tray",3),(5,3,"books"),(6,3,"herbs"),(7,3,"sink"),(8,3,"stove",2),
     (6,5,"bed",2,2),(8,6,"lamp"),(1,6,"tea",2),(1,8,"sofa",2),(8,8,"plant")],
-    (4,4,7,7,1),time=(87,31),move={"SAILOR_ELDRITCH":(4,5)})
+    (4,4,7,7,1),wall=((1,2),(6,2)),time=(77,29),move={"SAILOR_ELDRITCH":(4,5)},extra=berth,
+    fixtures=[(2,3,("小帆船","船底刻着一行歪歪扭扭的小字。等我长大，也要跟爸爸一起出海！"))])
 home("canalave_city_east_house",SPICE,[
     (1,3,"books",3),(4,3,"press",2),(6,3,"pc"),(9,3,"plant"),
     (1,5,"study",2),(6,5,"paper",2),(9,6,"case"),(1,8,"chair"),(6,8,"bench",3)],
@@ -66,7 +113,7 @@ home("celestic_town_northeast_house",PINE,[
 home("celestic_town_northwest_house",SPICE,[
     (1,3,"wares",3),(4,3,"herbs",2),(7,3,"rolls",2),(9,3,"bloom"),
     (8,5,"wares",2),(1,8,"plant"),(6,8,"sofa",2)],
-    (2,6,4,7,1),wall=((3,2),(7,2)),desks=[(1,5,4,5)])
+    (2,6,4,7,1),wall=((3,2),(7,2)),desks=[(1,5,4,5)],extra=village)
 home("celestic_town_southwest_house",BERRY,[
     (1,3,"plant"),(2,3,"tv",2),(5,3,"case",2),(8,3,"dummy"),(9,3,"dummy"),
     (1,6,"tea",2),(7,5,"pen",2),(1,8,"bench",2),(8,8,"box",2)],
@@ -107,7 +154,7 @@ home("floaroma_meadow_house",PINE,[
 home("floaroma_town_middle_house",GRAPE,[
     (1,3,"bloom"),(4,3,"gallery",2),(7,3,"books"),(8,3,"blooms",2),
     (1,5,"bed",2,2),(6,5,"tea",2),(9,8,"bloom"),(6,8,"sofa",3),(1,8,"box",2)],
-    (3,4,7,7,3),wall=((2,2),(6,2)))
+    (3,4,7,7,3),wall=((2,2),(6,2)),move={"TWIN":(3,5),"CLEFAIRY":(4,5)},extra=petals)
 home("floaroma_town_southeast_house",PINE,[
     (1,3,"sink",2),(3,3,"stove"),(4,3,"herbs",2),(7,3,"tv",2),(9,3,"plant"),
     (2,5,"tea",2,2),(5,6,"bloom"),(1,8,"box",2),(7,8,"bench",2)],
@@ -134,9 +181,10 @@ home("iron_island_house",SPICE,[
     (1,5,"bed",2,2),(7,6,"map",2),(1,8,"stone"),(6,8,"sofa",2)],
     (3,4,6,6,1,INDIGO),wall=((2,2),(5,2)),time=(113,30))
 home("oreburgh_city_middle_house",SPICE,[
-    (1,3,"case"),(2,3,"gallery",2),(4,3,"sample",2),(7,3,"hearth",2),
-    (1,6,"stone",2),(6,5,"study",2),(9,7,"books"),(1,8,"sofa",2),(7,8,"plant")],
-    (3,4,6,7,1,INDIGO),wall=((1,2),(5,2)))
+    (1,3,"case"),(2,3,"crystals",2),(4,3,"tray",2),(7,3,"hearth",2),
+    (1,6,"basalt",2),(6,5,"study",2),(9,7,"books"),(1,8,"sofa",2),(7,8,"plant")],
+    (3,4,6,7,1,INDIGO),wall=((2,2),(5,2)),extra=mill,move={"HIKER":(2,5)},
+    fixtures=[(5,3,("安全帽","帽沿沾了煤灰，头灯还亮着。"))])
 home("oreburgh_city_south_house",INDIGO,[
     (1,3,"books",2),(3,3,"map",2),(6,3,"stone",2),(8,3,"basalt",2),
     (2,5,"pen",2),(8,6,"bed",2,2),(1,8,"bench",2),(6,8,"case")],

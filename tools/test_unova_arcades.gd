@@ -36,6 +36,7 @@ func inspect_era(late:bool)->void:
 		var at:=Vector2i(spec[1],spec[2])
 		load_walk(road_name,Vector2i(spec[3],62))
 		if not seek(at.x+2,at.y+1):return
+		await photo("-arch-"+str(id))
 		world.facing="up"
 		world.step_interact()
 		if not world.last_event.begins_with("obj:") or not str(world.last_obj.text).begins_with(spec[0]):
@@ -45,6 +46,7 @@ func inspect_era(late:bool)->void:
 			var next:String=zone(passage[2]) if passage[2] is int else (zone(29) if late else "bw_gym_castelia")
 			door_visit(road_name,Vector2i(passage[0],passage[1]),next,passage[3],D,true)
 			if not issues.is_empty():return
+			await photo("-door-"+str(id)+"-"+str(passage[1]))
 		if id==32 and late:
 			catch_up()
 			if not issues.is_empty():return
@@ -56,7 +58,8 @@ var artwork:=0
 
 func photo(id:String)->void:
 	var args:=OS.get_cmdline_user_args()
-	if args.is_empty() or not args[0].is_absolute_path():return
+	if args.is_empty() or not args[0].is_absolute_path() or DisplayServer.get_name()=="headless":return
+	DirAccess.make_dir_recursive_absolute(args[0])
 	for i in 4:await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(args[0].path_join(era+id+".png"))
@@ -95,7 +98,7 @@ func run()->void:
 	await start_walk()
 	for late in [false,true]:
 		if not issues.is_empty():break
-		inspect_era(late)
+		await inspect_era(late)
 		await studio()
 		for i in 4:await process_frame
 	Save.clear_test_slot()

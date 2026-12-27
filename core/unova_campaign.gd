@@ -304,6 +304,14 @@ static func _ferris(g)->void:
 	g._story_step()
 
 static func prompt(g, act: Dictionary) -> bool:
+	if act.has("unova_hall") or act.has("unova_repeat_hall"):
+		var era:String=act.get("unova_hall",act.get("unova_repeat_hall",""))
+		var stage=load("res://scenes/unova_stage.gd").new()
+		stage.award(g,era)
+		g._dialogs.back().closed.connect(func():
+			g._story_do(act)
+			g._story_step(),CONNECT_ONE_SHOT)
+		return true
 	if act.has("unova_bell"):
 		preload("res://core/unova_bell.gd").ring(g,true)
 		return true

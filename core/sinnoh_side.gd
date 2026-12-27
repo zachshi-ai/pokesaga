@@ -656,8 +656,14 @@ static func special(g,script: String,row: Dictionary) -> bool:
 			roam(g,id,50)
 			change(g,"s_mesprit_roaming" if id==481 else "s_cresselia_roaming")
 			FR.say(g,"%s飞向了神奥的道路。%s"%[Data.species_of(id).name,"林间留下了一片新月之羽。" if id==488 else ""],"")
-		"CanalaveCitySailorEldritchHouse_LittleBoy":
-			if not f.get("s_national_dex",false):FR.say(g,"我以后也要当一名水手！","水手的儿子")
+		"CanalaveCitySailorEldritchHouse_PokefanF":
+			if f.get("s_son_cured",false):FR.say(g,"今早他醒得比我还早，抱着小帆船说要去码头。真的谢谢你。","水手的妻子")
+			elif f.get("s_national_dex",false):FR.say(g,"他一直在说梦话。能到床边看看他吗？","水手的妻子")
+			else:FR.say(g,"父子俩花了好几天才把窗边的小帆船做好。","水手的妻子")
+		"CanalaveHouse_Berth","CanalaveCitySailorEldritchHouse_LittleBoy":
+			if script=="CanalaveHouse_Berth" and (not f.get("s_national_dex",false) or f.get("s_son_cured",false)):
+				FR.say(g,"被子叠得整整齐齐。枕头下露出了一角航海图。","")
+			elif not f.get("s_national_dex",false):FR.say(g,"我以后也要当一名水手！","水手的儿子")
 			elif f.get("s_son_cured",false):FR.say(g,"谢谢你！那些可怕的噩梦终于消失了。","水手的儿子")
 			elif f.get("s_cresselia_roaming",false) and has(g,item_name("LUNAR_WING")):
 				g._consume_item(item_name("LUNAR_WING"))

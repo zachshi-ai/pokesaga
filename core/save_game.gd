@@ -12,7 +12,7 @@ static func use_test_slot() -> void:
 
 static func clear_test_slot() -> void:
 	if slot != PATH:
-		for suffix in ["", ".previous", ".tmp", ".previous.tmp"]:
+		for suffix in ["", ".previous", ".tmp", ".previous.tmp", ".unreadable", ".unreadable.tmp", ".controls"]:
 			if FileAccess.file_exists(slot + suffix):
 				DirAccess.remove_absolute(ProjectSettings.globalize_path(slot + suffix))
 	slot = PATH
@@ -36,7 +36,7 @@ static func empty() -> Dictionary:
 		"play_time": 0.0,
 	}
 
-static func save(data: Dictionary) -> bool:
+static func save(data: Dictionary, keep_previous:=false) -> bool:
 	data["version"] = VERSION
 	var temp_path := slot + ".tmp"
 	var file := FileAccess.open(temp_path, FileAccess.WRITE)
@@ -48,25 +48,36 @@ static func save(data: Dictionary) -> bool:
 	file.close()
 	if error != OK:
 		return false
+	if keep_previous and not _backup():return false
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(temp_path), ProjectSettings.globalize_path(slot)) == OK
 
-static func new_game() -> bool:
+## The byte-for-byte copy is made before replacing the single active
+## save. A broken current file cannot displace a readable previous one.
+static func _backup() -> bool:
 	if FileAccess.file_exists(slot):
 		var path := ProjectSettings.globalize_path(slot)
-		if DirAccess.copy_absolute(path, path + ".previous.tmp") != OK:
-			return false
-		if DirAccess.rename_absolute(path + ".previous.tmp", path + ".previous") != OK:
-			return false
+		var backup:=path+(".unreadable" if existing().is_empty() and not previous().is_empty() else ".previous")
+		if DirAccess.copy_absolute(path, backup + ".tmp") != OK:return false
+		if DirAccess.rename_absolute(backup+".tmp",backup)!=OK:return false
+	return true
+
+static func new_game() -> bool:
 	var fresh := empty()
 	fresh["origin"] = "kanto"
 	Journey.migrate(fresh)
-	return save(fresh)
+	return save(fresh,true)
 
 ## Used by the title screen. An invalid save stays on disk until the player confirms replacement.
 static func existing() -> Dictionary:
-	if not FileAccess.file_exists(slot):
+	return read_slot(slot)
+
+static func previous()->Dictionary:
+	return read_slot(slot+".previous")
+
+static func read_slot(path:String)->Dictionary:
+	if not FileAccess.file_exists(path):
 		return {}
-	var f := FileAccess.open(slot, FileAccess.READ)
+	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		return {}
 	var parsed = JSON.parse_string(f.get_as_text())

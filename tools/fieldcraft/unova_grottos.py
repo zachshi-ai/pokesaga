@@ -109,6 +109,10 @@ def arch(image,u,v,terrain,side=False):
 # up the old one-tile tunnel. A floor border follows the actual grid.
 @street("b2","b2_zone_518")
 def shelter(p):
+    p.reserved.discard(p.spawn)
+    p.spawn=(15,23)
+    p.data["spawn"]=list(p.spawn)
+    p.reserved.add(p.spawn)
     rows=[(13,17),(11,19),(11,19),(10,19),(10,19),(11,20),(11,20),
           (11,19),(11,19),(12,18),(12,17),(12,17),(13,17),(13,18),
           (13,18),(12,17),(12,16),(13,16),(14,16),(14,16),(15,15)]

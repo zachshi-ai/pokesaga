@@ -184,6 +184,13 @@ def fabric(d,x,y,w):
 
 def stage(d):
     x,y=14*16+8,87
+    # Three woven motifs beneath the performers. Keep both aisles open.
+    for w,h in ((27,19),(24,16)):
+        d.ellipse((x-w,y-h+6,x+w,y+h+6),outline="#e7a79b")
+    for i in (-1,0,1):
+        u=x+i*40
+        d.polygon(((u-8,y+6),(u-2,y+3),(u,y-5),(u+2,y+3),
+                   (u+8,y+6),(u+2,y+9),(u,y+17),(u-2,y+9)),fill="#ffc598",outline="#8c465f")
     for i in range(7):
         u=x+(i-3)*15
         d.polygon(((u-7,48),(u+7,48),(u,60+(i%2)*4)),fill=STOCK[(i+1)%6],outline=INK)
@@ -195,6 +202,15 @@ def stage(d):
         d.ellipse((u-5,81,u+5,91),fill=GOLD,outline=INK)
     for u in range(x-62,x+66,12):
         d.ellipse((u-2,y+41,u+2,y+45),fill=PALE,outline="#9f6f57")
+
+
+def tailoring(d,x,y):
+    for i,tone in enumerate(("#eab45f","#ea7b8c","#91d2c6")):
+        u=x*16+12+i*19
+        v=y*16+3
+        d.ellipse((u-6,v-6,u+6,v+5),fill=tone,outline=INK)
+        d.ellipse((u-4,v-5,u+4,v+2),outline=PALE)
+        d.line((u-2,v-1,u+2,v-1),fill=INK)
 
 
 @island("hauoli_mall",base="quay",path="promenade")
@@ -214,6 +230,9 @@ def mall(p):
     for x in (2,22):hall.library(x,3,4)
     hall.desk(3,6,4,2)
     hall.desk(22,6,4)
+    from .research_floor import album
+    hall.paint(album,23,6)
+    hall.paint(tailoring,3,6)
     for v in (10,12):
         hall.block(3,v,6,v)
         hall.paint(fabric,3,v,4)
@@ -227,7 +246,10 @@ def mall(p):
                 hall.read(u+i,v,"前方是演出舞台。表演开始前，可以在这里等主持人入场。",audience=True)
     hall.read(4,10,"这是表演用的彩色纽扣。右边那一袋是备用的。")
     hall.read(4,12,"极限特训在左后方的紫色柜台办理。成为冠军后，再带着瓶盖来找爷爷。")
-    hall.read(22,6,"临时服务台。表演从后方的红色舞台开始，右侧是休息区。")
+    # Reading the right page leaves the clerk and event guest reachable through the left bays.
+    hall.read(24,6,"临时服务台。表演从后方的红色舞台开始，右侧是休息区。")
+    p.visitor(22,5,"服务台职员","clerk","表演台正对入口。喜欢近一点的座位，就坐在第一排。","down")
+    p.visitor(6,11,"服装师","woman","缝亮片可得用细线，不然台上的灯一照，缝线反倒比亮片抢眼。","left")
     p.visitor(25,11,"观众","lass","我坐在这里缝纽扣，刚才还有一只毛茸茸的手来帮我。","left")
     p.roster((12,9),side=[(14,8),(12,6),(16,6),(13,7),(9,6),(20,7),(5,5)],
              trainer=[(23,5),(19,9)])
@@ -248,12 +270,18 @@ def training_mat(d,area,theme):
     x=(a+c)//2;y=(v+z)//2
     for radius,col in ((34,theme[1]),(30,"#fff3bd"),(24,theme[2])):
         d.ellipse((x-radius,y-radius,x+radius,y+radius),outline=col,width=2)
-    d.line((x-17,y-3,x-8,y-3,x-8,y+7,x+8,y+7,x+8,y-3,x+17,y-3),fill=theme[1],width=3)
+    for s,col in ((1,"#497287"),(-1,theme[1])):
+        u=x+7*s;v=y-5*s
+        d.ellipse((u-6,v-10,u+6,v+10),col,INK)
+        d.polygon([(u-4*s,v+6*s),(x-6*s,y+14*s),(x-2*s,y+14*s),
+                   (x+5*s,y+18*s),(u+4*s,v+5*s)],col)
+        d.line((u+1,v-5*s,u+3,v),PALE,2)
+        d.point((u-1,v-7*s),PALE)
     for side in (-1,1):
         u=x+side*55
         d.line((u,y-14,u,y+14),fill=theme[1],width=3)
         d.line((u+1,y-14,u+1,y+14),fill=PALE)
-    for i in (v+3,z-5):
+    for i in (t*16+3,z-5):
         d.line((a+4,i,c-4,i),fill=theme[3],width=2)
 
 
@@ -290,12 +318,22 @@ def training_post(d,x,y):
     d.line((u-3,v-23,u+3,v-23),fill="#ffc075")
 
 
+def threshold_inlay(d):
+    # Keep the aisle through the centre and distinguish practice from reception.
+    for a,b in ((48,202),(261,415)):
+        d.rectangle((a,183,b,189),BAMBOO[1],INK)
+        for x in range(a+5,b-4,12):
+            d.polygon([(x-4,186),(x,184),(x+4,186),(x,188)],GOLD)
+        d.line((a,190,b,190),PALE)
+
+
 @district("armor_dojo","teak","plank")
 def dojo(p):
     # The centre aisle serves both the early training plot and postgame kitchen.
     p.actors.update(((11,14),(17,14)))
     r=Room(p,(3,4,25,20),BAMBOO,[(4,3),(11,2),(16,2),(22,3)])
     r.exit("fields",14,20)
+    r.paint(threshold_inlay)
     r.paint(training_mat,(9,5,19,10),BAMBOO)
     r.mat((13,13,15,19),1)
     r.mat((4,12,7,14),0,COIN)

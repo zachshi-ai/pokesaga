@@ -191,8 +191,13 @@ def scramble(im,p,n):
                 metal(d,j*16,i*16,j*16+15,i*16+15,CLUB[n][0])
                 if i%3==2:torch(d,j,i)
     divide(d,n,m["gates"][0])
+    # An enamel track around each training patch leaves the full
+    # centre path free for the moving trainers and the player's party.
     for x,y in m["pens"]:
         u=x*16+8;v=y*16+8
+        for gap,c in ((11,"#a86648"),(8,"#ffe2a0")):
+            d.rounded_rectangle((u-58-gap,v-42-gap,u+58+gap,v+42+gap),
+                                12,outline=c,width=2)
         d.rounded_rectangle((u-58,v-42,u+58,v+42),10,"#aa6c4e","#ffe1a0",2)
         for j in range(-3,4):
             for t in range(-2,3):
@@ -340,6 +345,16 @@ def probes(im,p,n):
         for q in range(i+1):
             z=u+q*5-i*5//2
             d.line((z,v-3,z,v+3),GOLD,3)
+    # Side lights count chambers from the entrance. Their locations
+    # depend only on the safe checkpoint bands, never the hidden trap map.
+    for stage,y in enumerate((39,27,16,5),1):
+        for u in (15,448):
+            v=y*16
+            d.rounded_rectangle((u-11,v-12,u+11,v+12),4,CLUB[n][0],EDGE,2)
+            for z in range(4):
+                a=u-5+10*(z%2);b=v-5+10*(z//2)
+                d.polygon([(a,b-4),(a+4,b),(a,b+4),(a-4,b)],
+                          alt if z<stage else scuff,EDGE)
     # Only the safe strips between chambers carry colour. No tell marks at traps.
     for y in (40,28,17):
         for x in range(2,27):

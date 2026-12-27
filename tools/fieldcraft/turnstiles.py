@@ -210,8 +210,14 @@ def opening(p):
     r=Room(p,(1,3,29,23),RUBY,[(1,2),(8,1),(26,3)],floor="quay")
     r.entry(15,23)
     r.mat((14,12,16,22),1,RUBY)
-    r.mat((4,4,6,11),1,BAMBOO)
+    r.mat((3,4,5,11),1,BAMBOO)
     r.paint(pitch,(6,5,26,11),(15,8),3,("#439678","#52a37b","#85ba80"),"#d4e7b8")
+    # Recess the threshold into the running track and line it up with the central mat.
+    def lip(d):
+        for u in (13*16,17*16):
+            d.rectangle((u,193,u+15,205),"#8799a1")
+            for v in (194,198,202):d.line((u+2,v,u+13,v),GOLD,2)
+    r.paint(lip)
     bank(r,(10,1,27,3),3)
     bank(r,(28,5,29,11),3,1)
     monitor(p,15,3,3)

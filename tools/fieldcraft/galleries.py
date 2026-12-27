@@ -62,17 +62,14 @@ LINES=[
 
 
 def plate(d,x,y,color,n):
-    a=x*16;b=y*16
-    d.rounded_rectangle((a-1,b,a+16,b+15),2,fill="#392e38",outline="#221e29")
-    for v in (b+2,b+7,b+12):
-        d.line((a,v,a+15,v),fill="#9e6c49",width=2)
-    for u in (a+1,a+13):
-        d.line((u,b+1,u,b+14),fill="#d7d2af",width=2)
-    d.rounded_rectangle((a+3,b+1,a+12,b+13),2,fill=color,outline="#403944")
+    from .tramways import station
+    station(d,x,y,color)
+    a=x*16;b=y*16-2
+    d.rounded_rectangle((a+3,b,a+12,b+12),2,fill=color,outline="#403944")
     bits=["010110010010111","111001111100111","111001111001111","101101111001001","111100111001111"][n-1]
     for i,c in enumerate(bits):
         if c=="1":
-            u=a+5+2*(i%3);v=b+3+2*(i//3)
+            u=a+5+2*(i%3);v=b+2+2*(i//3)
             d.rectangle((u,v,u+1,v+1),fill="#282643")
 
 
@@ -103,11 +100,13 @@ def cart_ports(p):
 def mine(p):
     idx=p.data["unova_zone_id"]-506
     p.data["name"]="菊老大之路·"+["主坑","东支洞","蓄水坑"][idx]
-    escarpment(p)
+    from .karst import chamber
+    from .relic import start
+    from .tramways import passage
+    start(p,[(16,59),(23,45),(15,92)][idx])
+    p.art["field_framing"]={"zoom":1.46}
+    chamber(p,("iron","copper","slate")[idx],{},callback=lambda pic:passage(p,pic))
     cart_ports(p)
-    # The packed earth is also encounter terrain. Follow the existing
-    # rails and rock edges, no outdoor paving inside the galleries.
-    p.existing((0,0,p.w-1,p.h-1))
     if idx==0:
         points=[(16,59),(16,42),(26,42),(26,38),(26,42),(16,42),(16,36),(7,33),(7,15),(4,13),(16,13),(16,8)]
         p.lane(3,*points)

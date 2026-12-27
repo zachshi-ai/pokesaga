@@ -13,7 +13,11 @@ def gazebo(p,x,y,*,seat=True):
     p.hard.update(cells(*lot))
     p.cover.update(cells(*lot))
     p.shadows.append(lot)
-    if seat:p.prop("bench",(x,y))
+    if seat:
+        # Face into the garden. The generic bench search used the far
+        # edge of the pad and often placed it outside the shelter.
+        p.hard.update(cells(x-1,y,x+1,y))
+        p.cover.update(cells(x-1,y,x+1,y))
     p.points((x,y+1))
     def shelter(im):
         d=ImageDraw.Draw(im)
@@ -27,6 +31,13 @@ def gazebo(p,x,y,*,seat=True):
             d.rectangle((u+a,v-26,u+a+5,v+3),fill=POST,outline=EDGE)
             d.line((u+a+1,v-23,u+a+1,v+1),fill=SILL,width=2)
             d.rectangle((u+a-1,v-7,u+a+6,v-4),fill=GOLD,outline=EDGE)
+        if seat:
+            for a in (-17,13):
+                d.rectangle((u+a,v+6,u+a+4,v+14),fill=POST,outline=EDGE)
+            d.rectangle((u-22,v-5,u+22,v+10),fill=POST,outline=EDGE)
+            d.rectangle((u-20,v-4,u+20,v+1),fill=SILL,outline=EDGE)
+            d.rectangle((u-21,v+4,u+21,v+8),fill="#dea55e",outline=EDGE)
+            d.line((u-20,v+5,u+20,v+5),fill=IVORY)
         hip(im,u-40,v-48,u+39,v-23,ROOFS["teal"])
         for a in (-30,-22,22,30):
             for i in range((abs(a)-10)//4):
@@ -112,7 +123,12 @@ def entry(p):
     p.arch(15,8,"festival_gate")
     p.prop("bench",(8,8))
     flowerbox(p,13,13,5,"#f6c744")
-    p.rail("white",(12,7),(18,7))
+    p.lane(2,(15,8),(15,6),k="teak")
+    p.rail("white",(12,7),(13,7))
+    p.rail("white",(17,7),(18,7))
+    p.rail("white",(13,5),(17,5))
+    p.verge("lawn",(10,12,11,13),(18,14,19,15),(15,14,17,14))
+    p.bed("golden",(10,12,11,13),(18,14,19,15),(15,14,17,14))
     p.prop("tree",(23,16),(18,5),(11,6))
     p.grove("tree",(1,1,8,5),(22,3,29,6),(0,16,7,20),(14,18,24,22))
     p.rail("white",(2,9),(7,9))
@@ -141,6 +157,9 @@ def meadow(p):
     p.square("teak",(29,47,35,51))
     p.square("teak",(24,19,28,23))
     crossing(p,32,38,46,True,"white","plank")
+    p.grove("tree",(33,8,37,12),(53,24,57,28),(10,29,12,33))
+    p.verge("lawn",(26,30,28,31),(31,33,33,34),(38,29,39,30))
+    p.bed("golden",(26,30,28,31),(31,33,33,34),(38,29,39,30))
     gazebo(p,26,20)
     gazebo(p,38,49)
     p.lane(2,(32,51),(38,51))
@@ -174,6 +193,8 @@ def camp(p):
     p.exit("4",(0,11))
     p.lane(3,(0,11),(10,11),(15,11),(22,14),(22,17))
     p.lane(2,(6,11),(8,16),(12,17),(18,17),(22,16),(25,13),(23,9),(15,9),(15,11))
+    p.verge("lawn",(8,13,10,14),(17,14,20,15),(22,11,23,12))
+    p.bed("golden",(8,13,10,14),(17,14,20,15),(22,11,23,12))
     caravan(p,12,8)
     p.object("tea",(18,9))
     p.prop("bench",(11,14),(24,17))
@@ -216,8 +237,14 @@ def orchard(p):
     crossing(p,35,51,59,True,"fence","plank")
     p.square("teak",(30,29,34,32))
     p.square("plank",(55,26,59,29))
-    p.plaza("trail",(33,35,39,41))
-    p.plaza("trail",(22,38,27,41))
+    p.plaza("trail",(34,36,38,39))
+    p.verge("meadow",(32,35,33,36),(32,40,33,41),(37,39,40,40),
+            (36,31,37,32),(40,27,43,28),(49,27,51,27))
+    p.bed("mix",(32,35,33,36),(32,40,33,41),(37,39,40,40),(36,31,37,32))
+    p.rail("fence",(40,27),(43,27))
+    p.prop("berry",(40,39),(48,41))
+    p.plaza("trail",(23,38,26,40))
+    p.visitor(40,36,"果园学徒","breeder","果穗太沉时要先把枝条托起来，免得一整枝压在路上。","right")
     farm_shed(p,31,28)
     farm_shed(p,53,19)
     p.object("windmill",(15,30),(44,18))

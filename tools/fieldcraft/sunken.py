@@ -233,8 +233,7 @@ def gallery(pic,p,z):
         h=24-3*j
         d.arc((u-h,v-h,u+h,v+h),30,145,fill=[BRICK,LIGHT,STONE][j])
         d.arc((u-h,v-h,u+h,v+h),210,325,fill=[BRICK,LIGHT,STONE][j])
-    for i in range(1+(z-167)%5):
-        d.rectangle((u-8+i*4,v-1,u-6+i*4,v+1),fill=accent)
+    imprint(d,z)
     if z in [167,168,181,180]:
         note={
             167:"橙色太阳指向祭坛，青色菱形指向西边的旧塔。先向南，再折向西。",
@@ -269,6 +268,7 @@ def nave(pic,p):
 
 def mural(pic,p,z):
     d=ImageDraw.Draw(pic)
+    if z<=164:deposits(pic,p,z)
     if z==165:
         # Audience hall. Both speakers stay beneath the crest even when
         # approaching from the western tower instead of falling from above.
@@ -280,6 +280,15 @@ def mural(pic,p,z):
         cornice(d,11*16,16*16,9*16,TEAL)
         sun(d,248,16*16,18)
         for x in (12,18):glyph(d,x*16+8,16*16,9)
+        # Follow the same amber guide as the rest of the solar procession.
+        for offset in (-14,14):
+            u,v=112+offset,364-offset
+            d.line([u,169,u,v,192,v],fill=BRICK,width=3)
+            d.line([u,169,u,v,192,v],fill=LIGHT)
+            for y in (185,245,305):sun(d,u,y,5)
+        meridian(d,112,265,"down",False)
+        meridian(d,140,364,"right",False)
+        meridian(d,342,362,"up",False)
     elif z==182:nave(pic,p)
     elif z in [166,183]:
         # Inlaid stripes bend into the side door. They are flush with the
@@ -295,9 +304,13 @@ def mural(pic,p,z):
                 glyph(d,16*k,24*16-16,6)
             meridian(d,22*16+8,24*16+8,"left",True)
         else:
-            for j in [6,9]:
-                d.line((12*16,j*16+16,25*16,j*16+16),fill=BRICK,width=5)
-                d.line((12*16,j*16+16,25*16,j*16+16),fill=LIGHT,width=2)
+            for j,x in [(6,28),(9,25)]:
+                route=[(12*16,j*16+16),(x*16,j*16+16),(x*16,22*16+8)]
+                d.line(route,fill=BRICK,width=5)
+                d.line(route,fill=LIGHT,width=2)
+                for y in (12,16,20):sun(d,x*16,y*16+8,6)
+            meridian(d,26*16+8,17*16+8,"up",False)
+            meridian(d,26*16+8,8*16+8,"left",False)
             for k in (16,21):
                 sun(d,k*16,7*16,6)
                 sun(d,k*16,10*16,6)
@@ -306,6 +319,7 @@ def mural(pic,p,z):
         if z==166:meridian(d,12*16,8*16+8,"left",False)
         else:meridian(d,9*16+8,10*16,"up",True)
     elif 184<=z<=189:
+        tower_floor(pic,p,z)
         x,y=((11,19) if z==184 else (12,19) if z<187 else (14,14))
         for j in range(z-183):
             u=16*x+8+(j%3)*9;v=16*y+(j//3)*10
@@ -336,6 +350,26 @@ def vault(p):
     if z==160:
         start(p,(24,22),[(15,17),(13,17),(17,17),(10,14),(19,18),(21,17)])
         marker(p,22,21,"沙眼中央通往下一层。沿外圈走可以绕开它。西南角有一段石阶。")
+    if z==161:start(p,(13,10))
+    if z==165:start(p,(6,7))
+    if z==166:start(p,(25,23))
+    if z==182:start(p,(16,26))
+    if z==183:start(p,(25,24))
+    if 184<=z<=189:
+        # Keep the return squares and the reading position off the cast list.
+        if z==184:start(p,(13,25))
+        elif z<187:start(p,(16,19),[(13,17),(11,17),(15,17),(8,20),(17,20),(12,22)])
+        else:start(p,(18,14),[(15,12),(13,12),(17,12),(10,15),(19,15),(16,17)])
+        line=[
+            "一层。石板最下方刻着一条通往地下长廊的细线。西面的阶梯还能向上。",
+            "二层。三根石柱曾经支住了悬空的楼板，两侧的石阶仍在。",
+            "三层。上方的塔身渐渐变窄。墙上的三道折线带着暗红的颜色。",
+            "四层。浮雕里的宝石已经不在了。地面靠南的石砖上还留着划痕。",
+            "五层。水纹从砂岩里露了出来，过去的绿洲一定离这里很近。",
+            "六层。外面有风沙的声音。西面的台阶通往高处，东面的可以下楼。",
+        ][z-184]
+        marker(p,11 if z==184 else 13 if z<187 else 15,20 if z<187 else 15,line)
+    if z==190:start(p,(19,13))
     if z==161 and p.region=="bw":marker(p,23,16,"东边的沙眼通往双井层。继续往下，请找有深色中心的沙眼。")
     if z==165:marker(p,20,17,"东门通往地下回廊。沿太阳走到祭坛，循青色菱形到旧塔。")
     if z==190:marker(p,14,13,"上面是旧塔的回程阶梯。站在下面够不到，得先从正门进古代城。")
@@ -353,3 +387,130 @@ def vault(p):
         if 167<=z<=181:gallery(pic,p,z)
         else:mural(pic,p,z)
     p.depth.insert(0,draw)
+
+
+def imprint(d,z):
+    # The central mark is on the floor, never a door or switch. Amber
+    # and jade passages keep their double arrows even when the other
+    # path no longer leads anywhere in the second chapter.
+    from math import cos,sin,pi
+    u,v=104,120
+    group=(z-167)//5; index=(z-167)%5
+    hue=[MOON_ROAD,"#764254",SUN_ROAD][group]
+    rim=[CYAN,"#f2c6a6",LIGHT][group]
+    d.ellipse((u-15,v-15,u+15,v+15),fill=BRICK,outline=SHADE)
+    d.ellipse((u-13,v-13,u+13,v+13),fill=hue,outline=rim)
+    if group==0:
+        d.ellipse((u-7,v-7,u+7,v+7),fill=CYAN)
+        d.ellipse((u-4,v-9,u+9,v+4),fill=hue)
+    elif group==1:
+        d.polygon([(u-8,v),(u,v-8),(u+8,v),(u,v+8)],fill="#c28064",outline=PALE)
+        d.ellipse((u-3,v-3,u+3,v+3),fill=hue)
+    else:
+        sun(d,u,v,8)
+    for j in range(5):
+        a=(j-2)*pi/7
+        x=round(u+19*sin(a));y=round(v-19*cos(a))
+        d.rectangle((x-2,y-2,x+2,y+2),fill=hue,outline=BRICK)
+        if j<=index:d.rectangle((x-1,y-1,x+1,y+1),fill=rim)
+
+
+def tower_floor(pic,p,z):
+    """Old Tower. Six rooms around the central stair with changing masonry
+    and exhibits. Nothing on the circuit moves or covers the old cache."""
+    from .railway import number
+    from math import sin,cos,pi
+    late=z>=187
+    i=z-184
+    tint=["#ab714e","#ae7753","#965d53","#bd8757","#986558","#835a51"][i]
+    accent=[TEAL,"#5f5769","#804554","#a14a36","#446775","#5c4c6c"][i]
+    rim=[CYAN,"#c29f96","#f2b794",LIGHT,"#9ad0b8","#e5b69c"][i]
+    motifs=[0,2,1,4,5,3]
+    l,t=(12,14) if late else (10,19)
+    a,b=(l+3)*16,t*16+8
+    d=ImageDraw.Draw(pic)
+    for x,y in sorted(coords(p.dry)):
+        if (x,y) in p.ports:continue
+        u=x*16;v=y*16
+        # Basalt bands against the four walls. An unbroken line is
+        # inset into the walking surface, with the stair aprons left open.
+        if not p.dry[y-1:y+2,x-1:x+2].all():
+            h=speckle(x,y,i)%8
+            d.rectangle((u,v,u+15,v+15),fill=tint,outline=SHADE if i%2 else BROWN)
+            d.line((u+1,v+1,u+13,v+1),fill=STONE)
+            if h<5:d.point((u+6+h,v+3+h),fill=LIGHT)
+    if z==184:
+        a+=8
+        d.rectangle((a-18,b+31,a+18,b+104),fill=accent,outline=BRICK)
+        for u in (a-15,a+15):d.line((u,b+32,u,b+101),fill=rim)
+        for y in (b+44,b+66,b+88):glyph(d,a,y,5)
+        a-=8
+    # Distinct corner marks on the mosaic border around the central well.
+    for s in (1,-1):
+        x=a+69*s
+        for w,c in ((7,BROWN),(5,rim),(3,accent)):
+            top=40 if late else 56
+            d.line((a,b-top,x-16*s,b-top,x,b-top+16,x,b-17),fill=c,width=w)
+            d.line((a,b+top,x-16*s,b+top,x,b+top-16,x,b+17),fill=c,width=w)
+        for j in range(motifs[i]+1):
+            u=a+(j*12-motifs[i]*6)
+            if z>184:glyph(d,u,b+top,4)
+        d.ellipse((x-8,b-8,x+8,b+8),outline=INK,fill=accent)
+        # A little stair glyph, showing the correct rise on the west.
+        path=[(x+dx,b+dy*s) for dx,dy in [(-5,-3),(-2,-3),(-2,0),(1,0),(1,3),(5,3)]]
+        d.line(path,fill=rim,width=2)
+    y0=8*16 if late else 12*16
+    for x in (a-44,a+45):
+        d.rounded_rectangle((x-14,y0-26,x+14,y0-1),2,fill=BRICK,outline=INK)
+        d.rectangle((x-12,y0-25,x+12,y0-5),fill=accent,outline=rim)
+        if i==0:glyph(d,x,y0-15,8)
+        elif i==1:
+            for j in (-6,0,6):d.line((x+j,y0-21,x+j,y0-9),fill=rim,width=3)
+        elif i==2:
+            for j in (5,1,-3):
+                d.line((x-7,y0-12+j,x,y0-17+j,x+7,y0-12+j),fill=rim,width=2)
+        elif i==3:
+            # A jewel relief on the lintel, away from the hidden item.
+            d.polygon([(x-9,y0-17),(x-5,y0-21),(x+5,y0-21),(x+9,y0-17),(x,y0-8)],
+                      fill="#54aaab",outline=rim)
+            d.line((x-8,y0-17,x+8,y0-17),fill=PALE)
+            d.line((x-3,y0-17,x,y0-8,x+3,y0-17),fill=PALE)
+        elif i==4:
+            for j in (-4,0,4):d.arc((x-8,y0-19+j,x+8,y0-11+j),0,180,fill=rim,width=2)
+        else:
+            for j in range(6):
+                ang=j*pi/3
+                d.line((x,y0-15,x+round(8*cos(ang)),y0-15+round(8*sin(ang))),fill=rim,width=2)
+    a+=8
+    d.rounded_rectangle((a-14,y0-27,a+14,y0-2),4,fill=accent,outline=INK)
+    d.rounded_rectangle((a-11,y0-25,a+11,y0-4),3,outline=rim)
+    number(d,a,y0-14,i+1,PALE)
+
+
+def deposits(pic,p,z):
+    # Sediment curls up against the wall. Buried foundation tiles and
+    # wind-scoured fragments are walkable, with a flat highlight and
+    # no dark centre that might be mistaken for an open sinkhole.
+    from math import sin
+    d=ImageDraw.Draw(pic)
+    for x,y in sorted(coords(p.dry)):
+        if (x,y) in p.ports:continue
+        u=x*16;v=y*16
+        k=speckle(x,y,z+11)
+        if p.fixed[y-1,x]:
+            for i in range(16):
+                h=int(7+2*sin((i+u)*.16)+2*sin((i+u)*.033))
+                d.line((u+i,v+2,u+i,v+h),fill="#b57f55")
+                d.point((u+i,v+h+1),fill="#e3a96b")
+        if k%13==0:
+            for j in (0,3):
+                d.line((u+1,v+10+j,u+6,v+10+j,u+10,v+8+j,u+14,v+8+j),fill="#dfa66a")
+                d.line((u+5,v+9+j,u+9,v+7+j),fill="#bb8558")
+        if k%33==5:
+            d.polygon([(u+2,v+11),(u+4,v+5),(u+8,v+4),(u+14,v+8),(u+12,v+11)],fill="#ba8258")
+            d.line((u+3,v+9,u+6,v+5,u+9,v+5),fill="#e3ac73")
+    if z==161 and p.region=="b2":
+        for i in range(5):
+            x=420+(i%2)*13;y=249+i*8
+            d.polygon([(x-7,y+3),(x-3,y-5),(x+5,y-3),(x+8,y+3),(x+2,y+6)],fill="#af7d59",outline="#8d5c4d")
+            d.line((x-5,y,x-2,y-4,x+4,y-2),fill="#dfac6e")

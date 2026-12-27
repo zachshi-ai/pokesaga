@@ -386,6 +386,7 @@ def draw(pic,p,floor):
         if p.fixed[y-1,x] and p.fixed[y-2,x] and speckle(x,y)%6==1:
             chip(d,16*x+9,16*y-9,IRIS,5,4,8)
     for x,y in sorted(coords(p.wet)):sea(pic,p,d,x,y,fall)
+    if floor=="b3f":mirror_tide(pic,p)
     if fall:foam(d)
     for cell in dry:land(pic,p,d,cell)
     # In the folded view a long ride can cross another route on a
@@ -422,3 +423,56 @@ def draw(pic,p,floor):
     for i,(x,y) in enumerate(PITS.get(floor,[])):socket(d,x,y,GEMS[i])
     if floor=="1f":swirl(d,55,39)
     if floor=="turnback_cave_room":swirl(d,116,74)
+
+def mirror_tide(pic,p):
+    """The broad stratum of suspended water reflects the sky in bands.
+    Keep the landing lips and the rock silhouettes drawn by sea()."""
+    im=np.asarray(pic)
+    wet=p.wet.repeat(16,0).repeat(16,1)
+    y,x=np.nonzero(wet)
+    src=im[y,x,:3]
+    rgb=src.copy()
+    base=np.all(src==[53,99,135],axis=1)
+    shade=np.all(src==[46,83,115],axis=1)
+    a=x.astype("float32");b=y.astype("float32")
+    # The surface cuts across the matrix, without repeating once per tile.
+    swell=np.sin(a/49+b/61)+np.sin(b/84-a/123)+.38*np.sin(a/36-b/17)
+    drift=np.sin(b*.021+a*.009+swell)+.62*np.cos(a*.013-b*.028+swell*.74)
+    angle=np.sin(.088*a+.1*b)+np.cos(.12*b-.048*a)
+    wave=drift+.25*swell+.08*angle
+    level=ndimage.distance_transform_edt(p.wet)
+    depth=np.asarray(Image.fromarray(level.astype("float32")).resize(pic.size,Image.Resampling.BILINEAR))[y,x]
+    near=depth+.21*angle
+    table=np.array([[45,66,116],[48,73,125],[48,82,132],[49,90,137],[53,99,145],
+                    [56,109,150],[62,122,153],[72,137,164]],np.uint8)
+    idx=np.digitize(wave+np.clip(1.95-near,-.64,1)*.72,[-1.45,-.9,-.47,-.04,.46,.92,1.48])
+    rgb[base]=table[idx[base]]
+    rgb[shade]=np.clip(table[idx[shade]]-[6,12,8],0,255)
+    band=np.abs((wave+.66)%1.67-.64)
+    rgb[(band<.03)&(angle>.5)&base]=[86,160,184]
+    rgb[(near<.92)&(near>.62)&base]=[63,139,156]
+    rgb[(near<.75)&(swell>.35)&base]=[86,161,171]
+    # Pale starlight in the open stretches, outside any stepped tile.
+    star=(b+np.rint(3*angle+.9*swell))%33
+    rgb[(star==0)&((a+5*b)%61<8)&(near>2)]=[157,208,206]
+    out=np.array(pic)
+    out[y,x,:3]=rgb
+    pic.paste(Image.fromarray(out))
+    d=ImageDraw.Draw(pic)
+    # A handful of trails fall off the suspended sea into the surrounding
+    # void. Unlike the usable waterfall one floor down, none span a tile.
+    for x,y in sorted(coords(p.wet)):
+        if not p.fixed[y+1,x] or not p.fixed[y+2,x]:continue
+        z=speckle(x,y,p.salt)
+        u=x*16;v=y*16+16
+        d.rectangle((u,v,u+15,v+2),fill="#314e7c")
+        for i in range(0,16,2):
+            h=(z>>i)%6+1
+            d.line((u+i,v,u+i,v+h),fill="#4d91ae",width=2)
+            if not (z+i)%5:d.point((u+i,v+h+4),fill=MINT[3])
+        if z%3:continue
+        for i in (2,6,13):
+            h=7+(z>>i)%16
+            d.line((u+i,v,u+i,v+h),fill="#397199")
+            d.line((u+i,v,u+i,v+h//2),fill="#6cacca")
+            d.point((u+i,v+h+2),fill=MINT[2])

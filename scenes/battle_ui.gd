@@ -11,6 +11,10 @@ const DexCatalog := preload("res://core/dex_catalog.gd")
 const DexEffect := preload("res://core/dex_effect.gd")
 
 const UI := preload("res://core/field_ui.gd")
+const Cards:=preload("res://core/member_cards.gd")
+const Stock:=preload("res://scenes/battle_stock.gd")
+var stock:=Stock.new(self)
+var report:=preload("res://scenes/battle_readout.gd").new()
 const HUD_INK := Color("#374a45")
 const HP_HI := Color(0.42, 0.82, 0.52)
 const HP_MID := Color(0.94, 0.78, 0.34)
@@ -52,7 +56,7 @@ var backdrop_texture: Texture2D
 var dialogue_texture: Texture2D
 var fast := false   # 自检时压缩等待
 var shake_t := 0.0
-var bag: Array = []          # 只读引用，投球时弹窗列出来
+var bag: Array = []          # The field spends one item when item_used fires.
 var field_label: Label      # 顶部的天气 / 场地提示
 
 func setup(p_team: Array, e_team: Array, seed_value: int = 0, p_bag: Array = [], trainer := "") -> void:
@@ -206,6 +210,10 @@ func _make_hpbox(pos: Vector2, c: Dictionary, player: bool) -> Control:
 	hp_l.add_theme_font_size_override("font_size", 11)
 	hp_l.add_theme_color_override("font_color", HUD_INK)
 	box.add_child(hp_l)
+	var condition:=UI.label("",11,Cards.ALERT)
+	condition.name="Condition"
+	condition.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	UI.place(box,condition,left+95,30,65,16)
 	if player:
 		var exp_fill := ColorRect.new()
 		exp_fill.name = "ExpFill"
@@ -274,11 +282,14 @@ func _make_menu() -> Control:
 	panel.hide()
 	_rule(panel,Rect2(118,13,1,70))
 	_rule(panel,Rect2(15,47,207,1))
-	var options := [["战斗","fight"],["背包","bag"],["宝可梦","switch"],["逃跑","flee"]]
+	var options := [["战斗","fight",16],["背包","bag",2],["宝可梦","switch",1],["逃跑","flee",17]]
 	for i in options.size():
 		var entry: Array = options[i]
 		var button := _choice(entry[0],_on_command_kind.bind(entry[1]),17)
 		button.name = entry[1]
+		for style in ["normal","focus","hover","pressed","disabled","hover_pressed"]:
+			button.get_theme_stylebox(style).content_margin_left=43
+		UI.place(button,UI.glyph(entry[2]),16,10,21,21)
 		UI.place(panel,button,8 + (i%2)*111,6 + floori(i/2.0)*42,111,41)
 	return panel
 
@@ -302,6 +313,7 @@ func _open_commands(focus_key := "fight", prompt := "") -> void:
 	_rival_target_button()
 	if battle.galar_rules and preload("res://core/galar_league_gyms.gd").ask_quiz(self):return
 	if battle.galar_rules:battle.cur_a().erase("galar_intent")
+	if kalos_rules or alola_rules:battle.cur_a().erase("kalos_intent")
 	_close_sheet()
 	move_menu.hide()
 	menu.show()
@@ -311,6 +323,21 @@ func _open_commands(focus_key := "fight", prompt := "") -> void:
 	msg.text = "%s\n要怎么做？" % _display_name(battle.cur_a()) if prompt.is_empty() else prompt
 	menu.get_node(focus_key).grab_focus()
 	bg.queue_redraw()
+
+func _display_move(mon:Dictionary,mid:int)->Dictionary:
+	var base:=Data.move_of(mid)
+	if battle.galar_rules and (mon.get("galar_intent",false) or mon.has("galar_base_hp")):
+		return battle.galar_move(mon,base)
+	if mon.get("gmax_active",false) and base.get("category","")!="status" and int(base.get("power",0))>0:
+		return battle._max_move_data(mon,base)
+	return base
+
+func _cancel_intent()->void:
+	var c:Dictionary=battle.cur_a()
+	c.erase("galar_intent")
+	c.erase("kalos_intent")
+	_open_moves()
+	if move_menu.has_node("Special"):move_menu.get_node("Special").grab_focus()
 
 func _open_moves() -> void:
 	_close_sheet()
@@ -323,15 +350,14 @@ func _open_moves() -> void:
 	var c: Dictionary = battle.cur_a()
 	var moves: Array = c.moves
 	var first: Button
-	var exhausted := not (c.pp as Array).slice(0, moves.size()).any(func(v): return int(v)>0)
+	var charge:=int(c.get("charging",{}).get("move",-1))
+	var exhausted := charge<0 and not (c.pp as Array).slice(0, moves.size()).any(func(v): return int(v)>0)
 	if exhausted:
 		first = _choice("挣扎",_on_move.bind(0))
 		first.name = "Struggle"
 		UI.place(move_menu,first,8,26,311,42)
 	for i in (0 if exhausted else mini(moves.size(),4)):
-		var mv: Dictionary = Data.move_of(int(moves[i]))
-		var base_pp := int(mv.get("pp",0))
-		if battle.galar_rules and (c.get("galar_intent",false) or c.has("galar_base_hp")):mv=battle.galar_move(c,mv)
+		var mv:=_display_move(c,int(moves[i]))
 		var b := _choice("",_on_move.bind(i))
 		b.name = "Move%d" % i
 		b.accessibility_name = str(mv.get("name","招式"))
@@ -340,25 +366,37 @@ func _open_moves() -> void:
 		name_text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		UI.place(b,name_text,18,1,138,23)
 		var uses := int(c.pp[i])
-		b.disabled = uses <= 0
+		var releasing:=int(moves[i])==charge
+		b.disabled = not releasing and (uses<=0 or charge>=0)
 		var power := int(mv.get("power",0))
 		var effect := "变化" if str(mv.get("category","")) == "status" else ("威力%d" % power if power > 0 else "威力—")
-		var max_pp := base_pp + int(c.get("pp_bonus",{}).get(str(moves[i]),0))
+		var max_pp:=preload("res://core/recovery.gd").pp_limit(c,int(moves[i]))
+		if releasing:effect="蓄力完成"
 		var details := UI.label("%s · %s · PP %d/%d" % [Data.type_name(str(mv.get("type","normal"))),effect,uses,max_pp],
-			10,Color("#5c7369") if uses > 0 else Color("#a05340"))
-		UI.place(b,details,18,23,138,15)
+			11,Color("#506761") if uses > 0 else Color("#a05340"))
+		details.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		UI.place(b,details,18,22,140,17)
 		if first == null and not b.disabled:
 			first = b
 	if not exhausted and moves.size() > 2:
 		_rule(move_menu,Rect2(20,47,295,1))
-	var special: bool = not battle.available_forms("a").is_empty() or _has_z_move() or battle.can_use_tera("a")
-	if special:
-		var more := _choice("特殊行动",_open_special,14)
-		more.name = "Special"
+	var special: bool = not _forms().is_empty() or _has_z_move() or battle.can_use_tera("a")
+	var planned:bool=c.has("kalos_intent") or c.get("galar_intent",false)
+	var readout:=_choice("战况",report.open.bind(self),14)
+	readout.name="Report"
+	_rule(move_menu,Rect2(342,47,121,1))
+	if special or planned:
+		var title:="特殊行动"
+		if planned:title="取消极巨化" if c.get("galar_intent",false) else "取消形态变化"
+		var more:=_choice(title,_cancel_intent if planned else _open_special,14)
+		more.name="Special"
 		UI.place(move_menu,more,338,6,133,41)
-		_rule(move_menu,Rect2(349,47,113,1))
-	var back := _choice("返回",_open_commands,14)
-	UI.place(move_menu,back,338,48 if special else 27,133,42)
+		UI.place(move_menu,readout,335,48,67,42)
+		_rule(move_menu,Rect2(403,53,1,31))
+		UI.place(move_menu,_choice("返回",_open_commands,14),404,48,67,42)
+	else:
+		UI.place(move_menu,readout,338,6,133,41)
+		UI.place(move_menu,_choice("返回",_open_commands,14),338,48,133,42)
 	if first: first.grab_focus()
 	bg.queue_redraw()
 
@@ -374,6 +412,7 @@ func _list_sheet(id: String, title: String, count: int, columns := 1) -> GridCon
 	_close_sheet()
 	var overlay := ColorRect.new()
 	overlay.name = id
+	overlay.set_meta("menu_sheet",true)
 	overlay.color = Color("#14242a99")
 	add_child(overlay)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -423,6 +462,8 @@ func handle_back() -> void:
 		return
 	if is_instance_valid(sheet):
 		match str(sheet.name):
+			"BattleReport":
+				report.close()
 			"ZPanel":
 				_open_special()
 			"SpecialPanel", "FormPanel":
@@ -430,6 +471,10 @@ func handle_back() -> void:
 				if move_menu.has_node("Special"): move_menu.get_node("Special").grab_focus()
 			"BallPanel":
 				_open_commands("bag")
+			"RemedyPanel":
+				stock.open(false)
+			"MovePP":
+				stock.targets()
 			"SwitchPanel":
 				_open_commands("switch")
 	elif move_menu.visible:
@@ -449,6 +494,7 @@ func _dur(x: float) -> float:
 	return 0.02 if fast else x
 
 func _say(text: String) -> void:
+	report.append(0,text)
 	msg.text = text
 	pending.append(text)
 
@@ -472,6 +518,7 @@ func _process(delta: float) -> void:
 				wait -= delta
 				if wait <= 0:
 					msg.text = pending.pop_front()
+					report.append(maxi(1,int(battle.completed_turns)),msg.text)
 					_play_health(spoken_lines)
 					spoken_lines += 1
 					wait = _dur(0.85)
@@ -520,8 +567,11 @@ func _has_z_move() -> bool:
 			return true
 	return false
 
+func _forms()->Array:
+	return battle.available_forms("a")
+
 func _open_special() -> void:
-	var forms: Array = battle.available_forms("a")
+	var forms: Array = _forms()
 	var z := _has_z_move()
 	var tera: bool = battle.can_use_tera("a")
 	var list := _list_sheet("SpecialPanel","特殊行动",forms.size()+int(z)+int(tera))
@@ -533,7 +583,7 @@ func _open_special() -> void:
 		_row(list,"太晶化  ·  " + Data.type_name(str(battle.cur_a().tera_type)),_do_tera)
 
 func _open_transform() -> void:
-	var forms: Array = battle.available_forms("a")
+	var forms: Array = _forms()
 	if forms.is_empty(): return
 	var list := _list_sheet("FormPanel","选择变化",forms.size())
 	for f in forms:
@@ -570,7 +620,7 @@ func _do_z(idx: int) -> void:
 	_begin_resolve()
 	pending.clear()
 	pending.append(String(r.get("text", "")))
-	_queue_turn("z:%d" % idx, "move:0")
+	_queue_turn("z:%d" % idx, "auto")
 	msg.text = ""
 	wait = _dur(0.1)
 
@@ -581,19 +631,19 @@ func _do_tera() -> void:
 	_queue_health(0, "a", battle.active_a, battle.cur_a())
 	pending.clear()
 	pending.append(String(r.get("text", "")))
-	_queue_turn("item", "move:0")
+	_queue_turn("item", "auto")
 	msg.text = ""
 	wait = _dur(0.1)
 
 func _do_transform(form_key: String) -> void:
 	if battle.galar_rules:
-		if form_key!="DYNAMAX" or battle.available_forms("a").is_empty():return
+		if form_key!="DYNAMAX" or _forms().is_empty():return
 		battle.cur_a().galar_intent=true
 		_open_moves()
 		return
 	if kalos_rules or alola_rules:
 		var active: Dictionary=battle.cur_a()
-		if not battle.available_forms("a").any(func(form):return form.key==form_key):return
+		if not _forms().any(func(form):return form.key==form_key):return
 		active.kalos_intent=form_key
 		_open_moves()
 		return
@@ -604,58 +654,54 @@ func _do_transform(form_key: String) -> void:
 	pending.clear()
 	pending.append(String(r.get("text", "")))
 	# 变形算这一回合的行动，对手照样出手
-	_queue_turn("item", "move:0")
+	_queue_turn("item", "auto")
 	msg.text = ""
 	wait = _dur(0.1)
 
 const BALL_BONUS := {"究极球":1.0,"重复球":1.0,"巢穴球":1.0,"捕网球":1.0,"潜水球":1.0,"先机球":1.0,"黑暗球":1.0,"治愈球":1.0,"豪华球":1.0, "纪念球":1.0, "计时球":1.0, "竞赛球":1.5, "精灵球": 1.0, "超级球": 1.5, "高级球": 2.0, "大师球": 255.0, "等级球":1.0, "诱饵球":1.0, "月亮球":1.0, "友友球":1.0, "速度球":1.0, "沉重球":1.0, "甜蜜球":1.0}
 
-## Share the field bag with battle. Trainer battles only allow battle supplies.
-func _open_balls() -> void:
-	if state != "menu": return
-	var choices: Array = bag.filter(func(it):
-		return it is Dictionary and int(it.get("count", 0)) > 0 and (
-			(trainer_name.is_empty() and (BALL_BONUS.has(str(it.get("name", ""))) or it.get("name","")=="向尾喵的尾巴")) or
-			str(it.get("name", "")) in Data.FIELD_BATTLE_ITEMS.values() or str(it.get("name","")) in ["蓝色玻璃哨","黄色玻璃哨","红色玻璃哨"]))
-	if not trainer_name.is_empty() and choices.is_empty():
-		_open_commands("bag", "训练家对战不能投球。")
-		return
-	var list := _list_sheet("BallPanel", "战斗背包", choices.size())
-	if choices.is_empty():
-		_empty(list, "训练家对战不能投球。" if not trainer_name.is_empty() else "没有可用的战斗道具。")
-	for item in choices:
-		var item_name := str(item.name)
-		var action := _throw.bind(item_name) if BALL_BONUS.has(item_name) else _use_booster.bind(item_name)
-		_row(list, "%s    ×%d" % [item_name, item.count], action)
+func _book(id:String,title:String,detail:String,symbol:int)->Control:
+	_close_sheet()
+	sheet=UI.sheet(self)
+	sheet.name=id
+	menu.focus_behavior_recursive=Control.FOCUS_BEHAVIOR_DISABLED
+	move_menu.focus_behavior_recursive=Control.FOCUS_BEHAVIOR_DISABLED
+	UI.header(sheet,title,detail,handle_back,symbol)
+	sheet.get_node("Heading/Return").grab_focus()
+	return sheet
 
-func _use_booster(item_name: String) -> void:
-	if not bag.any(func(it): return it is Dictionary and it.get("name", "") == item_name and int(it.get("count", 0)) > 0):
-		return
-	if item_name=="向尾喵的尾巴" and trainer_name.is_empty():
-		battle.over=true
-		battle.fled=true
-		battle.winner="fled"
-		item_used.emit(item_name)
-		_begin_resolve()
-		pending=["利用向尾喵的尾巴分散了野生宝可梦的注意，成功逃走了！"]
-		return
-	var reusable := item_name in ["蓝色玻璃哨","黄色玻璃哨","红色玻璃哨"]
-	var key := str(Data.FIELD_BATTLE_ITEMS.find_key(item_name))
-	var effect: bool = preload("res://core/hoenn_items.gd").flute_effect(battle.cur_a(),item_name) if reusable else battle.use_battle_item("a", key)
-	if not effect:
-		_open_commands("bag", "现在使用没有效果。")
+func _reservations()->Array:
+	return []
+
+func _in_play(i:int)->bool:
+	return battle.active_a==i
+
+func _is_guest(i:int)->bool:
+	return player_team[i].get("trainer_group","")=="second"
+
+func _open_balls()->void:
+	stock.open()
+
+func _use_booster(item_name:String)->void:
+	stock.booster(item_name)
+
+func _order_supply(act:Dictionary)->void:
+	if not stock.valid(act):
+		if state=="menu":_open_commands("bag","现在使用没有效果。")
 		return
 	_begin_resolve()
 	pending.clear()
-	pending.append("使用了%s！" % item_name)
-	pending.append_array(battle.log)
-	battle.log.clear()
-	if not reusable: item_used.emit(item_name)
-	_queue_turn("item", "move:0")
-	msg.text = ""
-	wait = _dur(0.1)
+	if not stock.apply(act):
+		state="menu"
+		_open_commands("bag","现在使用没有效果。")
+		return
+	_queue_turn("item","auto")
+	msg.text=""
+	wait=_dur(.1)
 
 func _throw(ball_name: String) -> void:
+	if not trainer_name.is_empty() or state not in ["intro","menu"] or battle.over:return
+	if not BALL_BONUS.has(ball_name) or stock.available(ball_name)<=0:return
 	_begin_resolve()
 	pending.clear()
 	item_used.emit(ball_name)
@@ -675,27 +721,34 @@ func _throw(ball_name: String) -> void:
 		battle.winner="fled"
 	elif not bool(res.get("ok", false)):
 		# 没抓到就轮对手出招，接在一句话后面播
-		_queue_turn("item", "move:0")
+		_queue_turn("item", "auto")
 
-## 换人面板：只列没倒下的、且不是当前上场的那只，避免出现两个自己
-func _open_switch() -> void:
-	if state != "menu": return
-	var list := _list_sheet("SwitchPanel","选择上场的宝可梦",player_team.size(),2)
+func _can_switch(i:int)->bool:
+	if i<0 or i>=player_team.size() or _is_guest(i) or _in_play(i):return false
+	return not player_team[i].get("fainted",false) and int(player_team[i].hp)>0 and not battle.cur_a().get("trapped",false)
+
+func _slot_mark(i:int)->String:
+	if _is_guest(i):return "同行"
+	if _in_play(i):return "场上"
+	return ""
+
+func _open_switch()->void:
+	if state!="menu":return
+	var count:=0
 	for i in player_team.size():
-		var mon: Dictionary = player_team[i]
-		var active := i == int(battle.active_a)
-		var fainted := bool(mon.get("fainted",false))
-		var b := _row(list,"",_do_switch.bind(i),active or fainted)
-		b.accessibility_name = "%s  Lv.%d  %d/%d" % [mon.name,mon.level,mon.hp,mon.max_hp]
-		var image := UI.member_portrait(mon)
-		UI.place(b,image,14,0,40,40)
-		var title := UI.label(str(mon.name),14,HUD_INK)
-		title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		UI.place(b,title,56,0,140,22)
-		var stats := "Lv.%d   %d/%d" % [mon.level,mon.hp,mon.max_hp]
-		if active: stats += "   场上"
-		elif fainted: stats += "   已倒下"
-		UI.place(b,UI.label(stats,10,Color("#5c7369")),56,21,140,17)
+		if _can_switch(i):count+=1
+	var hint:="可替换 %d 名"%count if count else "没有能替换的成员"
+	if battle.cur_a().get("trapped",false):hint="被束缚，暂时无法换人"
+	var panel:=_book("SwitchPanel","选择出场成员",hint,1)
+	var grid:=Cards.grid(panel,Vector2(8,54),Vector2(464,65*ceili(player_team.size()/3.)-4))
+	var first:Button
+	for i in player_team.size():
+		var mark:=_slot_mark(i)
+		var tile:=Cards.slot(grid,player_team[i],i,_do_switch.bind(i),mark)
+		tile.disabled=not _can_switch(i)
+		if not tile.disabled and not first:first=tile
+		if tile.disabled and not mark:tile.modulate=Color(1,1,1,.7)
+	if first:first.grab_focus()
 
 func _try_flee() -> void:
 	if state != "menu":
@@ -708,14 +761,15 @@ func _try_flee() -> void:
 	var res: Dictionary = battle.try_flee()
 	pending.append(String(res.get("text", "")))
 	if not bool(res.get("ok", false)):
-		_queue_turn("item", "move:0")
+		_queue_turn("item", "auto")
 	msg.text = ""
 	wait = _dur(0.1)
 
 func _do_switch(index: int) -> void:
+	if state!="menu" or not _can_switch(index):return
 	_begin_resolve()
 	pending.clear()
-	_queue_turn("switch:%d" % index, "move:0")
+	_queue_turn("switch:%d" % index, "auto")
 	msg.text = ""
 	wait = _dur(0.1)
 
@@ -725,14 +779,17 @@ func _on_move(i: int) -> void:
 	move_menu.visible = false
 	_begin_resolve()
 	pending.clear()
-	_queue_turn("move:%d" % i, "move:0")
+	_queue_turn("move:%d" % i, "auto")
 	msg.text = ""
 	wait = _dur(0.1)
 
 func _queue_turn(player: String, opponent: String) -> void:
 	line_offset = pending.size()
 	if frontier_rules!=null:frontier_rules.turn(battle,player)
-	else:battle.run_turn(player, opponent)
+	else:
+		if opponent=="auto":
+			opponent=battle.opponent_move(not trainer_name.is_empty()) if battle.get_script()==preload("res://core/battle.gd") else "move:0"
+		battle.run_turn(player, opponent)
 	pending.append_array(battle.log)
 	battle.log.clear()
 	# Some passive effects change HP without adding a line of their own.
@@ -873,7 +930,7 @@ func _set_hpbox_name(label: Label, mon: Dictionary) -> void:
 
 func _apply_appearance(sprite: TextureRect, mon: Dictionary) -> void:
 	var sid := int(mon.get("species_id", 0))
-	var form := str(mon.get("form", ""))
+	var form := DexCatalog.appearance(mon)
 	var shine := Party.shiny_kind(mon)
 	var tera := str(mon.get("tera_type", "")) if mon.get("tera_active", false) else ""
 	var giant := bool(mon.get("gmax_active", false))
@@ -913,6 +970,7 @@ func _draw_hp(box: Control, hp: int, maximum: int) -> void:
 
 func _update_hpbox(box: Control, c: Dictionary) -> void:
 	_draw_hp(box, int(c.hp), int(c.max_hp))
+	box.get_node("Condition").text=Cards.condition(c)
 	var exp_fill := box.get_node_or_null("ExpFill") as ColorRect
 	if exp_fill:
 		var species := Data.species_of(int(c.species_id))

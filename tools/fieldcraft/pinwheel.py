@@ -263,6 +263,8 @@ def reserve(p):
           (37,72,42,77),(54,69,59,73),(56,56,62,59),(44,20,50,24),
           (109,47,115,53),(111,42,119,47),(36,66,47,71))
     floor(p,land,water,green,deep,bank,[(87,73,127,77)])
+    from .relic import start
+    start(p,(85,75))
     p.land[74:77,87:]="trail"
     p.land[74:77,87:91]="sandstone"
     opening(p,86,75,"right")
@@ -328,6 +330,8 @@ def meadow(p):
          (18,15,19,18),(20,8,20,9),(10,10,12,11))
     blank=np.zeros_like(land)
     floor(p,land,blank,blank,blank,blank,[(14,24,16,31)])
+    from .relic import start
+    start(p,(15,22))
     p.land[24:,15]="trail"
     opening(p,15,23,"down")
     p.lane(1,(15,23),(15,19),(15,13),(15,10),(13,10),(12,8))

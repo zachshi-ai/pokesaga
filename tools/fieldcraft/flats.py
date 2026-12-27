@@ -53,8 +53,10 @@ def flat(key,theme,kitchen,sitting,quiet,extras=(),*,rug=1,second=2,fixtures=())
     if living:mats.append((*living,rug))
     if reading:mats.append((*reading,second,secondary))
     if foot:mats.append((10,10,12,12,0))
+    family=key==CITY+"condominiums_1f"
+    windows=((4,2),(9,2),(16,2)) if family else ((4,3),(10,2),(15,3))
     SUITES[key]=Room((3,3,18,12),theme,parts,mats,
-        ((4,3),(10,2),(15,3)),(149 if foot else 199,27),
+        windows,(196 if family else 149 if foot else 199,27),
         stairs=stairs,exits=[(11,12,1)] if foot else [],fixtures=fixtures)
 
 
@@ -77,7 +79,7 @@ flat(GROVE+"3f",PINE,
      [(9,12,"case"),(10,12,"books",2)],rug=2,second=3)
 
 flat(CITY+"condominiums_1f",GRAPE,
-     [(3,3,"bloom"),(4,3,"sink"),(5,3,"stove",2),(7,3,"fridge"),(3,5,"tea",3)],
+     [(3,3,"fridge"),(4,3,"sink",2),(6,3,"stove"),(7,3,"bloom"),(3,5,"tea",3)],
      [(3,7,"books"),(5,8,"tea",2),(7,8,"chair"),(5,10,"bench",3),(9,9,"plant")],
      [(16,3,"tv",2),(18,3,"case"),(14,6,"box",2),(12,7,"partition",1,3),
       (17,9,"plant"),(14,10,"sofa",3),(17,12,"books",2)],
@@ -165,19 +167,30 @@ def hearthome(d,p):
         for x,y,col in [(55,145,"#7cbabb"),(91,147,"#f2bc4d"),(75,103,"#bb7650")]:
             d.rectangle((x,y,x+5,y+5),fill=col,outline=INK)
             d.line((x+1,y+1,x+4,y+1),fill=PALE)
+        # Stacking rings and a toy train stay on the play mat.
+        for i,hue in enumerate(("#639592","#eaac48","#c75258")):
+            d.rounded_rectangle((86+i*2,117-i*4,102-i*2,121-i*4),2,fill=hue,outline=INK)
+            d.line((90+i*2,118-i*4,93+i*2,118-i*4),fill=PALE)
+        d.line((74,168,103,168),fill=INK,width=2)
+        for k,hue in enumerate(("#4b93af","#d09843","#b8504a")):
+            a=74+k*11
+            d.rectangle((a,164,a+8,169),fill=hue,outline=INK)
+            for x in (a+2,a+6):d.ellipse((x-1,169,x+1,171),fill=INK)
+        d.rectangle((96,159,101,164),outline=INK,fill="#fcd890")
+        d.line((102,164,102,161),fill=INK,width=2)
 
 
 NE="hearthome_city_northeast_house_"
 SE="hearthome_city_southeast_house_"
 SUITES[NE+"1f"]=Room((1,3,20,12),BERRY,[
-    (1,3,"bloom"),(3,3,"books",3),(6,3,"tv",2),(8,3,"pad"),
+    (1,3,"bloom"),(2,3,"books",2),(4,3,"seals"),(6,3,"tv",2),(8,3,"pad"),
     (10,3,"partition",1,4),(11,3,"sink",2),(13,3,"stove"),(14,3,"fridge"),(15,3,"berry"),
     (20,3,"plant"),(1,5,"study",2),(5,5,"pen",2),(8,6,"box",2),(1,8,"books"),
     (8,9,"partition",1,2),(2,12,"sofa",3),(5,12,"bench",2),(7,12,"plant"),
     (13,5,"tea",2),(12,6,"chair"),(15,6,"chair"),(17,7,"partition",3),(20,7,"bloom"),
     (13,9,"pen",2),(18,9,"map",2),(16,11,"sofa",3),(20,12,"box"),(12,12,"bench",2)],
     [(2,6,7,11,1,SPICE),(12,8,15,11,3,GRAPE),(9,10,11,12,0)],
-    ((1,2),(5,3),(11,2),(14,2)),(143,31),exits=[(10,12,1)],after=hearthome)
+    ((4,2),(7,2),(11,2),(15,2)),(157,27),move={"SCHOOL_KID_M":(6,4)},exits=[(10,12,1)],after=hearthome)
 SUITES[NE+"2f"]=Room((1,3,20,12),PINE,[
     (1,3,"case"),(2,3,"gallery",2),(5,3,"books",3),(9,3,"herbs"),(10,3,"sink"),
     (11,3,"stove",2),(13,3,"fridge"),(15,3,"chest"),(20,3,"bloom"),

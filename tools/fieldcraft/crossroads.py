@@ -200,6 +200,9 @@ def clearing(p):
              (19,14,20,22),(10,18,12,19),(9,19,10,20),(7,21,10,23))
         mark(grass,True,(7,22,10,23),(18,24,21,26),(13,27,14,29),(11,31,14,32))
     uplands(p,land,wet,grass,deep,rock)
+    from .relic import start
+    start(p,(12,51))
+    p.rural=True
     p.lane(3,(12,52),(12,46),(10,45),(10,36),(12,34),(12,32),(15,31))
     p.lane(2,(12,46),(15,46),(15,40))
     p.lane(2,(15,31),(16,32),(16,38))
@@ -238,12 +241,18 @@ def clearing(p):
     if late:
         def abandoned(pic):
             d=ImageDraw.Draw(pic)
+            # Traces rather than an intact concrete pad, around the new
+            # tree. The twin ruts run south from the two old wheel marks.
+            for x,y in [(218,257),(232,254),(279,268),(269,261),(268,251),(289,256)]:
+                d.polygon([(x-6,y-1),(x-3,y-3),(x+6,y-3),(x+4,y+1),(x-3,y+1)],fill="#acb783")
+                d.line((x-3,y-3,x+5,y-3,x+4,y-1),fill="#d7cea3")
             for x in (13,16):
                 for y in range(18*16+5,21*16):
                     z=speckle(y,x,16)
-                    if z%6>2:continue
-                    u=16*x+3+((y-293)//8)
-                    d.line((u,y,u+2,y),fill=("#c3a365","#82985e","#bad482")[z%3])
+                    if z%6>4:continue
+                    u=16*x+5+((y-293)//6)
+                    d.line((u,y,u+2,y),fill=("#b39060","#a68755","#a0a76c")[z%3])
+                    if y%4==0:d.line((u-1,y,u+3,y-1),fill="#a4ad61")
                     if z%5==0:d.point((u+3,y),fill="#f9e097")
         p.depth.append(abandoned)
     p.linking([(12,51),(10,41),(12,35),(16,33),(16,38)])
@@ -271,6 +280,8 @@ def little_van(p):
         d=trim_room(pic,1,2,8,4,theme,windows=[(4,2)])
         carpet(d,(4,4,6,4),theme,2)
         furnish(d,theme,pieces)
+        from .concourse import van
+        van(d,woodlands)
         doormat(d,4,5,3,theme)
     p.depth.append(inside)
 
@@ -307,7 +318,7 @@ def laboratory(p):
     coils=cells(4,6,6,7)|cells(13,6,15,7)
     wall=footprints(pieces)|coils
     room=cells(left,3,right,22)|cells(9,23,11,23)
-    init(p,(10,18),(2,1,18,24),room,wall=wall)
+    init(p,(10,21),(2,1,18,24),room,wall=wall)
     exhibit(p,5,7,"隔着厚厚的玻璃，可以看见金色的线圈一匝匝缠绕在管道外。")
     exhibit(p,13,12,"屏幕分成左右两列。左列显示发出的信号，右列记录接收时间。")
     exhibit(p,5,16,"值班表上写着，晚班要检查西边山谷的岩石。")
@@ -330,8 +341,10 @@ def laboratory(p):
             d.line((155,j*16+10,167,j*16+3,179,j*16+10),fill="#b4dedf",width=2)
         ring(d,166,98,29,23,INK,"#6683a9","#bceadc")
         furnish(d,theme,pieces)
+        from . import concourse
+        concourse.lab(d)
         for x in (5,14):coil(d,x,7,"#cb6653" if x==5 else "#eef388")
-        for x in (6,14):clock(d,x*16,30)
+        clock(d,182,30)
         carpet(d,(9,21,11,22),theme,3)
         doormat(d,9,23,3,theme)
     p.depth.append(lab)
@@ -345,7 +358,7 @@ def aerial_lift(p):
     from .quays import medallion
     from .tubeline import roundel
     west=p.id.endswith("384")
-    theme=PALETTES[2 if west else 3]
+    theme=PALETTES[1 if west else 5]
     x,y=(20,3) if west else (4,1)
     dx,dy=(1,9) if west else (23,7)
     arrive=2 if west else 22
@@ -359,7 +372,7 @@ def aerial_lift(p):
                ("sofa",3,10,3),("tea",7,10,1),("sofa",17,10,3)])
     room=cells(left,top,right,bottom)|cells(dx,dy-1,dx,dy+1)|{(x,y)}
     fixed=footprints(fittings)
-    init(p,(5,8 if west else 4),(left-1,top-2,right+2,bottom+2),room,wall=fixed)
+    init(p,(4,9) if west else (20,7),(left-1,top-2,right+2,bottom+2),room,wall=fixed)
     p.linking([(arrive,dy-1),(arrive,dy+1),(x,dy),(x,y+1)])
     if west:
         exhibit(p,17,4,"门外是十六号道路。乘北边的升降机上桥，东岸有通往十五号道路的出口。")
@@ -374,6 +387,8 @@ def aerial_lift(p):
         d=trim_room(pic,left,top,right,bottom,theme,floor="promenade",
                     windows=[(6,4),(12,3)] if west else [(10,3),(14,3)])
         furnish(d,theme,fittings)
+        from .concourse import consoles
+        consoles(d,west)
         # A continuous band turns through 90 degrees. No crossing mats.
         a,b=sorted((x,dx))
         track(d,a,dy-1,b,dy+1,theme)
@@ -386,7 +401,7 @@ def aerial_lift(p):
         roundel(d,u,v,theme,23)
         # Open lift and two call lights in the wall above the trigger.
         t=y*16
-        d.rectangle((u-26,t-14,u+26,t+15),fill="#53627f",outline=INK,width=2)
+        d.rectangle((u-26,t-14,u+26,t+15),fill=theme[2],outline=INK,width=2)
         d.rectangle((u-10,t-10,u+10,t+13),fill="#1e3345",outline=INK)
         for side in (-1,1):
             c=u+side*16
@@ -394,7 +409,7 @@ def aerial_lift(p):
             d.line((c-2,t-8,c-2,t+7),fill=PALE,width=2)
             d.ellipse((u+side*23-2,t,u+side*23+2,t+4),fill="#d4ff93",outline=INK)
         d.line((u-16,t+12,u+16,t+12),fill="#85dbdd",width=3)
-        clock(d,11*16,top*16-17)
+        clock(d,11*16 if west else 13*16,top*16-17)
     p.depth.append(art)
     medallion(p,x,y,"up")
     medallion(p,dx,dy,"left" if west else "right")
@@ -417,9 +432,11 @@ def long_span(p):
     from .east_unova import neighbors
     from .quays import medallion
     from .tubeline import roundel
-    # Keep the projecting arches at the two sides of the supplied bridge.
-    # The actual moving field is only six rows. Retile those rows so an
-    # arch that crosses the old backdrop cannot appear under a visitor.
+    from .trusses import skyline,lift
+    from .relic import start
+    start(p,(14,34))
+    p.art["field_framing"]={"zoom":1.39,"views":[[14,32,10,9,28],[161,32,10,9,28]]}
+    p.depth.append(skyline)
     p.art["camera_bounds"]=[0,16*17,16*177,16*50]
     p.existing((0,0,p.w-1,p.h-1))
     p.square("quay",(10,31,165,36))
@@ -451,10 +468,11 @@ def long_span(p):
         dark="#455570";light="#acd6df"
         for start,stop in [(10,20),(155,165)]:
             for x in range(start,stop+1):
-                for y in range(32,37):
+                for y in range(31,37):
                     pic.paste(surface("quay",speckle(x,y,43)%7),(x*16,y*16))
         for x in (14,161):
             u=x*16+8;v=31*16+14
+            lift(d,u,v-1,x==161)
             d.rectangle((u-10,v-20,u+10,v),fill="#2e364e",outline=INK,width=2)
             for side in (-1,1):
                 a=u+side*12
@@ -494,11 +512,18 @@ def long_span(p):
                 for i in range(3):
                     a=u+side*(62+i*8)
                     d.line((a,v-6,a+side*5,v,a,v+6),fill=light,width=2)
-            roundel(d,u,v,PALETTES[1 if x==87 else 2],30)
+            roundel(d,u,v,PALETTES[{47:2,87:1,127:5}[x]],30)
         for x in [15,160]:
             u=(14 if x==15 else 161)*16+8;v=t+49
             direction=-1 if x==15 else 1
-            d.line((u-direction*17,v,u,v,u,v-19),fill=dark,width=5)
-            d.line((u-direction*17,v,u,v,u,v-19),fill="#fff2bf",width=2)
+            for size,color in [(6,dark),(3,"#fff2bf")]:
+                d.line((u-direction*46,v,u,v,u,v-21),fill=color,width=size)
+                d.line((u-6,v-15,u,v-22,u+6,v-15),fill=color,width=size)
+            j=159 if x==15 else 2656
+            d.line((j,t-9,j,b+9),fill=INK,width=5)
+            d.line((j,t-9,j,b+9),fill=light,width=3)
+            for q in range(t-6,b+9,16):
+                d.rectangle((j-4,q-3,j+3,q+3),fill=dark,outline=INK)
+                d.line((j-3,q-2,j+2,q-2),fill=light,width=2)
     p.depth.append(decorate)
     for x in (14,161):medallion(p,x,31,"up")

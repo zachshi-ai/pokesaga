@@ -160,6 +160,8 @@ def silk(p):
             x,y=math.sin(i)*344,math.cos(i)*356
             pic.paste(leaf,(u+int(x)-16,v+int(y)-18),leaf)
     def cords(pic,d):
+        from .high_ropes import weave
+        weave(p,pic,walk)
         for path in (line,elbow):
             pts=[(x*16+8,y*16+8)for x,y in path]
             d.line(pts,fill="#9aabb2",width=10,joint="curve")
@@ -225,25 +227,8 @@ def ascent(p):
     place(p,"rock",(7,40),(18,31),(17,24),(31,23),(9,14),(14,14),(23,4))
     signs(p,(29,31,"观景台　｜　傍晚，岩石的影子里有东西在闪。"))
     def cliff(pic,d):
-        # Dark recessed rock shafts and hand-cut faces below load-bearing slabs.
-        for y,x in zip(*np.where(~walk)):
-            i=int(x)*16;j=int(y)*16
-            pix=surface("crag",speckle(i,j,p.salt)%6)
-            pic.paste(Image.blend(pix.convert("RGB"),Image.new("RGB",pix.size,"#372939"),.76),(i,j))
-        for x,y,r,b in decks:
-            for i in range(x*16,(r+1)*16,16):
-                height=7+speckle(i,0,p.salt)%2
-                for j in range(1,height):
-                    pix=surface("crag",speckle(i,j,0)%6).convert("RGB")
-                    pic.paste(Image.blend(pix,Image.new("RGB",pix.size,"#49323c"),.18+.074*j),(i,16*(b+j)))
-                    u=i;v=16*(b+j)
-                    shift=speckle(i,b,1)%8
-                    for k in (0,6,10):
-                        a=u+(shift+k)%16
-                        d.line((a,v,a,v+15),fill=("#62434a" if k==0 else "#8f6356" if j<4 else "#79504e"),width=2 if k==0 else 1)
-                        if speckle(a,b+j,2)%4==0:
-                            d.line((a-2,v+6,a+3,v+3,a+8,v+4),fill="#63464a",width=2)
-                            d.line((a+2,v+2,a+5,v+2),fill="#b68066" if j<4 else "#916459")
+        from .high_ropes import face
+        face(p,pic,d,decks)
         motes(p,d,["#bb8453","#604046","#cb9a61"],49)
     def grips(pic,d):
         footings(p,d,holds)
@@ -348,9 +333,8 @@ def treetop(p):
         leaf=sprite("tree")
         light=leaf.convert("RGB")
         small=Image.blend(light,Image.new("RGB",leaf.size,"#20483c"),.60)
-        for y in range(-16,p.h*16,28):
-            for x in range(-14,p.w*16,30):
-                pic.paste(small,(x+speckle(x,y,3)%9,y+speckle(y,x,4)%7),leaf)
+        from .high_ropes import canopy
+        canopy(p,pic)
         for i,j in ((18,2),(10,12),(30,25),(5,28),(17,37)):
             u=i*16+8;v=j*16+8
             for x in (-18,-8,0,6,14):
@@ -390,6 +374,8 @@ def treetop(p):
             u=i*16;v=j*16
             if not walk[j+1,i] and i!=19 and (j+i)%2==0:vines(d,u,v+15,u+24,v+14)
             if not walk[j,i-1] and (j+i)%3==0:vines(d,u+1,v-8,u+2,v+18)
+        from .high_ropes import ropes
+        ropes(p,d,walk,branch)
         rosette(d,19,6,38,"#597044","#fff59e",5)
         banner(d,15,6,"#69b753")
         banner(d,23,6,"#69b753",True)

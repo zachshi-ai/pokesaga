@@ -83,7 +83,7 @@ def reception(d,x,y):
     d.rectangle((u+13,v+10,u+18,v+13),fill="#87ced1")
 
 
-def cabinet_shop(d,x,y):
+def cabinet_shop(d,x,y,zone):
     """Clerks stand inside a short till on the left edge of their shop."""
     a=x*16+8;b=y*16
     d.rounded_rectangle((a-10,b-20,a+34,b+46),3,fill="#435571",outline=INK)
@@ -93,7 +93,7 @@ def cabinet_shop(d,x,y):
         d.rectangle((left,v,a+31,v+16),fill="#cce1dc",outline="#49607d")
         for i in range(left+3,a+29,6):
             for off in (2,9):
-                shade=("#6ea4cb","#d7705c","#79be8e","#e2b345")[(i//6+off+j)%4]
+                shade=("#6ea4cb","#d7705c","#79be8e","#e2b345")[(i//6+off+j+zone)%4]
                 d.rectangle((i,v+off+1,i+3,v+off+4),fill=shade,outline="#535571")
                 d.line((i+1,v+off,i+2,v+off),fill="#694954")
                 d.line((i+1,v+off+2,i+2,v+off+2),fill="#fff1cc")
@@ -108,13 +108,8 @@ def center_floor(p,pic,full,cool,zone):
     d=trim_room(pic,1,4 if full else 9,13,18,COOL if cool else WARM,
                 floor="promenade",windows=[(2,2),(11,2)])
     carpet(d,(6,12,8,18),WARM,0)
-    # A round woven medallion aligns the service queue with the till.
-    u=7*16+8;v=15*16+7
-    for r,c in ((17,"#ff9c79"),(16,"#ac3e36"),(14,"#e17158")):
-        d.ellipse((u-r,v-r,u+r,v+r),fill=c)
-    d.pieslice((u-12,v-12,u+12,v+12),0,180,fill="#ffc78b")
-    d.line((u-14,v,u+14,v),fill="#ac3e36",width=2)
-    d.ellipse((u-5,v-5,u+5,v+5),fill="#ffb57d",outline="#ac3e36",width=2)
+    from .hearthpieces import welcome
+    welcome(d,zone)
     if full:
         for x in (2,11):steps(d,x,8,x+1,9)
         for a,c in ((1,1),(4,4),(10,10),(13,13)):
@@ -131,7 +126,7 @@ def center_floor(p,pic,full,cool,zone):
                 d.rectangle((k,126,k+3,136),fill=PALE,outline="#9f624a")
             d.rectangle((a-2,125,b+2,128),fill="#f0b271",outline="#854748")
     reception(d,7,10)
-    cabinet_shop(d,11,16)
+    cabinet_shop(d,11,16,zone)
     monitor(d,3,10)
     console(d,11,10,2,"chart")
     sofa(d,1,17,2,COOL if cool else WARM)
@@ -179,6 +174,9 @@ def centre(p):
         for i in [9,10,11]:exhibit(p,i,4,"柜子里按地区摆着旅行手册，封面上还有上一位读者留下的折角。")
     lines=[hint,"入口左边的电脑能调整随行队伍。先寄存好伙伴，换队就方便了。","右边的两位店员卖的东西各有不同，出发前可以都问问。"]
     visitors=[a for a in p.npcs if a.get("unova_gfx")!=77]
+    for n in p.npcs:
+        if n.get("unova_gfx")==77:
+            n.update(name="店员",lines=["欢迎光临。需要补充什么旅行用品？"],facing="left")
     for i,n in enumerate(visitors):
         if n.get("unova_gfx")==130:continue
         n["name"]="旅行者" if i==0 else "训练家"

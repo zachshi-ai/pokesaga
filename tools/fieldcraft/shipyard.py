@@ -175,7 +175,13 @@ def ironspan():
     return p
 
 
+LIBRARY="res://assets/platinum_native/library/quayside.png"
+
+
 def create():
+    from platinum_canalave_library import facade
+    from platinum_layout import ROOT
+    facade().save(ROOT/LIBRARY.removeprefix("res://"),optimize=True)
     for name,tone in [("launch","blue"),("freight","rust"),("mail","teal"),("tug","slate")]:
         coaster(tone,name).save(FOLDER/("harbour_"+name+".png"),optimize=True)
     ironspan().save(FOLDER/"harbour_span.png",optimize=True)
@@ -295,6 +301,12 @@ def landing(d):
 
 
 def harbour(p):
+    from .tiles import sprite
+    library=sprite(LIBRARY)
+    for rows in (p.art["p"],p.props):
+        entry,=[row for row in rows if row[0]==LIBRARY]
+        assert entry[1:3]==[5,15]
+        entry[3]=[library.width//2,library.height+17]
     p.retire_sheet("bb56c07a","739461d6","ee3dafae","e3b498fb","c1e1977f",
                    "8b551d35","a5897af4","82080c79")
     top=[(2,0,29,5),(7,6,22,9),(12,10,17,18)]

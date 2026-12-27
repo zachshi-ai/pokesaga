@@ -1,10 +1,30 @@
 # PokeSaga · 安卓学习版
 
-用 Godot 4.7.2 开发的横屏宝可梦同人 RPG。当前学习版为 `4.69.0-study`，versionCode 为 102，包名为 `com.stepx.pokesaga.study`。可从 4.68 学习版直接覆盖安装，在标题画面点「继续冒险」。卸载应用会清除本机存档。
+一个存档，从关都走到伽勒尔。第一次踏上新地区时，可以把队伍交给电脑，也可以带着原来的伙伴继续旅行。当地的初始伙伴、徽章和剧情通行条件单独计算。
 
-[下载 4.69 安卓学习版（ARM64 APK）](https://github.com/zachshi-ai/pokesaga/releases/download/v4.69.0-study/PokeSaga-4.69.0-study.apk) · [下载 64 处新旧画面对照册](https://github.com/zachshi-ai/pokesaga/releases/download/v4.69.0-study/PokeSaga-4.69.0-study-compare.html) · [查看发布说明](https://github.com/zachshi-ai/pokesaga/releases/tag/v4.69.0-study)
+[**下载 4.70 安卓版**](https://github.com/zachshi-ai/pokesaga/releases/download/v4.70.0-study/PokeSaga-4.70.0-study.apk) · [下载 2,411 份地图的离线对照册](https://github.com/zachshi-ai/pokesaga/releases/download/v4.70.0-study/PokeSaga-4.70.0-study-maps.html) · [逐图记录与实测](doc/field-audit/4.70/README.md) · [发布说明](https://github.com/zachshi-ai/pokesaga/releases/tag/v4.70.0-study)
 
-## 4.69 在地图上可以试什么
+Godot 4.7.2 横屏同人 RPG，版本 `4.70.0-study`，versionCode 103，包名 `com.stepx.pokesaga.study`。适用 Android 7.0 及以上的 ARM64 设备。已有 4.69 学习版时直接覆盖安装，点「继续冒险」。**不要先卸载**，卸载会清除本机存档。
+
+## 4.70 可以先试这几处
+
+| 神奥 · 水脉图书馆 | 卡洛斯 · 香薰市 | 伽勒尔 · 水舟镇 |
+| --- | --- | --- |
+| ![借还台和通往二楼的栏杆](.github/preview/v4.70/d70_sinnoh_library.png) | ![树屋道馆和秋叶步道](.github/preview/v4.70/d70_kalos_laverre.png) | ![灯塔、海鲜店和码头](.github/preview/v4.70/d70_galar_hulbury.png) |
+
+- **找路**　从 START → 工具 → 地区转移，搜「水脉图书馆」。点下面的路线栏，看经过哪几扇门、第一段未通的路需要先完成什么。
+- **下矿**　在神奥拿到探险套装后选「步行探矿」，打开小地图找金点，走到岩壁前按 A。也可以去家缘市，选队员登上华丽大赛的舞台。
+- **回到两年前**　在合众第二段战胜艾莉丝，回到主角家，从 START → 工具 → 回忆链接进入。片段里能走动和找人交谈。看完回到原来的进度。
+- **换设备**　先在 START 存档，在标题的「存档管理」导出文件。在另一个设备导入，核对地点、队伍和照片再确认。换设备需要手动转移，进度各自保存在本机。
+
+| 12 名队员 | 背包搜索和分类 | 同号外观筛选 |
+| --- | --- | --- |
+| ![安卓满队实拍](.github/preview/v4.70/full-team.png) | ![学习器和招式](.github/preview/v4.70/bag.png) | ![霜奶仙的造型](.github/preview/v4.70/dex.png) |
+
+上版另列的 248 份地图都已复查。其中 40 份接入活动，另有 208 份属于旧版、重复、缺少独立入口或依赖通信的场景。[活动怎么进](doc/field-audit/4.70/activities.tsv) · [其余 208 份的逐条原因](doc/field-audit/4.70/other-headers.tsv) · [安卓原图](.github/preview/v4.70)
+
+<details>
+<summary>上一版的水脉市与跨区变化</summary>
 
 在水脉市从西岸喷泉旁进图书馆，看看借阅台、楼梯和门外的落点。到合众两年后的 5 号道路，拿到第四枚徽章后从树下的小路进去，在洞里保存再返回。到伽勒尔从木杆镇车站坐火车，随当地剧情开放新站点。路边带座位的长椅可以靠近按 A 坐下，再按方向键起身。
 
@@ -13,6 +33,8 @@
 | ![旧版水脉市西岸](.github/preview/v4.69/d68_sinnoh_canalave.png) | ![新版图书馆门口、喷泉与吊桥](.github/preview/v4.69/d69_sinnoh_canalave.png) |
 
 本轮覆盖神奥到伽勒尔的 2,163 份地图文件，包含合众两段、两块扩展区以及梦境和跨区通道。遇到新建筑占用了旧存档位置，读档时会调整落点。[逐图清单、实际走法和验收范围](doc/field-audit/4.69/README.md) · [安卓原图](.github/preview/v4.69)
+
+</details>
 
 ## 从城都到伽勒尔的实地走图
 
@@ -164,12 +186,14 @@
 
 ## 队伍与触屏菜单
 
-探索时点右上角 **START**，右侧会弹出图鉴、队伍、背包、电脑、工具和存档。点「工具」可以骑行、进入秘传或打开修改器，在宝可梦中心还能进入融合工坊。队员会飞翔或闪光时，在「秘传」选中该招即可使用，也可以教给其他队员。关掉图鉴等页面后，光标会回到刚才那一行。点地图空白处可直接收起菜单。键盘 Enter 开菜单，上下键选择、Enter 确认、Esc 返回。手柄可用 START、方向键及 A/B。
+探索时点右上角 **START**，右侧依次是图鉴、队伍、背包、电脑、工具、存档、设置和退出菜单。关闭子页后会回到原来的菜单行。点空白处或再点 START 可以收起菜单。键盘用 Enter 打开菜单，方向键选择，Z 确认，X 返回。手柄可用 START、方向键和 A/B。
 
-战斗时，右下角固定显示「战斗」「背包」「宝可梦」「逃跑」四项。点「战斗」查看每招的属性、威力和剩余 PP。当场可用的变身、Z 招式和太晶化在「特殊行动」里。出招时，受击一方的血条和 HP 数值一同逐渐下降，按各自行动顺序结算。点「宝可梦」可以滑动查看最多 12 名队员并换人。
-
-- 同行队伍可带 12 只。满员后捕获的成员进电脑；在电脑中点选具体成员存入或取回，最后一只留在队伍中。旧存档的单箱收藏会迁入电脑。
-- 队伍、背包、图鉴、修改器共用触屏控件。可以在卡片上直接滑动，松手后再点选。修改器支持按名字或编号查找、选招式和道具，保存后同时写入队伍与背包；取消会放弃本次草稿。
+- **工具**　地区转移、骑行、秘传和修改器集中放在这里。飞翔、闪光从「秘传」使用。登录常用道具后出现快捷入口，合众的回忆链接等功能按地点和进度显示。
+- **设置**　可对调方向键与 A/B 的位置，选择按键自动避让、轻透或常显，调整文字速度、音乐和音效。游戏中可从这里回到标题。
+- **队伍和电脑**　3 列 × 4 行能同时看见 12 只。点一名队员查看概况、招式和成长，点「调换位置」换顺序。满员时新捕获的伙伴进电脑。可以按箱号、箱名、名字或图鉴号找伙伴，最后一只随身伙伴会留在队里。
+- **背包和商店**　可跨分类搜道具、招式或用途。用药、恢复 PP 或交给伙伴携带时会先选目标。买东西时可以改数量，看清总额和剩余金额再确认。
+- **战斗**　「战斗」显示属性、威力与 PP，「特殊行动」显示当场可用的变化，「战况」可以核对状态。双打可点目标，战斗背包列出可用道具。受击时血条和 HP 数值随行动顺序逐渐下降。
+- **修改器**　可以挑选全部 12 个位置，编辑属性、训练、招式和物种。改动物品或队员后可撤销，点保存才写入存档。
 - 图鉴以主编号组织形态，1,025 个战斗物种归入 1,003 个主条目。按本作设计，22 只悖谬种归在其原型下。遇见铁辙迹后，输入 `990` 或铁辙迹可打开顿甲 No.0232 中的铁辙迹，战斗与存档继续使用铁辙迹自己的物种 ID。
 - 图鉴默认列出已经见过的编号，详情只显示实际遇到或拥有的形态、闪光和战斗状态组合。地区形态、Mega、超极巨、不同属性、颜色、花纹和造型可单独查看。星星闪和方块闪共用该形态真实的异色配色，预览与战斗使用不同的闪光图形。太晶化按实际发动时的属性收录。多形态示例包括彩粉蝶的 20 种花纹、未知图腾的 28 种字形，以及霜奶仙的 9 种奶油 × 7 种糖饰。
 - “该编号已捕获”表示物种收集进度。“已见过此外观”和“已拥有此外观”对应具体形态、闪光和太晶组合。查看图鉴不会新增记录。旧个体只有布尔型闪光字段时按星星闪迁移，缺少个体证据的旧历史只保留编号进度。
@@ -181,10 +205,10 @@
 ```bash
 godot --headless --path . --import
 godot --path .
-tools/build_android.sh ../交付/PokeSaga-4.59.0-study.apk
+tools/build_android.sh ../交付/PokeSaga-4.70.0-study.apk
 ```
 
-构建 Android 需要匹配的 Godot 导出模板、JDK 17、Android SDK、platform-tools、build-tools 和 Godot 可访问的本机调试签名。已配置的机器可用 `GODOT_BIN`、`JAVA_HOME`、`ANDROID_HOME` 选择工具路径。本机脚本也识别 `~/Library/Application Support/PokeSagaBuild`。学习版使用 `Android Study` 导出预设，目标架构为 ARM64，输出为签名调试 APK。安装可用 `adb install -r ../交付/PokeSaga-4.56.0-study.apk`。
+构建 Android 需要匹配的 Godot 导出模板、JDK 17、Android SDK、platform-tools、build-tools 和 Godot 可访问的本机调试签名。已配置的机器可用 `GODOT_BIN`、`JAVA_HOME`、`ANDROID_HOME` 选择工具路径。本机脚本也识别 `~/Library/Application Support/PokeSagaBuild`。学习版使用 `Android Study` 导出预设，目标架构为 ARM64，输出为签名调试 APK。安装可用 `adb install -r ../交付/PokeSaga-4.70.0-study.apk`。
 
 ## 验证改动
 

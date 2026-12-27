@@ -37,6 +37,8 @@ func shop(card:Dictionary)->void:
 		var old:int=game._bag_count(nm)
 		await photo("menu"+current)
 		if not choose("%d 元"%int(last.price)):return
+		if game.save_data.money!=4000 or not ui.overlay:issue("payment before confirmation");return
+		ui.purchase.pressed.emit()
 		await process_frame
 		if game._bag_count(nm)!=old+1 or game.save_data.money!=4000-int(last.price):issue("sale "+nm);return
 		if not ui.has_method("handle_back"):issue("no exit");return

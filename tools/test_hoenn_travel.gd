@@ -39,7 +39,11 @@ func run() -> void:
 	var buttons: Array=[]
 	for b in g.title_screen.find_children("*","Button",true,false):
 		if b.is_visible_in_tree(): buttons.append(b.text)
-	check(buttons==["新的冒险"],"single fresh game on title")
+	buttons.sort()
+	var expected:=["新的冒险","设置","存档管理"]
+	expected.sort()
+	check(buttons==expected and not g.title_screen.continue_button,"single fresh game, settings and save transfer")
+	check(g.title_screen.new_button.has_focus(),"fresh game is the default")
 	g.title_screen.new_button.pressed.emit()
 	await process_frame
 	await settle_dialogs()

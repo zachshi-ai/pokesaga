@@ -150,6 +150,10 @@ def mahogany(p):
 
 
 def radio(p):
+    # A trip through the rocket base, three Electrode and the gym can
+    # leave a single conscious partner. Stop at the clinic on the way in.
+    if not earned(p,"j_rival4") and any(m[3] * 2 < m[4] for m in p.state["party"]):
+        p.heal("goldenrod")
     talk(p,"radio_tower_5f",(1,3),"j_basement_key")
     talk(p,"goldenrod_underground",(9,3),"j_basement_open")
     talk(p,"goldenrod_underground_switch_room_entrances",(10,2),"j_rival4")

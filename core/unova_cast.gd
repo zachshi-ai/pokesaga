@@ -63,7 +63,11 @@ static var frames: Dictionary = {}
 
 static func character(row: Dictionary) -> String:
 	if row.has("field_prop") or row.has("field_art"):return ""
-	if records.is_empty(): records=JSON.parse_string(FileAccess.get_file_as_string(ART+"cast.json"))
+	if records.is_empty():
+		records=JSON.parse_string(FileAccess.get_file_as_string(ART+"cast.json"))
+		# Keep the local id for events and collision. The hand-drawn walking
+		# strip uses the same directional order as the named field sprites.
+		records["31"]=[0,0,16]
 	for value in [row.get("unova_actor",""), row.get("unova_gfx",""), row.get("unova_model",""), row.get("name","")]:
 		var key:=str(int(value)) if value is float and is_equal_approx(value,int(value)) else str(value)
 		if STORY_POSES.has(key):return key
@@ -82,7 +86,7 @@ static func pose_index(identity:String,face:String,stride:int)->int:
 		if model in COMPACT:data=PAIR
 		elif model in [3,6,233]:data=STILL
 		elif model in [132,149,150,151,152,204,205,323,324]:return clampi(stride,0,2)
-		elif model==31:return 9 if face=="right" else 1 if face=="left" else 2
+		elif model==31:data=DIRECTIONS
 		elif model==102:return WALK.get(face,WALK.down)[0]
 		elif model in [113,114,120,124]:return 9
 		else:data=WALK
@@ -110,7 +114,7 @@ static func draw(sprite: Sprite2D, identity: String, face: String, stride := 0) 
 		if not atlas: atlas=load(ART+"cast.png")
 		var rect: Array = records[identity]
 		var frame := AtlasTexture.new()
-		frame.atlas=atlas
+		frame.atlas=preload("res://assets/unova/trail_31.png") if identity=="31" else atlas
 		frame.region=Rect2(int(rect[0])+idx*int(rect[2]),int(rect[1]),int(rect[2]),32)
 		frame.filter_clip=true
 		frames[pose]=frame

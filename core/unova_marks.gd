@@ -107,7 +107,10 @@ func _draw()->void:
 				box(x,v-57,6,9,INK)
 				box(x+1,v-56,4,6,MINT if open else Color("c16348"))
 				box(x+2,v-55,2,2,PAPER)
-			if open:box(u-14,v+5,28,3,MINT)
+			if open:
+				box(u-14,v+5,28,3,MINT)
+				draw_texture_rect_region(preload("res://assets/unova/stall_stock.png"),
+					Rect2(u-32,v-19,64,20),Rect2(i*64,0,64,20))
 			else:
 				box(u-7,v-20,14,22,INK)
 				box(u-6,v-19,12,19,Color("925646"))

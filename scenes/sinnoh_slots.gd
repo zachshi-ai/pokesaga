@@ -158,6 +158,10 @@ func draw_reels(canvas: Control) -> void:
 
 func handle_back() -> bool:
 	if not is_queued_for_deletion():
+		# Finish only this paid spin. Keep the physical reel order on exit.
+		if playing:
+			for lane in 3:
+				if not stops.has(lane):stop_lane(lane)
 		closed.emit()
 		queue_free()
 	return true

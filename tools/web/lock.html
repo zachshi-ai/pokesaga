@@ -1,0 +1,108 @@
+<style>
+@media(max-width:389px),(max-width:700px) and (orientation:landscape) {
+ #rail button span{display:none}
+ #rail button{padding:0;min-width:42px}
+}
+@media(orientation:landscape) and (max-height:570px) and (max-aspect-ratio:7/4){
+ #console:not(:fullscreen) #rail{display:flex;height:44px;padding-inline:4px}
+ #console:not(:fullscreen) #case{width:min(var(--cw),calc((var(--ch) - 44px) * 1.5))}
+ #console:not(:fullscreen) .signature{display:none}
+}
+html.sealed,html.sealed #console{background:#f6f6f2!important}
+.sealed #console>:not(#veil){visibility:hidden!important}
+.sealed #console dialog{display:none!important}
+#veil{display:none}
+.sealed #veil{display:flex;align-items:center;justify-content:center;gap:14px;flex-direction:column;
+ position:fixed;inset:0;z-index:99;background:#f6f6f2;color:#18292d}
+#veil button{background:#18544c}
+#lock-box form{display:flex;justify-content:flex-end;gap:10px}
+#lock-box button{min-width:90px}
+#lock-box button[value=ok]{background:var(--mint);color:#123535}
+</style>
+<dialog id="lock-box" aria-labelledby="lock-header">
+ <h2 id="lock-header">锁定并退出？</h2>
+ <p>请先在 START 里存档。所有打开的标签页都会退出，已保存的进度会留在这个浏览器里。</p>
+ <form method="dialog"><button value="cancel" autofocus>返回</button><button value="ok">锁定</button></form>
+</dialog>
+<div id="veil" role="status"><span>正在验证…</span><button type="button" hidden>重试</button></div>
+<script>
+(()=>{
+  const shell=document.getElementById("console"), box=document.getElementById("lock-box");
+  const veil=document.getElementById("veil"), retry=veil.querySelector("button");
+  const lock=document.createElement("button");
+  lock.type="button";
+  lock.setAttribute("aria-label","锁定并退出");
+  lock.title="锁定并退出";
+  lock.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></svg><span>锁定</span>';
+  document.getElementById("rail").appendChild(lock);
+  const notices = window.BroadcastChannel ? new BroadcastChannel("access") : null;
+  let quitting=false, seq=0, timer;
+  function mask(on) {
+    document.documentElement.classList.toggle("sealed",on);
+    if (on && document.activeElement) document.activeElement.blur();
+  }
+  function leave() {
+    quitting=true;
+    clearTimeout(timer);
+    mask(true);
+    location.replace("/");
+  }
+  if (notices) notices.onmessage=ev=>{if(ev.data==="locked")leave();};
+  async function check() {
+    const id=++seq, path=quitting?"/sign-out":"/session";
+    const ctrl=new AbortController(), stop=setTimeout(()=>ctrl.abort(),10000);
+    clearTimeout(timer);
+    retry.hidden=true;
+    veil.firstElementChild.textContent="正在验证…";
+    try {
+      const r=await fetch(path,{method:"POST",mode:"same-origin",cache:"no-store",redirect:"error",
+        headers:{"Content-Type":"application/json"},body:"{}",signal:ctrl.signal});
+      if(id!==seq)return;
+      if(quitting && r.status===204) {
+        if(notices)notices.postMessage("locked");
+        return leave();
+      }
+      if(r.status===401)return leave();
+      if(r.status!==200||quitting)throw Error();
+      const {left}=await r.json();
+      if(id!==seq)return;
+      if(!left)return leave();
+      if(!document.hidden)mask(false);
+      const next=left>300?Math.min(180,left-300):left;
+      if(left<=300){
+        const bar=document.getElementById("storage");
+        bar.textContent="登录即将到期，请存档";
+        bar.classList.add("warn");
+      }
+      timer=setTimeout(()=>{if(left<=300)mask(true);check();},next*1000);
+    }catch(error){
+      if(id===seq){
+        mask(true);
+        veil.firstElementChild.textContent=quitting?"暂时无法锁定，请联网后重试。":"验证中断，请检查网络。";
+        retry.hidden=false;
+      }
+    }finally{clearTimeout(stop);}
+  }
+  for(const type of ["keydown","keyup","pointerdown","touchstart"]){
+    window.addEventListener(type,ev=>{
+      if(document.documentElement.classList.contains("sealed")&&!veil.contains(ev.target))ev.stopImmediatePropagation();
+    },true);
+  }
+  retry.onclick=check;
+  lock.onclick=()=>box.showModal();
+  box.onclose=()=>{
+    if(box.returnValue!=="ok"){document.getElementById("game").focus();return;}
+    quitting=true;
+    mask(true);
+    check();
+  };
+  box.oncancel=()=>{box.returnValue="cancel";};
+  window.addEventListener("pagehide",()=>{seq++;clearTimeout(timer);mask(true);});
+  window.addEventListener("pageshow",ev=>{if(ev.persisted)check();});
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden)mask(true);
+    else if(!quitting)check();
+  });
+  check();
+})();
+</script>

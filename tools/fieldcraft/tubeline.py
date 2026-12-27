@@ -51,6 +51,12 @@ def gate(p):
         if southern else
         [("work",1,3,3),("leaf",6,3,4),("chart",11,3,3),("tea",3,12,2),
          ("sofa",6,11,3),("leaf",1,13,2),("leaf",13,13,2),("books",11,11,2)])
+    if southern:
+        # The researcher faces her samples. She leaves the inspection
+        # desk and the north edge of the central path to the watchman.
+        for visitor in p.npcs+p.data["unova_cast"]:
+            if visitor.get("unova_gfx",visitor.get("model"))==73:
+                visitor.update(at=[9,10],facing="down")
     blocked=footprints(props)
     open_floor=cells(1+a,3,13+a,13)|cells(a,7,a,9)|cells(14+a,7,14+a,9)
     init(p,(7,6),(0,1,16+a,14),open_floor,wall=blocked)
@@ -60,7 +66,7 @@ def gate(p):
     neighbors(p,{(5,13):("背包客","坐了一路车，下了车却舍不得走。我还想再看一眼它从桥底下开过去。"),
         (5,12):("背包客","鞋上还沾着草叶。坐下来歇一歇，风一吹就干了。"),
         (7,3):("巡桥员","两条轨道，一条向北，一条向南。桥面上走的是行人。"),
-        (8,3):("研究员","我刚从雪花湿地回来。东边有一座被深水包围的小岛。"),
+        (9,10):("研究员","我刚从雪花湿地回来。东边有一座被深水包围的小岛。"),
         (5,10):("搬运工","出右门朝东去，路北是购物中心，南边有片很高的草。"),
         (8,12):("搬运工","九号道路那边的店每天都会到货。这会儿应该开门了。"),
         (5,7):("行人","到雪花市就从左门上桥。桥上风大，戴好帽子。")})
@@ -72,6 +78,8 @@ def gate(p):
         furnish(d,theme,props)
         track(d,a,7,14+a,9,theme)
         roundel(d,(a+7)*16+8,8*16+8,theme,21)
+        from .concourse import platform
+        platform(d,southern,theme)
     p.depth.append(paint)
 
 

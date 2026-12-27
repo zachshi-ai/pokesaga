@@ -145,6 +145,9 @@ def herbarium(p):
     case(p,3,10,"herbs",2)
     case(p,10,9,"herbs",3)
     resident(p,10,11,"old_woman","顾客","这些药草很管用。可我家那孩子一闻到苦味，耳朵就耷拉下来了。",U)
+    from .craft_tables import apothecary
+    p.depth.append(apothecary)
+    note(p,7,5,"浅色抽屉里装着甜味的根，深色的那排放着苦叶。")
     note(p,12,6,"捣药用的研钵，里面还剩一点细细的药粉。")
     p.linking([(7,14),(7,9),(12,12),(12,7)])
 

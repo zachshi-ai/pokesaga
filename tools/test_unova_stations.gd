@@ -100,6 +100,10 @@ func stations(late:bool)->void:
 	load_walk("nimbasa",Vector2i(38,43))
 	var outside:Vector2=world.cam.zoom
 	if not outside.is_equal_approx(Vector2.ONE*1.32):report("wrong plaza framing")
+	await photo("steps")
+	if not seek(38,50):return
+	await photo("tracks")
+	if not seek(38,43):return
 	leave(U,zone(66),16,36)
 	read_at(15,31,"up")
 	read_at(17,31,"up")

@@ -132,6 +132,9 @@ func exchange()->void:
 
 func foundry()->void:
 	load_start("fuego_ironworks_outside",9,11)
+	game._refresh_hud()
+	await preload("walk_photo.gd").save(self,"foundry")
+	if not preload("walk_photo.gd").fits(world,-48):report("ironworks cropped")
 	crossing(U,"fuego_ironworks_building",26,26)
 	if not issues.is_empty():return
 	for key in world.map_data.spin_tiles:
@@ -222,7 +225,7 @@ func run()->void:
 	game.save_data.js_repel=1000
 	game.save_data.party=members.compact([members.make(392,72,[53,370])])
 	game._flags().s_surf=true
-	foundry()
+	await foundry()
 	wind()
 	if crossed.size()!=58 or finds!=10 or not reloaded or transitions!=6:report("unfinished")
 	Save.clear_test_slot()

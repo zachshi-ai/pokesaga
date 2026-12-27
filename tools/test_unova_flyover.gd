@@ -6,6 +6,18 @@ const Span=preload("res://core/unova_viaduct.gd")
 var walls:=0
 var views:=0
 var rooms:=0
+var upper_floors:=0
+
+func inspect_notice()->void:
+	var notes:Array=world.objects.filter(func(o):return o.get("street_notice",false))
+	if notes.is_empty():report("missing note");return
+	var desk:=vec(notes[0].at)
+	if not seek(desk.x,desk.y+1):return
+	world.facing="up"
+	game._on_action()
+	if game._dialogs.is_empty() or not str(game._dialogs[-1].lines).contains(str(notes[0].text).left(6)):
+		report("unreadable note at "+str(desk));return
+	game._close_all_dialogs()
 
 func lens(active:bool)->void:
 	if not issues.is_empty():return
@@ -35,15 +47,28 @@ func vault(lo:int,hi:int)->void:
 		if y==44:
 			if not seek(lo+2,44):return
 			lens(true)
+			await preload("walk_photo.gd").save(self,era+"-vault-"+str(lo))
 			resume()
 			lens(true)
 	seek(lo+1,35)
 	lens(false)
+	await preload("walk_photo.gd").save(self,era+"-north-"+str(lo))
 
 func visit_house(x:int,y:int,face:Vector2i,id:int,inside:int)->void:
 	if not seek(x,y):return
 	leave(face,zone(id),inside,9)
 	if not seek(inside,8):return
+	if era=="b2" and id in [327,520,522,524]:
+		inspect_notice()
+		if not seek(7,2):return
+		leave(Vector2i.RIGHT,zone(519 if id==327 else id+1),11,2)
+		inspect_notice()
+		if id==520:
+			seek(3,5)
+			if not world._npc_at(Vector2i(7,6)).get("room_partner",false):report("absent partner")
+		if not seek(11,2):return
+		leave(Vector2i.LEFT,zone(id),7,2)
+		upper_floors+=1
 	seek(inside,9)
 	leave(Vector2i.DOWN,"4",x,y)
 	rooms+=1
@@ -64,19 +89,21 @@ func tour(period:String)->void:
 	else:visit_house(38,98,Vector2i.UP,327,4)
 	seek(46,54)
 	lens(false)
-	vault(43 if late else 40,49 if late else 46)
+	await preload("walk_photo.gd").save(self,era+"-crossing")
+	await vault(43 if late else 40,49 if late else 46)
 	if late:
 		seek(45,11)
 		leave(Vector2i.UP,zone(490),11,77)
 		leave(Vector2i.DOWN,"4",45,11)
 	else:
+		await preload("walk_photo.gd").save(self,era+"-stop")
 		seek(45,10)
 		leave(Vector2i.UP,zone(90),4,13)
 		leave(Vector2i.DOWN,"4",45,10)
 	seek(44 if late else 42,43)
 	seek(18,55)
 	visit_house(10,57,Vector2i.UP,328,3)
-	vault(15,19)
+	await vault(15,19)
 	for i in 5:
 		if not seek(15+i,32):return
 		arrival(Vector2i.UP,"desert",47+i,31,false)
@@ -98,11 +125,11 @@ func run()->void:
 	game._close_all_dialogs()
 	game.save_data.party=[load("res://core/party.gd").make(130,55,[33,57])]
 	world=game.world
-	tour("bw")
-	if issues.is_empty():tour("b2")
+	await tour("bw")
+	if issues.is_empty():await tour("b2")
 	Save.clear_test_slot()
-	if walls!=24 or views!=14 or restores!=4 or rooms!=7 or transitions!=42 or shore_checks!=10:
+	if walls!=24 or views!=14 or restores!=4 or rooms!=7 or upper_floors!=4 or transitions!=50 or shore_checks!=10:
 		report("incomplete circuit")
 	print("UNOVA FLYOVER ","PASS" if issues.is_empty() else "FAIL"," steps=",steps," transfers=",transitions,
-		" doors=",rooms," side walls=",walls," cutaways=",views," saves=",restores," desert=",shore_checks)
+		" doors=",rooms," upper=",upper_floors," side walls=",walls," cutaways=",views," saves=",restores," desert=",shore_checks)
 	quit(0 if issues.is_empty() else 1)

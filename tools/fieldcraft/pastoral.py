@@ -207,6 +207,20 @@ def yard(im,p):
                   (35,9,3),(36,17,2),(40,20,4),(45,21,2),(45,24,2),
                   (32,12,2),(32,15,4),(38,17,2)):
         stones(d,x*16+12,y*16+7,n*2-1,(0,8))
+    # Make the return route legible. Stone treads on the low side extend
+    # to the last real landing. The continuous shaded face and little
+    # downward scallops only appear on one-way jumps.
+    for y,row in enumerate(p.data["physics"]["ledge"]):
+        for x,ledge in enumerate(row):
+            if not ledge:continue
+            a=x*16;b=y*16
+            for i,c in enumerate(["#839d53","#d6bb86","#ac7d53","#956348","#885142","#65403e"]):
+                d.line((a,b+7+i,a+15,b+7+i),fill=c)
+            for u in (a+4,a+12):
+                d.line((u-3,b+8,u,b+11,u+3,b+8),fill="#f4dd98")
+                d.line((u-3,b+10,u,b+13,u+3,b+10),fill="#694642")
+            if not p.fixed[y+1,x] and not p.step[y+1,x]:
+                stones(d,a+7,b+19,1,(0,6))
     # A red press box and folded newspaper distinguish the office from
     # identical residential wings, without inventing a second doorway.
     d.rectangle((466,248,469,267),fill=SILL,outline=POST)

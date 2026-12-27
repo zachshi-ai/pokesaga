@@ -57,6 +57,8 @@ func runway()->void:
 	world.finish_walk()
 	world.running=true
 	locked()
+	seek(39,42)
+	await field_view("north")
 	talk_at(26,42,"up","u2_professor")
 	seek(14,13)
 	game._flags().u2_badge_6=true
@@ -68,13 +70,16 @@ func runway()->void:
 	talk_at(31,47,"up","u2_flight")
 	current=world.map_data.id
 	if current!="unova_lentimas" or world.player_pos!=Vector2i(6,18):report("flight failed "+str(world.player_pos))
+	await field_view("arrival")
 	wind_marker()
 	seek(18,17)
+	await field_view("junction")
 	seek(31,18)
 	seek(6,18)
 	leave(Vector2i.UP,"mistralton",32,47)
 	if not world._npc_at(Vector2i(31,46)).is_empty():report("pilot did not leave")
 	seek(44,49)
+	await field_view("terminal")
 	seek(32,47)
 	leave(Vector2i.DOWN,"lentimas",6,18)
 	leave(Vector2i.UP,"mistralton",32,47)
@@ -90,7 +95,7 @@ func run()->void:
 	game._close_all_dialogs()
 	game.save_data.party=[load("res://core/party.gd").make(130,55,[33,57,127])]
 	world=game.world
-	runway()
+	await runway()
 	Save.clear_test_slot()
 	if transitions!=3 or events!=2 or denied!=2:report("incomplete circuit")
 	print("UNOVA APRON ", "PASS" if issues.is_empty() else "FAIL", " steps=",steps,

@@ -353,6 +353,15 @@ def tournament_hall(p):
                 for u in range(left+4,right-4,6):
                     d.rectangle((u,top+7,u+2,top+11),fill=ink)
         pic.alpha_composite(hall.crop((40,0,136,25)),(40,0))
+        from .hallmarks import rondel
+        from .habitation import PALETTES
+        rondel(d,88,117,244,PALETTES[2],17)
+        for v,s in ((57,-1),(178,1)):
+            for h in [0,10]:
+                a=v+s*h
+                d.line((81,a,88,a+4*s,95,a),fill="#add7df",width=2)
+        for a in (71,105):
+            for b in (76,94,141,160):d.line((a,b,a,b+6),fill="#89a6cd",width=2)
         for y in range(225,268):
             inset=max(0,(y-236)//2)
             pic.alpha_composite(hall.crop((40+inset,y,136-inset,y+1)),(40+inset,y))

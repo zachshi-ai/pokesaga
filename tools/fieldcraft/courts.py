@@ -101,10 +101,8 @@ def schoolyard(p):
         for x in (6,22):
             for y in (3,8,14,20):bench(d,x,y,3)
         score(d,19,1,3)
-        fir=sprite("tree")
-        for x in (1,3,27,29):
-            for y in range(1,29,2):
-                pic.alpha_composite(fir,(x*16-fir.width//2,(y+1)*16-fir.height))
+        from .arena_inlays import clay
+        clay(p,pic,d)
         for x0,x1 in [(10,11),(15,20)]:
             u=x0*16;v=22*16;c=(x1+1)*16-1
             d.rectangle((u,v,c,v+31),fill="#3e6951",outline="#325664")
@@ -131,8 +129,8 @@ def schoolyard(p):
 @each([],["b2_zone_7"])
 def eatery(p):
     for x,y,g,n,text in [
-            (5,8,179,"寇恩","热菜出锅时刚好把水倒满，才能让客人安心享用。"),
-            (16,14,178,"伯特","看我的拿手好菜！连盘子都是热的。"),
+            (5,8,179,"伯特","看我的拿手好菜！连盘子都是热的。"),
+            (16,14,178,"寇恩","热菜出锅时刚好把水倒满，才能让客人安心享用。"),
             (13,10,85,"天桐","这里曾经是道馆。现在，我们一起招待从各地来的客人。")]:
         inside(p,x,y,g,n,text)
     dress(p,"三曜市·三兄弟餐厅",(3,1,19,18),0,[(9,4,13,18),(4,6,8,15),(14,6,18,15)],
@@ -141,7 +139,40 @@ def eatery(p):
            ("leaf",3,15),("leaf",19,15),("sofa",4,17,3),("sofa",15,17,3)]
           +[("tea",x,y,3)for x in (5,15)for y in (6,9,12,15)],
           "照片里，三兄弟站在一道红色的帷幕前。脚下还有三块不同颜色的踏板。",
+          spawn=(11,18),zoom=1.34,details=place_settings,
+          subjects=[((6,9),"伯特的招牌菜。掀开锅盖，一股辛辣的香味扑鼻而来！"),
+                    ((16,12),"杯壁上凝着水珠。寇恩在饮料里放了几片薄荷叶。"),
+                    ((7,15),"天桐调了两份沙拉。嫩叶上还沾着细小的水珠。")],
           service=host(["三个人一起开店，比从前还热闹。","要坐在靠窗的位子吗？","这杯水来得真及时。","我特意绕到这儿来吃午饭。"],"食客"))
+
+
+def place_settings(pic,d,theme):
+    # The three old gym symbols are woven into the runner. Coloured
+    # settings correspond to the courses on the left and right.
+    fabrics=("#5d965a","#be5940","#3e7caa")
+    for i,k in enumerate([1,0,2]):
+        u=160+24*i;v=218
+        d.polygon([(u-12,v),(u,v-13),(u+12,v),(u,v+13)],fill=GOLD,outline=WOOD)
+        d.polygon([(u-9,v),(u,v-10),(u+9,v),(u,v+10)],fill="#fff0c3")
+        emblem(d,u,v,k)
+    for j,x in enumerate((5,15)):
+        for i,y in enumerate((6,9,12,15)):
+            k=((2,1,2,0),(0,1,2,0))[j][i]
+            u=x*16+23;v=y*16+4
+            d.rectangle((u-13,v-5,u+13,v+5),fill=fabrics[k],outline=WOOD)
+            d.line((u-11,v+6,u+11,v+6),fill=GOLD)
+            d.ellipse((u-7,v-5,u+7,v+4),fill=PALE,outline=WOOD)
+            if k==2:
+                for a in (-3,3):
+                    d.rectangle((u+a-2,v-6,u+a+2,v+1),fill="#6ec6e1",outline=INK)
+                    d.line((u+a-1,v-4,u+a-1,v-2),fill=PALE)
+                    d.point((u+a+1,v-6),fill="#438b54")
+            elif k==1:
+                d.ellipse((u-5,v-4,u+5,v+2),fill="#c7602c",outline=WOOD)
+                for a in (-3,0,3):d.line((u+a,v-2,u+a-1,v),fill="#ffda78")
+            else:
+                for a in (-3,2,0):d.ellipse((u+a-2,v-4+(a%3),u+a+2,v+1+(a%3)),fill="#9ace50",outline="#387353")
+                d.line((u-1,v,u+1,v-1),fill="#ea714e",width=2)
 
 
 def emblem(d,u,v,k):
@@ -180,6 +211,8 @@ def curtains(p):
 
 
 def theater(pic,d,theme):
+    from .arena_inlays import menu
+    menu(d)
     for y,k in ((34,1),(24,2),(14,0)):
         v=y*16
         for a,b in [(48,175),(224,351)]:
@@ -213,9 +246,23 @@ def auditorium(pic,d,theme):
     for x in range(32,42,3):
         a=x*16+8;v=15*16+8
         d.line((a+2,v-4,a-2,v,a+2,v+4),fill=PALE,width=2)
+    from .hallmarks import rondel
+    # Separate folding seats from the one-tile aisles between the banks.
     for y in (6,7,22,23):
-        for x in range(5,41,4):bench(d,x,y,3,"#617692" if x%3 else "#975467")
+        v=y*16
+        for x in range(5,41,4):
+            body,lit=("#597397","#9cbbd6") if x<23 else ("#974f60","#e6907b")
+            d.rectangle((x*16,v-6,x*16+47,v+14),fill="#4e566c")
+            for u in range(x*16+1,x*16+47,12):
+                d.rounded_rectangle((u,v-5,u+10,v+10),2,fill=body,outline=INK)
+                d.line((u+1,v-3,u+9,v-3),fill=lit,width=2)
+                d.line((u+2,v+3,u+8,v+3),fill=INK)
+                d.line((u+2,v+5,u+8,v+5),fill=lit,width=2)
+                for a in (u+1,u+9):
+                    d.line((a,v+2,a,v+8),fill="#8090a3")
+                    d.line((a,v+10,a,v+13),fill=INK)
     arena(d,7,9,27,20,trim="#fff4c9",line="#5d7d90")
+    rondel(d,279,239,244,theme,17)
     score(d,13,5,9)
     d.rectangle((41*16+8,13*16+9,43*16+2,17*16+9),fill="#25273e",outline="#65494c")
     for v in (14,15,16):
@@ -245,14 +292,21 @@ def championship(p):
         return
     def lobby(pic,d,theme):
         doorway(d,14,1)
+        from .hallmarks import rondel
         score(d,12,3,7)
+        # A narrow neck in the carpet follows the width between the counters.
+        d.rectangle((224,262,271,315),fill=theme[2])
+        for u,s in ((224,1),(271,-1)):
+            d.line((u,268,u,306),fill=theme[1])
+            for h in (1,4):d.line((u+s*h,268,u+s*h,306),fill=theme[3])
+        rondel(d,247,354,244,theme,17)
         for x in (8,22):
             for y in (9,15,21):
                 u=x*16+8;v=y*16+8
                 d.polygon([(u-6,v),(u,v-6),(u+6,v),(u,v+6)],fill="#d0dce1",outline="#6d8aa2")
                 d.ellipse((u-3,v-3,u+3,v+3),fill=GOLD,outline=WOOD)
-        for v in (8,13,20,23):
-            u=14*16+8;v=v*16+7
+        for v in (8,13,20,24):
+            u=247;v=v*16+7
             d.line((u-4,v+2,u,v-2,u+4,v+2),fill=PALE,width=2)
     dress(p,"世界锦标赛·大厅",(3,1,27,25),2,[(13,3,16,16),(12,19,18,25),(4,12,9,19),(20,12,26,19)],
           [("chart",6,1,3),("exhibit",12,3,7),("gallery",21,1,4),("leaf",3,3),("leaf",27,3),
@@ -263,7 +317,7 @@ def championship(p):
           "报名处在入口左前方。沿正中的地毯往里走，可以从北门进入赛场参观。",
           service=host(["报完名，先看看对阵表。","今天会轮到谁当我的对手？","有点紧张啊。","屏幕上会显示对战组合。",
                "这边是参观通道。","去大厅左侧就能报名。","我会记录参赛选手的胜场。","想练习的话记得先调整队伍。"],"观赛者"),
-          details=lobby,zoom=1.28)
+          details=lobby,zoom=1.28,spawn=(15,25))
     for spot,line in [((18,18),"参观赛场请走北侧通道。左侧柜台负责报名。"),((8,14),"对阵表上记着刚打完的一场轮盘对战。")]:
         exhibit(p,*spot,line)
     p.data["unova_anchors"]["side1"]=[12,17]
@@ -285,6 +339,8 @@ def cabinet(d,x,y):
 
 
 def stage(pic,d,theme):
+    from .arena_inlays import soundcheck
+    soundcheck(d)
     tile(pic,"slate",(1,1,15,5))
     for x in (1,14):
         for y in (3,7,12):cabinet(d,x,y)
@@ -338,12 +394,12 @@ def club(p):
         dress(p,"立涌市道馆·地下通道",(1,1,10,15),NIGHT,[(6,2,9,6),(1,13,4,15)],
               [("gallery",1,1,3),("books",1,4,2),("register",3,5,2),
                ("leaf",5,1),("leaf",10,1),("sofa",6,14,3),("exhibit",9,9,2)],
-              "手绘海报上写着今晚的演出阵容。舞台在北门后面。",details=foyer,zoom=1.45,extra={(8,0)})
+              "手绘海报上写着今晚的演出阵容。舞台在北门后面。",details=foyer,zoom=1.32,extra={(8,0)},spawn=(2,14))
         return
     inside(p,3,10,22,"听众","鼓点停下来时，我甚至能听见自己心跳的声音！")
     inside(p,12,11,20,"听众","吉他手在舞台右边。")
     dress(p,"立涌市道馆·现场舞台",(1,1,15,14),NIGHT,[(5,9,11,14)],
           [("exhibit",x,y,2)for x in (1,14)for y in (3,7,12)]
            +[("exhibit",4,3,3),("exhibit",7,4),("exhibit",12,3)],
-          "音箱后面写着一个名字，看起来是乐手在上面签的字。",details=stage,zoom=1.35)
+          "音箱后面写着一个名字，看起来是乐手在上面签的字。",details=stage,zoom=1.35,spawn=(8,13))
     p.art["unova_marks"]="soundcheck"

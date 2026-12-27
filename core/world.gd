@@ -88,6 +88,7 @@ var running := false
 var render_pos := Vector2.ZERO
 var anim_from := Vector2.ZERO
 var backdrop_only := false
+var backdrop_row := 0
 var seam
 var boundary_stride := Vector2.ZERO
 # 上一格没走完的时间余量：不留着的话，每格的节拍会一点点往后漂，
@@ -512,7 +513,11 @@ func nearby_refuge(previous: Vector2i, was_surfing: bool) -> Vector2i:
 # precedence over a whole-field rebuild, e.g. returning beside a moored ship.
 func resume_footing(spot: Vector2i, afloat: bool, revision: int) -> Vector2i:
 	var adjacent := spot
-	if map_data.has("street_refuges"):
+	# A directional stair inserted in the original matrix also covers
+	# pre-4.69 saves. A full street redraw retains its own relocation table.
+	if revision >= 1 or (not map_data.has("street_plan") and not warp_at(spot).is_empty()):
+		adjacent = preload("res://core/field_returns.gd").landing(self, spot, afloat)
+	if adjacent == spot and map_data.has("street_refuges"):
 		adjacent = nearby_refuge(spot, afloat)
 	if map_data.has("unova_native"):
 		adjacent = load("res://core/unova_trainers.gd").clear_spot(self, adjacent, afloat)
@@ -1448,6 +1453,13 @@ func area_name() -> String:
 func display_name() -> String:
 	var sub := area_name()
 	var full := String(map_data.get("name", ""))
+	var cabins: Array = map_data.get("hoenn_art",{}).get("compartments",[])
+	for i in cabins.size():
+		var r: Array = cabins[i]
+		if Rect2i(r[0],r[1],r[2],r[3]).has_point(player_pos*TILE+Vector2i(8,8)):
+			var labels:Array=map_data.hoenn_art.get("compartment_names",[])
+			if i<labels.size():return "%s·%s" % [full,labels[i]]
+			return "%s·%02d 号舱" % [full,i+1]
 	if sub == "" or sub == full:
 		return full
 	var region := String(map_data.get("region", ""))
@@ -1522,7 +1534,7 @@ func _apply_cam_limits() -> void:
 	cam.zoom = Vector2(3,3) if map_data.get("region","") == "johto" and tile_size.x <= 6 and tile_size.y <= 6 else Vector2(2,2)
 	var framing:Dictionary=map_data.get("hoenn_art",{}).get("field_framing",{})
 	if framing.has("zoom"):cam.zoom=Vector2.ONE*clampf(float(framing.zoom),1.,3.)
-	var viewport_size := Vector2i(Vector2(480, 320) / cam.zoom)
+	var viewport_size := Vector2i((Vector2(480, 320) / cam.zoom).ceil())
 	var bounds := preload("res://core/hgss_field.gd").camera_bounds(map_data, tile_size * TILE, viewport_size)
 	cam.limit_left = bounds.position.x
 	cam.limit_top = bounds.position.y
@@ -1659,18 +1671,39 @@ func _sync_player() -> void:
 		if layout.has("compartments"):
 			var window:=preload("res://core/field_compartments.gd").room(layout.compartments,Vector2(px+8.,py+8.))
 			if window.has_area():
-				cam.zoom=Vector2.ONE*2.2
-				cam.position=Vector2(window.get_center())
+				# A stateroom fits in one view. Long north and south corridors share
+				# a map but need independent tracking all the way to their last doors.
+				var scale_factor:=float(layout.get("compartment_zoom",2.2))
+				cam.zoom=Vector2.ONE*scale_factor
+				var half:=Vector2(240,160)/scale_factor
+				var center:=Vector2(window.get_center())
+				var travel:=(Vector2(window.size)*.5-half).max(Vector2.ZERO)
+				var focus:=Vector2(px+8.,py+8.).clamp(center-travel,center+travel)
+				cam.position=(focus*scale_factor).round()/scale_factor
 				return
 			cam.zoom=Vector2.ONE*float(layout.field_framing.zoom)
 		# Look toward the roofline only as a plaza comes into view. The
 		# height envelope is continuous across overlapping approaches.
 		var rise:=0.
-		for q in map_data.get("hoenn_art",{}).get("field_framing",{}).get("views",[]):
+		var framing:Dictionary=layout.get("field_framing",{})
+		var base_zoom:=float(framing.get("zoom",2.))
+		var overview:=0.
+		for q in framing.get("views",[]):
 			var dx:=absf(render_pos.x-float(q[0]))/float(q[2])
 			var dy:=absf(render_pos.y-float(q[1]))/float(q[3])
-			rise=maxf(rise,float(q[4])*(1.-smoothstep(.18,1.,maxf(dx,dy))))
-		if seam and seam.frame(self,layout,Vector2(px+8.,py+8.),view_shift-rise):return
+			var weight:=1.-smoothstep(.18,1.,maxf(dx,dy))
+			rise=maxf(rise,float(q[4])*weight)
+			# A tall attraction may need a little more distance. Approach
+			# and leave at the same rate, restoring the regular scale even
+			# on the frame that leaves the last viewing area.
+			if q.size()>5:
+				var zoom_out:=lerpf(base_zoom,clampf(float(q[5]),1.,base_zoom),weight)
+				overview=minf(overview,zoom_out) if overview>0. else zoom_out
+		# Cross-fade from the actual landmark scale. Opening or closing
+		# the neighbour can reset the limits and the default zoom.
+		var local_zoom:=overview if overview>0. else base_zoom
+		if seam and seam.frame(self,layout,Vector2(px+8.,py+8.),view_shift-rise,local_zoom):return
+		if seam or overview>0.:cam.zoom=Vector2.ONE*local_zoom
 		var z: float = maxf(cam.zoom.x, 0.001)
 		cam.position = Vector2(
 			round((px + TILE / 2) * z) / z,
@@ -1751,7 +1784,10 @@ func _rebuild(story_flags: Variant = null) -> void:
 		seam.clear(self)
 		seam=null
 	for n in _tile_nodes:
+		# queue_free() runs at frame end. A retiring field and its animations
+		# must stop reading the new map and player cell immediately.
 		n.queue_free()
+		if n is EmeraldField and n.get_parent()==self:remove_child(n)
 	_tile_nodes.clear()
 	track_layer=null
 	ranch_layer=null
@@ -1944,6 +1980,12 @@ func _resume_neighbour() -> void:
 		Neighbour.face(_turned_neighbour,_turned_neighbour.get_meta("neighbour_job"),_turned_neighbour.get_meta("neighbour_facing"))
 	_turned_neighbour=null
 
+# Project actors and tall props from a neighbouring map into the
+# player's row order. Keep terrain, shadows and overlays in their own
+# layers. Only the near edge of a large adjoining field is visible.
+func field_actor_layer(row:int) -> int:
+	return maxi(12, Z_ACTOR + (row + backdrop_row) * 2)
+
 func _draw_npcs() -> void:
 	_turned_neighbour=null
 	_orchards.clear()
@@ -2008,7 +2050,7 @@ func _draw_npcs() -> void:
 		if n.get("apparition",false) or n.get("unova_side","")=="b2_lunar":
 			s.modulate=Color(0.78,0.91,1.0,0.68)
 			sh.visible=false
-		var nz: int = Z_ACTOR + int(at[1]) * 2
+		var nz: int = field_actor_layer(int(at[1]))
 		if n.get("source_gfx","")=="OBJ_EVENT_GFX_TRUCK": nz-=1
 		if map_data.get("hoenn_art",{}).get("funfair","")=="wheel":
 			var rider:String=n.get("unova_side",n.get("role",""))
@@ -2245,7 +2287,7 @@ func _draw_objects() -> void:
 		elif texture.get_height() > TILE:
 			sprite.region_enabled = true
 			sprite.region_rect = Rect2(0,texture.get_height()-TILE,texture.get_width(),TILE)
-		sprite.z_index = Z_ACTOR + int(at[1]) * 2 - 1
+		sprite.z_index = field_actor_layer(int(at[1])) - 1
 		add_child(sprite)
 		_obj_nodes.append(sprite)
 
@@ -2742,8 +2784,11 @@ func arrive(target: Dictionary) -> void:
 		refresh_story_actors(taken)
 	if map_data.has("platinum_native"):preload("res://core/platinum_maze.gd").arrive(self,target)
 	var pos := Vector2i(int(target.at[0]), int(target.at[1]))
-	if target.has("return_revision") and int(target.return_revision)<int(map_data.get("street_plan",0)):
-		pos=street_landing(pos,target.get("surf_arrival",false))
+	if target.has("return_revision"):
+		if int(target.return_revision)<int(map_data.get("street_plan",0)):
+			pos=street_landing(pos,target.get("surf_arrival",false))
+		elif int(target.return_revision)>=1:
+			pos=preload("res://core/field_returns.gd").landing(self,pos,target.get("surf_arrival",false))
 	if map_data.has("emerald_original") and not target.get("hoenn_native",false) and map_data.has("legacy_size"):
 		pos=preload("res://core/hoenn_field.gd").saved_position(self,pos)
 	if map_data.has("kalos_native") and (target.get("regional_travel",false) or not target.get("kalos_native",false)):

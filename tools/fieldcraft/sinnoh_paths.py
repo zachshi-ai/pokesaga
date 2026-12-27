@@ -15,6 +15,7 @@ def way(names,base="lawn",path="trail",*,yards=True,snow=False,survey=None):
         @street("sinnoh",names,base,path,yards=yards,snow=snow,survey=survey)
         def draw(p):
             p.cross_grass=True
+            p.rural=True
             fn(p)
             p.boundary()
         return fn
@@ -70,6 +71,9 @@ def twin_ponds(p):
     p.lane(3,(14,31),(14,19),(10,19),(10,8),(11,1))
     p.lane(2,(22,31),(22,28),(18,28),(18,22),(22,22))
     p.lane(2,(18,22),(18,18),(15,17))
+    # The fishing spur is one clear grass tile between three strips of
+    # unbroken fence. Let the turf continue through the entire spur.
+    p.grass_spur=(17,18,23,30)
     p.bed("iris",(9,3,10,5),(12,3,13,6),(7,20,9,20),(15,16,16,18),
           (12,24,12,28),(19,29,21,30),(27,15,29,15))
     p.linking([(14,30),(10,19),(11,2)])
@@ -200,6 +204,8 @@ def ironworks(p):
     p.square("slate",(7,12,11,12))
     p.bed("iris",(12,14,16,14),(19,29,22,29))
     edgework(p,EARTH)
+    from .sinnoh_gardens import foundry
+    p.depth.append(lambda im:foundry(p,im))
     p.linking([(8,11),(21,13),(31,12)])
 
 
@@ -700,7 +706,9 @@ def bay(p,*,open_sea=False):
         beach=bank(p.dry,4)
         wet=bank(p.wet)>0
         depth=bank(p.wet,20)
-        area=sea&wet
+        from scipy import ndimage
+        around=ndimage.binary_dilation(p.wet,iterations=2)
+        area=sea&around.repeat(16,0).repeat(16,1)
         if not area.any():raise AssertionError(p.id+" missing shore")
         out=np.array(pic)
         y,x=np.ogrid[:pic.height,:pic.width]
@@ -708,13 +716,13 @@ def bay(p,*,open_sea=False):
         wave=y+np.round(shift*.24)
         swell=(wave%17==1)&((x+3*y)%37<16)
         # Only the cells where the player can sail get open water markings.
-        light=(source==0x62acee)&((x+y)%7<=2)
+        light=((wave+5)%23==1)&((2*x+y*3)%49<17)
         out[area]=(65,130,194,255)
         if open_sea:out[area & (depth>=245)]=(54,108,176,255)
         out[area&light]=(75,149,208,255)
         out[area&(shore+shift*.55>=27)]=(75,161,196,255)
         out[area&(shore+shift>=67)]=(92,190,204,255)
-        out[area&swell]=(122,201,229,255)
+        out[area&swell&wet]=(122,201,229,255)
         out[area&(beach+shift>64)]=(159,224,225,255)
         out[area&(beach+shift>88)]=(221,245,227,255)
         pic.paste(Image.fromarray(out))
@@ -918,6 +926,8 @@ def ride_the_gaps(p):
     p.existing((13,26,24,36),(14,20,14,23),(22,20,22,25))
     p.bed("mix",(6,47,8,48),(6,56,9,57),(0,52,2,54),(18,55,20,57))
     volcanic(p)
+    from .volcanic_rim import plants
+    p.depth.append(lambda im:plants(p,im,"shadow","shade"))
     ramps(p,[(25,49,21,49),(18,53,14,53)])
     p.linking([(17,63),(14,61),(26,55),(25,49)])
     p.linking([(21,49),(18,53)])
@@ -931,6 +941,7 @@ def ride_the_gaps(p):
 
 @way("stark",base="cave",path="ash")
 def crater_rim(p):
+    p.retire_sheet("c97e821d","00cebcb2")
     # Enter from the eastern neck. The western path back to the ledges
     # below requires Rock Climb. The two sides are not a single plateau.
     p.lane(2,(29,31),(27,30),(27,23),(25,17),(20,17),(20,13),(26,13),(26,11),(16,11))
@@ -988,6 +999,8 @@ def island_meadow(p):
     p.linking([(0,18),(10,14),(12,5)])
     p.linking([(46,23),(46,14)])
     p.sail((0,18),(10,14),(46,23),(94,20),(95,21))
+    from .volcanic_rim import plants
+    p.depth.append(lambda im:plants(p,im,"moss","green"))
 
 
 @way("iron_island",base="marl",path="dirt")

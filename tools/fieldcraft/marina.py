@@ -470,6 +470,8 @@ def fight(p):
     p.existing((30,12,35,14))
     board(p,{(19,17)},"对战区港口　← 雪峰市渡轮\n往北穿过货场是２２５号道路。\n沿红砖直行，在两座喷泉间向北走就是对战开拓区。")
     def quay(im):
+        from .sinnoh_gardens import palms
+        palms(p,im)
         d=ImageDraw.Draw(im)
         for x in (40,53):
             fountain(d,x*16+8,40)

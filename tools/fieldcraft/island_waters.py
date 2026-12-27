@@ -23,7 +23,7 @@ def pelago(p):
     p.oval("sand",(2,2,28,20))
     p.oval("lawn",(3,3,27,18))
     p.lane(3,(15,19),(15,11))
-    p.plaza(p.path,(11,9,18,14))
+    p.plaza(p.path,(12,10,17,13))
     ferry(p,"pelago_abeens",15,21,"down",5)
     harbor(p,(22,21))
     p.object("sea_lantern",(12,18))
@@ -52,6 +52,8 @@ def abeens(p):
     ferry(p,"pelago_avue",40,21,"right",6)
     ferry(p,"heahea",21,31,"down",6)
     crossing(p,31,10,15,True)
+    p.verge("lawn",(12,14,13,15),(18,12,20,13),(25,17,26,18))
+    p.bed("mix",(12,14,13,15),(18,12,20,13),(25,17,26,18))
     bean_tree(p,15,8)
     p.prop("berry",(10,6),(21,7),(25,20),(17,24))
     p.bed("mix",(14,9,17,9),(21,8,22,9))
@@ -135,6 +137,20 @@ def evelup(p):
     p.rail("fence",(18,16),(20,16))
     p.palms((6,8),(9,5),(22,6),(25,9))
     p.prop("log",(11,10),(20,10),size=(3,1))
+    def sprint(im):
+        d=ImageDraw.Draw(im)
+        for line,col in ((0,"#805348"),(2,"#fff1cc")):
+            d.rounded_rectangle((116+line,116+line,395-line,234-line),28,outline=col,width=2)
+        for h in (132,224):
+            for u in (158,203,282,330):
+                v=4 if h<200 else -4
+                d.line((u-v,h-4,u+v,h,u-v,h+4),fill="#ba7346",width=3)
+        for x in (120,388):
+            for k in range(6):
+                a=166+4*k
+                for j in (0,1):
+                    d.rectangle((x+j*4,a,x+j*4+3,a+3),fill="#764d49" if (k+j)%2 else "#fff2c6")
+    p.feature(sprint)
     mosaic(p,15,12,"#b67550")
     p.bed("rose",(13,5,17,5))
     p.roster((17,11))
@@ -193,6 +209,7 @@ def bean_tree(p,x,y):
 
 @island("aether_conservation",base="water",path="quay")
 def reserve(p):
+    from .research_floor import wakes
     # A white barrier-free loop links a tropical grove and two wetland pens.
     p.oval("lawn",(4,3,30,23),(3,25,32,47),(5,51,30,68))
     p.oval("meadow",(8,4,28,17),(18,30,32,41),(5,57,19,65))
@@ -213,7 +230,9 @@ def reserve(p):
     p.prop("bamboo",(20,14),(22,15),(13,34),(22,43),(14,58),(23,65))
     p.prop("bench",(14,19),(28,35),(23,55),(13,61))
     p.prop("lilies",(12,13),(15,16),(5,23),(29,22),(20,46),(5,49),(22,49),(17,58),(28,50),(32,64),solid=False)
-    p.prop("mangrove",(4,20),(30,23),(20,59),(5,55),(31,46),solid=False)
+    roots=[(4,20),(30,23),(20,59),(5,55),(31,46)]
+    p.prop("mangrove",*roots,solid=False)
+    wakes(p,*roots)
     p.object("capsule",(13,24),(22,25),(14,42),(29,39),(14,56),(22,61))
     p.rail("white",(7,18),(14,18))
     p.rail("white",(8,39),(8,43))
@@ -284,6 +303,14 @@ def docks(p):
     guide_line(p,[(103,78),(138,78)],"#9aeeff")
     guide_line(p,[(71,78),(71,93)],"#fbc498")
     guide_line(p,[(125,78),(125,93)],"#fba9c8")
+    from .research_floor import wayfinding, zone, CYAN, GOLD, BLUE, ROSE
+    wayfinding(p,*((98,y,"N",CYAN) for y in (43,57,69)),
+               *((x,78,"W",GOLD) for x in (60,76,88)),
+               *((x,78,"E",BLUE) for x in (108,120,136)),
+               *((71,y,"S","#fbc498") for y in (84,91)),
+               *((125,y,"S",ROSE) for y in (84,91)))
+    for bank in [(83,39,91,46),(104,39,112,46),(60,81,67,87),(129,81,136,87)]:
+        zone(p,bank,"#aa865a",(231,191,94,43))
     medallion(p,98,78,4,ICE,bed="frost")
     p.prop("alola/facilities/dock_office",(68,74),(128,74),(98,94),size=(5,3))
     p.prop("alola/facilities/dock_crane",(56,72),(139,71),(80,95),(116,94),(81,43),(115,42),size=(4,2))

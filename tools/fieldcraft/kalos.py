@@ -301,6 +301,7 @@ def woods(p,mask,kind="tree"):
     """Trees have an opaque foot on the boundary and a crown over its own
     upper bank. Conserve sightlines on the north lip and by doorsteps."""
     from .nursery import crown,stand,undergrowth,pollard
+    from .woodland_routes import forest
     ice=kind=="snow"
     old=sprite("res://assets/switch_fields/props/snowtree.png") if ice else None
     low_trees={}
@@ -321,7 +322,7 @@ def woods(p,mask,kind="tree"):
                 if y>1 and (not mask[y-2,x] or not mask[y-2,x+1]):continue
                 k=stand(p,x,y,ice)
                 v=speckle(x,y,p.salt)
-                art=old if ice and v%7<4 else crown(k)
+                art=forest(p,x,y,k,old if ice else crown(k))
                 if rim and v%5==2:
                     if k not in low_trees:low_trees[k]=pollard(k,False)
                     art=low_trees[k]
@@ -425,6 +426,16 @@ def field_greens(p):
 
 def close(p):
     from .nursery import align
+    from .woodland_routes import verges
+    verges(p)
+    if p.interior:
+        from .hallmarks import reception_halls
+        reception_halls(p)
+        from .kalos_crafts import workshops
+        workshops(p)
+    if p.id in ("kalos_ambrette_aquarium","kalos_ambrette_fossil_lab","kalos_battle_chateau"):
+        from .hallmarks import visitors
+        visitors(p)
     from . import rosettes,fontaines,shelters
     shelters.fit(p)
     rosettes.finish(p)
@@ -467,7 +478,7 @@ def close(p):
             from .entryways import avenue as frame_avenue
             frame_avenue(p)
         elif not p.interior:
-            p.art["field_framing"]={"zoom":1.66 if p.w>=75 else 1.8}
+            p.art["field_framing"]={"zoom":1.66 if p.w>=75 else max(1.8,480/(p.w*16))}
         if getattr(p,"scenic",None):
             p.art["field_framing"].setdefault("views",[]).extend(p.scenic)
             p.art["field_framing"]["zoom"]=getattr(p,"scenic_zoom",p.art["field_framing"]["zoom"])
@@ -707,6 +718,9 @@ def cave(p,x,y,to,*,slope=(4,4,5),theme="limestone"):
             if z==0 and (not dx or (abs(dx)>1 and (abs(dx)*3+p.salt)%4==1 and abs(dx)==edge)):continue
             rocks.add((x+dx,y-z))
     support(p,rocks)
+    if p.id in ("kalos_8","kalos_9","kalos_cyllage","kalos_village","kalos_18","kalos_22","kalos_victory"):
+        if not hasattr(p,"cave_banks"):p.cave_banks={}
+        p.cave_banks.update({q:"crag" if theme=="shale" else "bluff" for q in rocks})
     palette=BEDROCK[theme]
     frozen=theme=="glacier"
     def bluff(pic):
@@ -724,6 +738,7 @@ def cave(p,x,y,to,*,slope=(4,4,5),theme="limestone"):
             u=i*16
             for j in range(high,low+1):
                 if tone=="bank" and j<low-2:continue
+                if getattr(p,"cave_banks",{}).get((i,j))==tone:continue
                 pic.paste(surface(tone,(v+j)%7),(u,j*16))
             span=left if i<x else right
             for dx in [0,8]:

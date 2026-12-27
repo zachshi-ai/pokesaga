@@ -74,6 +74,7 @@ def bay_edge(p):
         assert sea.getchannel("A").getextrema()[0]==255
         tile=np.tile(np.asarray(sea),((p.h+1)//2,(p.w+1)//2,1))[:pic.height,:pic.width]
         a[mask&~painted]=tile[mask&~painted]
+        shelf(p,a,field)
         pic.paste(Image.fromarray(a))
     p.depth.append(fill)
 
@@ -213,6 +214,7 @@ def tunnel(p):
             d.line((u-3,v,u-3,v+22),fill="#64979e",width=2)
             d.rectangle((u-8,v-2,u+8,v+8),fill="#528591",outline="#1a3051")
             d.rectangle((u-4,v,u+4,v+6),fill=tint,outline="#2c526d")
+        recesses(p,deep,i)
         stair(deep,10,11,tint,True,gate=True)
         foam(deep,26,15,tint,True)
         pic.paste(deep)
@@ -317,6 +319,7 @@ def masonry(p,level,floor):
             d.rectangle((u-8,v-8,u+8,v+8),fill=foot,outline=mid)
             d.polygon([(u-6,v),(u,v-6),(u+6,v),(u,v+6)],fill=base,outline=mid)
             d.rectangle((u-2,v-2,u+2,v+2),fill=light,outline=foot)
+        if level<3:wayfinding(p,d,floor,level)
         # Torch pairs at room mouths mark architectural changes. They
         # point to stairs or the main hall, never to an arbitrary warp.
         for w in p.warps:
@@ -384,4 +387,137 @@ def ruins(p):
         [(42,23),(9,39)],
         [(13,21),(13,11)],
     ][level])
+    # A field transfer should use the real approach, including the south
+    # carpet in the last room. Never drop the player halfway up a maze.
+    from .relic import start
+    start(p,[(86,22),(30,33),(42,23),(13,21)][level])
     masonry(p,level,floor)
+
+
+def shelf(p,a,field):
+    """Follow the actual island outlines between the reef and the foam.
+    Scene tiles can be offset vertically by a pixel. Only replace rock
+    in large non-swimming areas. Posts, stairs and shore foam stay intact."""
+    from .boulevard import color_codes
+    code=color_codes(field)
+    colours=[int(c,16) for c in (
+        "ab954e cd9c52 7b7341 947329 a58b53 a5952d d5b46a a67c21 b4a44a 8e7449"
+        if p.region=="b2" else
+        "946645 8f5438 95835c b65f42 615949 de9c62 d57362 a58b53 ab954e c5743c").split()]
+    selected=np.isin(code,colours)&(a[:,:,3]==0)
+    components,count=ndimage.label(selected,np.ones((3,3)))
+    face=selected&(np.bincount(components.ravel())[components]>350)
+    solid=(~p.dry&~p.wet).repeat(16,0).repeat(16,1)
+    active=face&solid
+    if not active.any():return
+    # White water between the outcrops is never plated with stone.
+    coast=ndimage.binary_closing(face,iterations=2)|face
+    height=ndimage.distance_transform_edt(coast)
+    j,i=np.nonzero(active)
+    depth=height[j,i]
+    low=height[j-1,i]>height[np.minimum(j+1,height.shape[0]-1),i]
+    relief=depth-6*low+1.6*np.sin(i/10+j/16)+np.sin(j/6)
+    bands=(j+np.rint(1.5*np.sin(i/9+j/34)+np.sin(i/15))).astype(int)
+    tones="624956 90594a a76a51 cb865e eaae70 f3cc92 72955a 89b165 b5ca73"
+    palette=np.asarray([list(bytes.fromhex(t)) for t in tones.split()])
+    k=1+(bands%11>0).astype(int)+(bands%11>3)+(bands%11==2)*2
+    k[depth<1.5]=0
+    k[relief>7]=4
+    k[relief>10]=5
+    k[relief>12]=1
+    spray=np.sin(i/12+j/10)+np.sin(j/7-i/21)+np.cos(i/18+j/28)
+    grass=relief>14
+    k[grass]=6
+    k[grass&(relief>17)&(spray>-.87)]=7
+    k[grass&((i//2*31+j//2*11+i*j//17)%97<3)]=8
+    a[j,i,:3]=palette[k]
+    a[j,i,3]=255
+    # Low windblown plants on solid caps, clear of the surf line.
+    from .ascent import shrub
+    flora=Image.new("RGBA",field.size)
+    draw=ImageDraw.Draw(flora)
+    for tx,ty in ((56,20),(56,21),(55,29),(57,29),(58,30),(54,31),(55,32),
+                  (24,43),(25,43),(40,50),(41,50),(42,50),(48,61),(2,25),(1,27)):
+        x=16*tx+8;y=16*ty+8
+        if height[y,x]>=22:shrub(draw,tx,ty)
+    plants=np.asarray(flora)
+    usable=active&(plants[:,:,3]==255)
+    a[usable]=plants[usable]
+
+
+def emblem(d,u,v,idx,tint,large=False):
+    # The entrance, rising bubble column and the relief in the same
+    # quadrant carry an identical motif. Texture and colour are redundant.
+    edge="#162c4e";milk="#def4e6"
+    if large:
+        d.ellipse((u-17,v-17,u+17,v+17),fill=edge,outline="#548493")
+        d.ellipse((u-14,v-14,u+14,v+14),fill="#25415f",outline=tint,width=2)
+    if idx==0:
+        for j in (-4,0,4):
+            d.line((u+j,v+6,u+j,v-3-(j==0)*3),fill=tint,width=2)
+            d.point((u+j,v-4-(j==0)*3),fill=milk)
+        d.line((u-5,v+4,u+5,v+4),fill=milk)
+    elif idx==1:
+        d.polygon([(u-6,v+4),(u-5,v-3),(u+6,v-6),(u+5,v+2)],fill=tint,outline=milk)
+        d.line((u-5,v+4,u+3,v-3),fill=edge)
+    elif idx==2:
+        for j in range(8):
+            x=round(cos(j*tau/8)*7);y=round(sin(j*tau/8)*7)
+            d.line((u+x,v+y,u+x//2,v+y//2),fill=tint,width=2)
+        d.ellipse((u-3,v-3,u+3,v+3),fill=tint,outline=milk)
+    else:
+        for j in (-4,1):
+            d.line((u-6,v+j,u-3,v+j+2,u+2,v+j,u+5,v+j+2),fill=tint,width=2)
+
+
+def recesses(p,deep,i):
+    d=ImageDraw.Draw(deep)
+    tint=LIGHT[i]
+    # A different reef community beyond each turn. The dry middle of
+    # the annulus is large enough for a complete seal at all four sites.
+    centre=(18*16+5,15*16+4)
+    def safe(x,y,r):
+        return not p.wet[(y-r)//16:(y+r)//16+1,(x-r)//16:(x+r)//16+1].any()
+    if safe(*centre,18):emblem(d,*centre,i,tint,True)
+    for x,y in ((26,13),(24,17),(21,15),(18,12),(18,18),(15,15),(19,5),
+                (12,11),(10,16),(14,20),(20,25),(22,20),(25,10)):
+        u=16*x+8;v=16*y+8
+        if not safe(u,v,7):continue
+        if x in (26,24,12):emblem(d,u,v,i,tint)
+        else:
+            seed=speckle(x,y,98)
+            for j in (-4,1,5):
+                h=(seed+j*7)%6+4
+                a=u+j
+                d.line((a,v+5,a-j//3,v+5-h),fill="#12384a",width=4)
+                d.line((a,v+5,a-j//3,v+5-h),fill=tint,width=2)
+                d.point((a-j//3,v+5-h),fill="#f5ffdd")
+    # Each shaft has a recognisable light cast at gameplay scale.
+    a=np.asarray(deep).copy()
+    wet=p.wet.repeat(16,0).repeat(16,1)
+    rgb=np.array([(2,5,-8),(-4,10,-5),(14,-5,-4),(-7,1,15)])
+    a[wet,:3]=np.clip(a[wet,:3].astype("int16")+rgb[i],0,255)
+    deep.paste(Image.fromarray(a))
+
+
+def wayfinding(p,d,floor,level):
+    # Landmark recesses are on the solid side of a wall. Colour and
+    # carving indicate a sector, without giving away the maze solution.
+    wall=(~floor)&np.roll(floor,-1,axis=0)
+    wall[0,:]=wall[-1,:]=False
+    wall&=ndimage.binary_erosion(~floor,np.ones((1,3)))
+    keep=p.ports|p.reserved|p.arrivals|p.interactions
+    spots=[]
+    for j,i in zip(*wall.nonzero()):
+        x=int(i);y=int(j)
+        if (x,y) in keep or any(abs(x-s)+abs(y-t)<(13 if level==0 else 8) for s,t in spots):continue
+        if any(abs(x-s)+abs(y-t)<3 for s,t in p.ports):continue
+        spots.append((x,y))
+        u=x*16+8;v=y*16+8
+        c=int(np.argmin([abs(x-t[0])+abs(y-t[1]) for t in [(p.w//2,0),(0,p.h//2),(p.w,p.h//2),(p.w//2,p.h)]]))
+        tone=LIGHT[c]
+        d.rectangle((u-11,v-8,u+10,v+7),fill="#18324b",outline=PALETTES[level][4])
+        emblem(d,u,v,c,tone)
+        for j in range(level+1):
+            a=u-7+j*7
+            d.line((a,v-7,a+2,v-7),fill=PALETTES[level][5])

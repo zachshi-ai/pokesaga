@@ -70,6 +70,10 @@ def honey(p):
             hexagon(d,u,v,7,"#dc9748",GOLD)
         for x,y in locations:
             u=x*16+8;v=y*16+8
+            for s in (-1,1):
+                for c in (-1,1):
+                    d.line((u+11*s,v+7*c,u+14*s,v+9*c),fill="#9a4e38",width=3)
+                    d.point((u+14*s,v+9*c),fill="#fff3a7")
             hexagon(d,u,v,12,"#7e5439",PALE)
             hexagon(d,u,v,10,"#b16942",INK)
         arena(d,29,4,35,8,trim="#ffefaa",line="#ad583c")
@@ -147,6 +151,8 @@ def gallery(p):
             for s in (-1,1):
                 d.line((i,0,i+s*pic.height,pic.height),fill="#40506a")
                 d.line((i-3,0,i+s*pic.height-3,pic.height),fill="#34415f",width=2)
+        from .arena_inlays import guide_silk
+        guide_silk(d,loft)
         far=ndimage.distance_transform_cdt(~mask,metric="chessboard")
         for x,y in sorted(coords(far>=2)):
             n=speckle(x,y,12)
@@ -240,10 +246,14 @@ def ice_rink(p):
             if not mask[y:h+1,x:w+1].all():continue
             d.rounded_rectangle((u,v,a,b),7,outline="#85a1ba",width=2)
             d.rounded_rectangle((u+2,v+2,a-2,b-2),6,outline="#fffddc")
-        for x,y in ((21,33),(59,43),(22,54)):
+        for i,(x,y) in enumerate(((21,33),(59,43),(22,54))):
             u=x*16+8;v=y*16+8
             for rad in (29,32,37):
-                d.ellipse((u-rad,v-rad,u+rad,v+rad),outline="#f4ffff" if rad==32 else "#96adc7")
+                edge=("#707fbc","#5f989c","#6689af")[i]
+                d.ellipse((u-rad,v-rad,u+rad,v+rad),outline="#f4ffff" if rad==32 else edge,width=2)
+            for j in (0,90,180,270):
+                d.arc((u-36,v-36,u+36,v+36),j-12,j+12,fill=edge,width=5)
+                d.arc((u-35,v-35,u+35,v+35),j-6,j+6,fill="#ffe19f",width=2)
         slick(pic,ice)
         for x,y in sorted(coords(ice)):
             for i,j in ((-1,0),(1,0),(0,1),(0,-1)):

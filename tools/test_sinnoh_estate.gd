@@ -65,6 +65,10 @@ func wings()->void:
 
 func tower()->void:
 	load_start("209",56,8)
+	game._refresh_hud()
+	await preload("walk_photo.gd").save(self,"tower")
+	if not preload("walk_photo.gd").fits(world,-35):report("tower cropped")
+	if world.seam and world.seam.view and world.seam.view.field_actor_layer(31)>=world.field_actor_layer(8):report("trees hide the roof")
 	crossing(Vector2i.UP,"tower",7,14)
 	for floor_no in [2,3,4,5]:
 		leave(4,3,Vector2i.RIGHT,LOST+str(floor_no)+"f",11,3)
@@ -155,7 +159,7 @@ func run()->void:
 	game._flags().merge(load("res://core/platinum_door_audit.gd").completed_field(),true)
 	game._flags().s_secret_key=true
 	wings()
-	tower()
+	await tower()
 	shows()
 	forms()
 	if issues.is_empty() and [finds,servings,machines,displays_read]!=[8,6,6,12]:report("incomplete tour")

@@ -300,7 +300,23 @@ def grotto(p,x,y):
 def mooring(p,l,t,r,b):
     def draw(pic):
         d=ImageDraw.Draw(pic)
-        for v in [t*16,(b+1)*16-2]:
+        vertical=b-t>r-l
+        y0=t*16;y1=(b+1)*16-2
+        x0=l*16;x1=(r+1)*16-1
+        # Low rubbing strips and inset tie rings along the two sides leave
+        # both ends open. Surf and fishing still work over the low edge.
+        for sign in (-1,1):
+            def point(i,r):
+                if vertical:return (x1-r if sign>0 else x0+r,y0+i)
+                return (x0+i,y1-r if sign>0 else y0+r)
+            w=(y1-y0) if vertical else (x1-x0)
+            for inset,k in enumerate(("#513945","#88503f","#fad490","#bc7e4e","#734343")):
+                d.line((point(0,inset),point(w,inset)),k)
+            for i in range(15,w-8,18):
+                a,b1=point(i,2)
+                d.ellipse((a-2,b1-2,a+2,b1+2),"#adb5af","#57414a")
+                d.point((a,b1),"#493c4c")
+        for v in [y0,y1]:
             d.line((l*16,v,(r+1)*16-1,v),fill="#694548",width=2)
             for x in (l,r):
                 x=x*16+(3 if x==l else 12)
@@ -564,6 +580,7 @@ def course(p):
         cells=np.flatnonzero(np.diff(np.r_[False,line,False])).reshape(-1,2)
         if len(cells):rows.append([y,*map(int,cells.flatten())])
     p.data["kalos_track"]=rows
+    p.depth.insert(0,lambda pic:circuit_trim(p,pic,track))
     p.depth.append(lambda pic:[checkpoint(pic,*pt) for pt in p.data["kalos_circuit"]])
     p.bed("mix",(72,68,74,69),(77,74,79,75),(91,79,95,81),(74,94,76,95),(84,102,87,103),
           (90,98,94,100),(95,112,97,114),(65,103,66,105),(110,113,111,114),(115,113,116,114))
@@ -909,3 +926,37 @@ def rockface(p,shape,*grades):
         shape[t:b+1,l-left:l]=False
         shape[t:b+1,r+1:r+1+right]=False
         if not shape[t:b+1,l:r+1].all():raise ValueError((p.id,l,t))
+
+def circuit_trim(p,pic,track):
+    # A continuous white margin follows the actual timed surface. Leave
+    # visible crossings through the promenade and the steps up to the gym.
+    d=ImageDraw.Draw(pic)
+    lane=p.road=="slate"
+    for j,i in zip(*np.nonzero(lane)):
+        x=int(i);y=int(j)
+        if x<104 or y<62:continue
+        for dx,dy in [(0,-1),(1,0),(0,1),(-1,0)]:
+            if lane[y+dy,x+dx]:continue
+            u=x*16+(15 if dx==1 else 0)
+            v=y*16+(15 if dy==1 else 0)
+            def point(offset,side):
+                return (u+abs(dy)*offset-dx*side,v+abs(dx)*offset-dy*side)
+            if p.road[y+dy,x+dx] in ("promenade","pavers") or (y==114 and x in (112,113,114)):
+                for off in (3,10):
+                    d.line([point(off,1),point(off+3,1)],"#f5e5c1",2)
+                continue
+            for side,color in enumerate(("#434153","#deb481","#fff4d1","#686777")):
+                d.line([point(0,side),point(15,side)],color)
+            if min(max(abs(a-x),abs(b-y)) for a,b in track[1:-2])<=3:
+                for step in (0,8):
+                    for side in range(3):
+                        d.line([point(step,side),point(step+7,side)],"#df7563" if step else "#fff0ca")
+    # Paired arrows ahead of every blind turn. The four checkpoint
+    # stripes themselves remain the only lines spanning the track.
+    for a,b,dx,dy in [(107,93,0,-1),(111,90,1,0),(117,75,0,-1),(124,66,1,0),
+                      (132,74,0,1),(132,101,0,1),(127,106,-1,0),(123,111,0,1),(108,116,-1,0)]:
+        u=16*a+8;v=16*b+8
+        for z in (-5,2):
+            pts=[(u+(z+t)*dx-r*dy,v+(z+t)*dy+r*dx) for t,r in [(0,-7),(5,0),(0,7)]]
+            d.line(pts,fill="#504958",width=4)
+            d.line(pts,fill="#f6dba1",width=2)

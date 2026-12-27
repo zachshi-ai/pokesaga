@@ -203,32 +203,89 @@ def mansion(im,x,y):
 
 
 def boarded(p,x,y,hue=0):
-    """Crumbling roofs and shuttered courtyards have no entrance mat."""
+    """Vacant homes have the same dry-site requirement as occupied ones."""
     from .plan import cells
-    extent=cells(x-2,y-3,x+2,y)
+    from .tiles import WET,STONE,speckle
+    rect=(x-2,y-3,x+2,y)
+    extent=cells(*rect)
+    for q in sorted(extent):
+        if not p.inside(q) or p.base_at(q) in WET|STONE.keys() or q in p.hard:
+            p.problems.append(("boarded house needs a dry site",x,y,q,p.base_at(q)))
+            break
+    # The exposed ground beside the building remains. Never count the
+    # foundation itself as a section of street in connectivity checks.
+    for u,v in extent:p.road[v,u]=""
+    p.shadows.append(rect)
     p.cover.update(extent)
     p.hard.update(extent)
+    n=speckle(x,y,p.salt)
     def draw(im):
         f=Facade(im,x*16+8,y*16+16)
         b=f.fill
-        ink="#373746"
-        shade,mid,light=[("#4c5664","#6e818f","#a1acaa"),("#675060","#975b65","#c77b67"),
-                         ("#3c5358","#547277","#92a699")][hue]
-        b(-36,-37,35,-2,"#928578",ink)
-        b(-33,-28,33,-8,"#b2a492")
-        for u in (-22,-3,20):
-            b(u-7,-23,u+7,-9,shade,ink)
-            b(u-4,-22,u+4,-11,ink)
-            b(u-5,-15,u+5,-14,mid)
-            f.poly([(u-10,-20),(u+10,-16),(u+10,-12),(u-10,-16)],"#b47757",ink)
-        f.poly([(-39,-29),(-29,-55),(29,-55),(38,-29)],mid,ink)
-        for j in range(5):
-            b(-29-j*2,-54+5*j,29+j*2,-54+5*j,shade)
-            b(-29-j*2,-53+5*j,29+j*2,-53+5*j,light)
-        b(-37,-31,37,-27,shade,ink)
-        f.poly([(-25,-43),(-19,-50),(-10,-44),(-14,-35),(-23,-38)],ink)
-        b(12,-60,21,-45,shade,ink)
-        b(10,-62,23,-59,light,ink)
+        ink="#363346"
+        shade,mid,light=[("#4b556b","#697e91","#9bb5b5"),("#663b50","#a84e55","#d68468"),
+                         ("#38475c","#397477","#77a794")][hue]
+        wall,lit=[("#ad9481","#d4b694"),("#8e7980","#b7a098"),("#918c80","#bcb398")][n%3]
+        b(-36,-35,35,-1,"#605460",ink)
+        b(-34,-31,33,-7,wall,ink)
+        b(-33,-26,32,-10,lit)
+        for u in (-34,30,-11,8):
+            b(u,-30,u+3,-5,shade,ink)
+            b(u+1,-23,u+1,-9,mid)
+            b(u-1,-8,u+4,-5,mid,ink)
+        def shutter(u,t,w,h,turn):
+            b(u-w,t,u+w,t+h,mid,ink)
+            b(u-w+2,t+2,u+w-2,t+h-2,"#413d52",shade)
+            b(u,t+2,u+1,t+h-2,shade)
+            if turn:
+                b(u-w+2,t+2,u-1,t+6,"#527282")
+                b(u-w+3,t+3,u-w+4,t+5,"#a0bcbc")
+                b(u+1,t+3,u+w-3,t+4,"#778e9a")
+            for a in (-1,1) if not turn else (turn,):
+                v=t+h//2+a
+                f.poly([(u-w-2,v-3*a),(u+w+2,v+3*a),(u+w+2,v+3*a+4),(u-w-2,v-3*a+4)],
+                       "#a56c52",ink)
+                for k in (-1,1):b(u+k*w,v+k*a*3+2,u+k*w+1,v+k*a*3+2,"#e4b580")
+            b(u-w-1,t+h,u+w+1,t+h+2,wall,ink)
+        shutter(-21,-24,8,13,0 if n%5==3 else 1)
+        shutter(21,-24,8,13,-1 if n%7 else 0)
+        shutter(0,-24,8,19,0)
+        b(-38,-34,37,-27,shade,ink)
+        b(-37,-33,36,-32,light)
+        b(-34,-29,33,-28,mid)
+        # Hipped eaves, some missing tiles and a projecting gable on
+        # alternating sides. The silhouette fits the 5 by 4 lot exactly.
+        skew=(n%5)-2
+        f.poly([(-39,-33),(-27+skew,-58),(25+skew,-58),(38,-33)],mid,ink)
+        for i in range(5):
+            l=-26+skew-i*2;r=25+skew+i*2;v=-57+i*5
+            b(l,v,r,v,light)
+            b(l,v+3,r,v+4,shade)
+            for j in range(l+2+i%2*4,r-2,9):
+                b(j,v+1,j,v+3,shade)
+                if speckle(j,i,n)%13==0:b(j+1,v+1,j+5,v+3,ink)
+        b(-28+skew,-60,26+skew,-56,shade,ink)
+        b(-26+skew,-59,24+skew,-58,light)
+        turn=-1 if n%2 else 1
+        if n%4!=0:
+            a=turn*(15 if n%4!=1 else 0)
+            f.poly([(a-16,-29),(a,-51),(a+16,-29)],lit,ink)
+            f.poly([(a-18,-30),(a,-54),(a+18,-30),(a+14,-30),(a,-48),(a-14,-30)],light,ink)
+            b(a-6,-38,a+6,-30,shade,ink)
+            for i in (-3,1):b(a+i,-36,a+i+2,-32,ink)
+            b(a-14,-30,a+14,-28,mid,ink)
+        if n%5:
+            u=-23*turn
+            b(u-4,-61,u+4,-46,wall,ink)
+            b(u-3,-59,u+1,-47,lit)
+            for v in (-56,-51):b(u-3,v,u+3,v,wall)
+            b(u-6,-63,u+6,-60,shade,ink)
+            b(u-4,-62,u+4,-62,light)
+        for i in range(3+n%3):
+            a=turn*(30-2*i+i%2*4)
+            v=-24+3*i
+            f.oval(a-3,v-4,a+3,v+1,"#507152","#354e49")
+            b(a-2,v-3,a,v-2,"#8e9d60")
     p.feature(draw)
 
 

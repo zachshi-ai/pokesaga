@@ -50,6 +50,88 @@ def badge(d,u,v,n,c):
         d.ellipse((u+1,v,u+4,v+3),fill="#6e9652")
 
 
+def wares(d,x,y,n):
+    # Each shop keeps its emblem, but the wares on either side of the till
+    # also identify it when the lintel is above the camera.
+    if n==0:
+        d.ellipse((x-7,y-16,x+7,y-2),fill="#b65147",outline=INK)
+        d.ellipse((x-5,y-14,x+5,y-4),fill=PALE,outline=WOOD)
+        for a,b in [(2,-11),(-3,-8),(2,-6)]:d.ellipse((x+a-1,y+b-1,x+a+1,y+b+1),fill="#ce5144")
+        d.rectangle((x-7,y-3,x+7,y-1),fill=GOLD,outline=INK)
+    elif n==1:
+        d.rectangle((x-7,y-8,x+7,y-1),fill="#c27a4b",outline=INK)
+        d.line((x-6,y-4,x+6,y-4),fill=GOLD)
+        for i,c in enumerate(("#8db04a","#e26c4b","#86bb55")):
+            a=x-5+i*5
+            d.ellipse((a-2,y-11-i%2,a+2,y-6),fill=c,outline=WOOD)
+            d.line((a,y-11,a+1,y-14),fill="#405638")
+    elif n==2:
+        from .keepsakes import cup
+        cup(d,x-2,y-3)
+        d.line((x-6,y-1,x+5,y-1),fill=PALE,width=2)
+    elif n==3:
+        for offset in (-10,-4):
+            d.rectangle((x-7,y+offset,x+7,y+offset+1),fill=PALE,outline=INK)
+            for a in (x-6,x+3):d.rectangle((a,y+offset-2,a+3,y+offset+3),fill="#706781",outline=INK)
+    elif n==4:
+        from .workbench import pot
+        pot(d,x,y-1,"#ed99a7",9)
+        for i,c in ((-3,GOLD),(3,"#eb8597"),(0,PALE)):
+            a=x+i;b=y-14+(1 if i else 0)
+            d.line((x,y-8,a,b),fill="#529543",width=2)
+            d.ellipse((a-3,b-3,a+2,b+2),fill=c,outline=WOOD)
+            d.point((a,b),fill=GOLD)
+    elif n==5:
+        d.rounded_rectangle((x-7,y-11,x+7,y-1),3,fill="#a87043",outline=INK)
+        d.line((x-6,y-6,x+6,y-6),fill=INK)
+        for a in (x-4,x+4):d.line((a,y-10,a,y-2),fill="#fca75f",width=2)
+        d.rectangle((x-1,y-7,x+1,y-4),fill=GOLD,outline=WOOD)
+    elif n==6:
+        d.rectangle((x-4,y-3,x+4,y-1),fill="#963c51",outline=INK)
+        d.ellipse((x-6,y-16,x+6,y-3),fill="#a3d6f2",outline=INK,width=2)
+        d.line((x-3,y-8,x+1,y-12),fill=PALE,width=2)
+    else:
+        d.ellipse((x-6,y-14,x+5,y-1),fill=PALE,outline=WOOD)
+        d.ellipse((x-4,y-10,x-1,y-7),fill="#63a467")
+        d.ellipse((x,y-7,x+3,y-4),fill="#72aa5c")
+        d.arc((x-7,y-9,x+6,y),0,180,fill="#ac7241",width=3)
+
+
+def create():
+    # Keep the displays on the same event layer as the shopkeeper.
+    # Closing a stall also clears the stock, including after a save reload.
+    from PIL import Image
+    from .tiles import ROOT
+    strip=Image.new("RGBA",(8*64,20))
+    d=ImageDraw.Draw(strip)
+    for i in range(8):
+        x=i*64+32
+        wares(d,x+21,18,i)
+        if i in (0,1,3,4,6,7):wares(d,x-20,18,i)
+    strip.save(ROOT/"assets/unova/stall_stock.png",optimize=True)
+
+
+def directory(pic,d,theme):
+    # Read from the street end (south) upward. The four rows of shop
+    # colours are in the same order as the physical booths.
+    from .hearthpieces import papers
+    from .concourse import panel
+    d.rectangle((99,20,172,35),fill=INK,outline=WOOD)
+    for i,c in enumerate(COLORS):
+        u=101+(i%2)*36;v=31-(i//2)*3
+        d.rectangle((u,v,u+33,v+1),fill=c)
+        d.point((u+3,v),fill=PALE)
+        d.line((u+9,v,u+17,v),fill=PALE)
+    panel(d,141,74,26)
+    papers(d,123,84,COLORS[0],True)
+    papers(d,175,84,COLORS[1])
+    for i,c in enumerate(COLORS):
+        u=112+(i%2)*48;v=162-(i//2)*15
+        d.rounded_rectangle((u-6,v-4,u+6,v+4),2,fill=c,outline=PALE)
+    d.line((136,103,136,184),fill=PALE,width=2)
+    arrow(d,136,102,0,-1,GOLD)
+
+
 def booth(d,x,y,n):
     color=COLORS[n]
     u=x*16+8;v=y*16
@@ -65,13 +147,18 @@ def booth(d,x,y,n):
         d.polygon([(u-48+i*9,v-77),(u-39+i*9,v-77),(a+9,v-59),(a,v-59)],fill=col)
         d.rounded_rectangle((a,v-61,a+9,v-54),3,fill=col,outline=INK)
     d.line((u-49,v-78,u+50,v-78),fill=PALE)
+    if n in (1,3,5,6):
+        d.rectangle((u-53,v-74,u+53,v-61),fill=color,outline=INK)
+        d.line((u-52,v-72,u+52,v-72),fill=PALE)
+        for x0 in (u-43,u-27,u+27,u+43):
+            d.polygon([(x0-4,v-67),(x0,v-70),(x0+4,v-67),(x0,v-64)],fill=GOLD)
     badge(d,u,v-70,n,color)
     d.rectangle((u-40,v-5,u+39,v+15),fill=WOOD,outline=INK)
     d.rectangle((u-38,v+3,u+37,v+12),fill=color,outline=INK)
     d.line((u-36,v+13,u+35,v+13),fill=PALE)
     d.rectangle((u-41,v-5,u+40,v+2),fill="#dea870",outline=INK)
     d.line((u-39,v-4,u+38,v-4),fill=PALE)
-    for a in (-32,31):
+    for a in (-32,):
         d.rectangle((u+a-5,v-14,u+a+5,v-3),fill="#6888a6",outline=INK)
         d.rectangle((u+a-3,v-12,u+a+3,v-9),fill="#96eada")
         d.line((u+a-3,v-6,u+a+3,v-6),fill=GOLD)
@@ -160,6 +247,14 @@ def arcade(p):
             tile(pic,"quay",(a,b,r,b))
             for x in range(a+1,r,2):arrow(d,x*16+8,b*16+8+dy*2,0,dy,PALE)
         for x in (5,19):casement(d,x*16,126,112,PALETTES[2])
+        # Delineate the office corridor from the northbound queue.
+        for y in (67,70,73):
+            arrow(d,16*15+8,16*y+8,0,-1,PALE)
+            if y==70:arrow(d,16*14+7,16*y+8,-1,0,GOLD)
+        for y in (67,73):
+            for x in (11,20):
+                d.line((x*16+1,y*16+5,x*16+11,y*16+5),fill=WOOD,width=2)
+                d.line((x*16+1,y*16+4,x*16+11,y*16+4),fill=GOLD)
         u=160;v=1120
         d.rectangle((u-4,v-8,u+15,v+17),fill=INK,outline=WOOD)
         d.rectangle((u,v-7,u+5,v+16),fill="#48586e")
@@ -170,8 +265,14 @@ def arcade(p):
 
 @each([],[491])
 def administration(p):
+    # Station the clerk behind the desk, clear of the entrance.
+    for group in (p.npcs,p.data["unova_cast"]):
+        clerk=next(r for r in group if r.get("unova_gfx",r.get("model"))==76)
+        clerk.update(at=[6,4],facing="down")
+    p.data["service_counters"]=[[6,5]]
     dress(p,"加盟大道·事务所",(1,2,15,12),1,(6,6,10,12),
-          [("chart",6,2,5),("books",1,2,4),("drawers",12,2,4),("work",5,5,7),
+          [("chart",6,2,5),("books",1,2,4),("drawers",12,2,4),("register",5,5,7),
            ("sofa",2,9,3),("sofa",12,9,3),("leaf",1,6),("leaf",15,6)],
           "由南向北，西侧是抽奖店、餐厅、花店、美容院。东侧是市场、道场、古董店、孵化所。",
+          spawn=(8,12),details=directory,zoom=1.59,
           service=[("事务员","中庭西侧的经理负责招募和推荐。空铺位也能直接邀请店主。")])

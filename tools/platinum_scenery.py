@@ -311,6 +311,7 @@ def layer_picture(doc, rows, geo, root, cache, bank):
                     from platinum_canalave_library import facade
 
                     library = facade()
+                    left += (im.width - library.width) // 2
                     top += im.height - library.height
                     uri, im = store(library, local_palette=True), library
                 elif model == "c2_h01a":

@@ -32,6 +32,27 @@ def destination(source, target):
     return {**target, "at":[x,y], "facing":face, native+"_native":True}
 
 
+def update_guides():
+    # Arrival by transporter is beside the guide. Regular map entries keep
+    # their own clear apron, and saves in the district are never relocated.
+    path = ROOT / "content/world_destinations.json"
+    book = json.loads(path.read_bytes())
+    for region in ("dream", "distortion"):
+        area = book["regions"][region]
+        hub = area["hub"]
+        field = json.loads(path_for(hub["map"]).read_bytes())
+        guide, = [n for n in field["npcs"] if n.get("transit") and n.get("atlas") == "world"]
+        x, y = guide["at"]
+        assert guide["facing"] == "left"
+        at = [x-1, y]
+        assert not any(n["at"] == at for n in field["warps"] + field["npcs"])
+        hub.update(at=at, npc_at=guide["at"], facing="right")
+        for pin in area["locations"]:
+            if pin["map"] == hub["map"]:
+                pin["at"] = at
+    write_json(path, book)
+
+
 def build(keys, folder=None, grid=False):
     documents = {mid: json.loads(path_for(mid).read_bytes()) for mid in ROUTES}
     plans = {}
@@ -83,6 +104,7 @@ def build(keys, folder=None, grid=False):
                 if k in p.data:
                     p.data[k]=p.data.pop(k)
             write_json(path_for(mid), p.data)
+        update_guides()
     print(len(plans), "maps", sum(len(p.warps) for p in plans.values()), "warp cells",
           sum(len(p.npcs) for p in plans.values()), "actors", sum(len(p.objects) for p in plans.values()), "points of interest")
 

@@ -344,4 +344,5 @@ def set_fronts(p):
             group[indices[0]]=[path(style),x,y,[ax,im.height]]
         views.append([x,y+2,max(6,im.width//16+1),7,max(5,im.height-86)])
     if key in ("nacrene","nuvema","striaton") and views:
+        if key=="nacrene":views.insert(0,[36,7,14,13,86,1.09])
         p.art["field_framing"]={"zoom":1.65 if key=="nacrene" else 1.8,"views":views}

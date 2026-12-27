@@ -54,6 +54,10 @@ def kalae(p):
     p.prop("canoe",(29,26),(24,55),(53,72))
     harbor(p,(39,31),(90,53))
     p.prop("mangrove",(24,37),(32,53),(71,66))
+    p.palms((82,69),(8,58))
+    p.verge("lawn",(76,66,78,68))
+    p.bed("mix",(76,66,78,68))
+    p.prop("driftwood",(9,56))
     p.palms((22,11),(24,17),(16,26),(9,33),(15,38),(19,45),
             (8,64),(15,67),(19,71),(14,78),(7,84),(23,78),(32,73),(39,79),(53,83),(70,72),
             (77,64),(83,60),(84,73),(50,57),(77,41))
@@ -162,6 +166,9 @@ def sea(p):
     p.prop("canoe",(70,15),(93,21),(50,42),(119,40),(40,81),(77,41),(144,42),(16,40))
     p.prop("mangrove",(32,29),(25,29),(14,29),(12,72),(35,78),(111,56),(121,24),
            (149,50),(76,37),(19,82),(128,91))
+    p.palms((155,43),(156,40),(131,94),(33,79),(3,21))
+    p.prop("boulder",(133,96),(31,83),(152,41),(30,78))
+    p.bed("mix",(155,39,158,41),(130,93,133,94),(33,79,35,80))
     p.palms((9,23),(25,21),(31,40),(36,34),(42,39),(41,30),(43,49),(38,56),
             (52,14),(52,21),(61,5),(64,11),(72,5),(79,4),(90,9),(95,16),(99,10),
             (109,8),(112,15),(119,10),(130,5),(117,17),(109,21),
@@ -188,6 +195,80 @@ def sea(p):
     p.notice(34,39,"西岸泳道　沿红旗往东走到木桥尽头，向南看能找到回程的浮标。")
     p.visitor(84,7,"值勤员","sailor","蓝顶棚是集合点。西边的栈桥伸到泳道中间，在桥头能看到两头的红旗。")
     p.roster((74,10))
+
+
+def high_water(im,physics):
+    # Shape the tide line inside a single shoreline cell. The centre of every
+    # water tile remains blue, including the one-wide channel below the reef.
+    from PIL import Image,ImageDraw
+    import numpy as np
+    from scipy import ndimage as nd
+    from .tiles import speckle
+    wet=np.array(physics["water"],bool)
+    cliff=np.array(physics["collision"],bool)&~wet
+    expand=lambda layer:np.repeat(np.repeat(layer,16,axis=0),16,axis=1)
+    sea=expand(wet)
+    rock=expand(cliff)
+    dry=~rock&~sea
+    grid=np.asarray(im).copy()
+    h,w=sea.shape
+    yy,xx=np.mgrid[:h,:w]
+    rim=nd.gaussian_filter(sea.astype(np.float32),3.7,mode="nearest")
+    tide=np.sin(xx*.17+yy*.06)*.9+np.sin(yy*.25)*.6+np.cos(xx*.081-yy*.1)*.8
+    reach=nd.distance_transform_edt(~sea)
+    stones=nd.distance_transform_edt(~rock)
+    shoal=nd.distance_transform_edt(~dry)
+    # Wet buff sand behind a broken lace edge, on the exposed south bank.
+    patches,_=nd.label(dry)
+    surf=nd.distance_transform_edt(patches!=patches[16*16,3*16])<26
+    dune=(reach+tide<22)&dry&surf
+    fade=np.clip((22-reach[dune]-2*tide[dune])/17,0,.78)[:,None]
+    grid[dune]=np.asarray(grid[dune]*(1-fade)+np.array([249,217,150])*fade,np.uint8)
+    froth=surf&~rock&((sea&(shoal<=4))|(dry&(reach<=4)))
+    ripple=(rim-.5)*12+tide*.46
+    for layer,color in ((-99,"efcd8a"),(-3.7,"ffedb5"),(-1.4,"fff5da"),(-.25,"b9eddd"),(1.7,"76d1cf"),(3.3,"54bcca")):
+        grid[froth&(ripple>=layer)]=list(bytes.fromhex(color))
+    # Irregular undercuts, damp darker loam and shallow stone shelves.
+    for layer,color in ((7,(153,119,101)),(3,(116,94,87)),(1,(93,77,79))):
+        test=dry&(stones+tide<layer)
+        grid[test]=np.asarray(grid[test]*.46+np.array(color)*.54,np.uint8)
+    im.paste(Image.fromarray(grid))
+    d=ImageDraw.Draw(im)
+    # Fissures and warm stone pillars stay on the blocking wall, with a split
+    # edge on each side of the vertical push and swim passages.
+    for x,y in [(0,11),(1,15),(1,17),(0,19),(3,22),(7,24),(11,24),(19,24),
+                (21,24),(24,18),(26,21),(25,16),(30,17),(31,20),(33,14),
+                (0,8),(7,6),(10,5),(13,4),(20,5),(24,7),(31,7),(18,1)]:
+        if not cliff[y,x]:continue
+        u=x*16+8;v=y*16+8
+        seed=speckle(x,y,64)
+        for i,a in enumerate((u,u-4,u+5)):
+            b=v+3+i
+            k=11+seed%4 if not i else 6+seed%4
+            tone=("#857071","#756168","#998271")[i]
+            d.polygon([(a-4,b+1),(a-3,b-k+3),(a,b-k),(a+2,b-k+1),(a+4,b+1)],tone,"#352f42")
+            d.line((a-2,b-3,a-1,b-k+3,a+1,b-k+2),fill="#c3a283")
+            d.line((a+1,b-2,a+2,b-1,a+3,b-2),fill="#514458")
+    for x,y in ((5,14),(6,18),(10,16),(14,20),(21,21),(18,8),(28,21)):
+        u=x*16+5;v=y*16+10
+        # Shell fans and tiny flat tide wrack, distinct from pickup balls.
+        d.line((u-3,v+2,u+1,v+3,u+5,v+1),fill="#a67962",width=2)
+        d.pieslice((u-4,v-3,u+4,v+4),195,345,fill="#ffdea7",outline="#c7846b")
+        for dx in (-2,1,3):d.line((u,v+1,u+dx,v-2),fill="#fff0cb")
+        d.point((u+6,v-2),fill="#9c705c")
+        d.line((u+5,v+4,u+8,v+4),fill="#e3be8e")
+    for x,y in ((9,19),(8,20),(12,22),(19,22),(4,15),(13,9)):
+        u=x*16+9;v=y*16+6
+        for a,b in [(u,v),(u-3,v+4)]:
+            d.line((a-5,b,a-2,b-1,a+3,b-1),fill="#af8a78")
+            d.line((a-4,b+1,a,b,a+4,b),fill="#e9c491")
+    for x,y in ((8,11),(13,14),(22,9),(22,18),(19,16),(9,15),(27,12),(31,10)):
+        u=x*16+7;v=y*16+8
+        if not wet[y,x]:continue
+        for j in range(3):
+            a=u+j*5-6;b=v-(j%2)*6
+            d.line((a-4,b,a+1,b+1,a+4,b),fill="#459dbd",width=3)
+            d.line((a-3,b-1,a+1,b,a+4,b-1),fill="#81d7dc")
 
 
 @island("sandy_cave",base="crag",path="ash")
@@ -217,6 +298,7 @@ def beach_cave(p):
     p.notice(6,15,"岛中央的石头挡着北边的凹洞，站到它南边用力推。右下角的水道，需要能撞碎礁石的伙伴。")
     p.objects[-1]["reading"]=True
     def pit(im):
+        high_water(im,m)
         d=ImageDraw.Draw(im)
         a=6*16;b=15*16
         d.rounded_rectangle((a+1,b+3,a+14,b+13),radius=2,fill="#785650",outline="#45353d")

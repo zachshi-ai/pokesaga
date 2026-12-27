@@ -80,10 +80,25 @@ func courts(late:bool)->void:
 		await shutters()
 		return
 	leave(U,zone(7),10,18)
-	for q in [[5,8],[13,10],[16,14]]:
+	await photo("cafe-arrival")
+	for q in [[5,8,179,"伯特"],[13,10,85,"天桐"],[16,14,178,"寇恩"]]:
 		var npc:Dictionary=world._npc_at(Vector2i(q[0],q[1]))
 		if npc.is_empty() or npc.has("unova_actor"):report("restaurant");return
+		if int(npc.unova_gfx)!=q[2] or npc.name!=q[3]:report("wrong chef "+str(npc));return
+		read_at(q[0]-1,q[1],"right")
 		hosts+=1
+	for xy in [[6,10],[16,13],[6,16]]:read_at(xy[0],xy[1],"up")
+	# At the middle of the table A reaches the diner. A single step to
+	# the right must let the player inspect the dish without moving them.
+	if not seek(7,16):return
+	world.facing="up"
+	game._on_action()
+	if not str(game._last_dialog_lines()).contains("天桐调了两份沙拉"):report("table reading intercepted by diner")
+	else:signs+=1
+	if not snapshots.is_empty():
+		for tick in 32:await process_frame
+		await photo("cafe-salad")
+	game._close_all_dialogs()
 	await setpiece(11,13,"cafe")
 	pass_at(11,18,D,"striaton",52,11)
 	load_walk("aspertia",Vector2i(7,35))
@@ -95,7 +110,13 @@ func courts(late:bool)->void:
 	await gig()
 	if not issues.is_empty():return
 	game._flags().u2_badge_5=true
-	load_walk("pwt",Vector2i(37,18))
+	load_walk("pwt",Vector2i(37,19))
+	var at:Array=world.map_data.spawn
+	if Vector2i(at[0],at[1])!=world.player_pos:report("pavilion arrival moved "+str(at))
+	await preload("walk_photo.gd").save(self,"cup-forecourt")
+	if not preload("walk_photo.gd").fits(world,62):report("pavilion roof cropped "+str(world.cam.position))
+	if not seek(37,21) or not seek(37,18):return
+	await preload("walk_photo.gd").save(self,"cup-gates")
 	leave(U,zone(192),14,25)
 	if not present(12,17,"b2_pwt"):return
 	action_from(12,19)

@@ -134,6 +134,11 @@ def lab(p):
     r.desk(3,7,5,kind=2,service=False)
     r.desk(3,10,5,kind=1,service=False)
     r.desk(16,7,4,kind=3,service=False)
+    from .research_floor import samples,album
+    r.paint(samples,4,7,1)
+    r.paint(samples,6,7,0)
+    r.paint(album,5,10)
+    r.paint(map_print,17,7)
     r.library(2,14,5)
     r.couch(16,14,4)
     r.desk(17,12,2,kind=0,service=False)
@@ -196,8 +201,9 @@ def south(p):
     r.desk(4,6,3,kind=0,service=False)
     r.couch(4,8,3)
     r.appliance(9,3,3,"stove")
-    r.plants((1,3),(4,3),(7,3),(11,6),(1,8),kind=1)
-    r.plants((2,3),(5,3),(10,6),(1,9),kind=2)
+    r.plants((1,3),(7,3),(11,6),kind=1)
+    r.plants((5,3),(1,9),kind=2)
+    r.library(2,3,2)
     r.read(5,3,"一盘打了花苞的扶桑。花盆底下压着写有浇水日期的小木片。")
     p.people((3,6,"right"))
 
@@ -241,6 +247,9 @@ def tourist(p,port):
     r.library(16,3,4)
     r.desk(3,6,6,1)
     r.desk(16,7,3,3,service=False)
+    r.paint(map_print,17,7)
+    from .research_floor import album
+    r.paint(album,4,6)
     r.couch(16,9,3)
     r.plants((1,3),(21,3),(1,end-1),(21,end-1),(9,end-1),(13,end-1),kind=2)
     r.couch(3,10,4)
@@ -249,6 +258,14 @@ def tourist(p,port):
     p.objects=[o for o in p.objects if o["kind"]!="wall_map"]
     p.objects.append(dict(kind="wall_map",at=[13,3],native_fixture=True))
     r.paint(clock,186,31)
+    def compass(d):
+        u=184;v=159
+        for size,c in ((16,INK),(14,GOLD),(12,"#396878")):
+            d.ellipse((u-size,v-size,u+size,v+size),c)
+        d.polygon([(u-4,v-3),(u+8,v-9),(u+3,v+3),(u-8,v+9)],fill=PALE,outline=INK)
+        d.polygon([(u+8,v-9),(u+3,v+3),(u,v)],fill="#f47953")
+        d.ellipse((u-2,v-2,u+2,v+2),GOLD,INK)
+    r.paint(compass)
     r.read(17,7,"慷待市的折页上标着两个码头。一处乘船，另一处是冲浪的沙滩。" if port
             else "导览图把两座桥涂成了不同的颜色。南面的大桥通港口，东北那座桥通往合众。")
     p.people((6,5,"down"))
@@ -277,9 +294,23 @@ def donuts(d,x,y,n):
     wood(d,a,b,a+w-1,b+14)
     for i in range(n):
         u=a+2+i*16
+        if i in (3,4):
+            if i==3:
+                d.rounded_rectangle((u,b,u+26,b+11),2,fill="#327376",outline=INK)
+                for j in (3,9,15):
+                    d.line((u+j,b+1,u+j+4,b+9),fill="#559990",width=2)
+                d.rectangle((u+16,b-3,u+22,b+4),fill=PALE,outline=WOOD)
+                d.rectangle((u+17,b-2,u+21,b),fill="#dc8460")
+            continue
+        if i==7:
+            d.rectangle((u,b-4,u+11,b+10),fill="#756278",outline=INK)
+            d.rectangle((u+2,b-2,u+9,b+1),fill="#a3e5df",outline=INK)
+            for row in (b+3,b+6):
+                for x1 in range(u+2,u+10,3):d.line((x1,row,x1+1,row),fill=PALE)
+            continue
         d.rounded_rectangle((u,b+1,u+11,b+11),1,fill="#e2d5a9",outline=WOOD)
         for du,dv in [(3,4),(8,4),(5,8)]:
-            d.ellipse((u+du-3,b+dv-3,u+du+3,b+dv+2),"#eb9e5c","#754942")
+            d.ellipse((u+du-3,b+dv-3,u+du+3,b+dv+2),("#eb9e5c","#c87659","#e9968f")[i%3],"#754942")
             d.line((u+du-1,b+dv-2,u+du+1,b+dv-2),PALE)
 
 
@@ -289,6 +320,7 @@ def bakery(p):
     r.double("hauoli",8,12)
     r.mat((7,7,9,11),1)
     r.mat((2,7,5,10),2,JADE)
+    r.mat((11,7,14,10),2,JADE)
     r.appliance(2,3,4,"stove")
     r.appliance(9,3,3,"drawers")
     r.block(4,6,11,6,counter=True)
@@ -309,14 +341,19 @@ def municipal(p):
     r.exit("hauoli",13,16)
     r.mat((12,5,14,15),1,BAMBOO)
     r.mat((4,10,9,13),0,JADE)
-    r.mat((17,10,21,13),0,JADE)
+    r.mat((17,10,21,13),1,DENIM)
     r.appliance(12,3,3,"gallery")
     r.paint(clock,211,30)
     for x in (3,17):
         r.library(x,3,6)
         r.desk(x,7,6,kind=1)
         r.couch(x+1,12,4)
+    from .research_floor import album
+    r.paint(album,6,7)
+    r.paint(map_print,18,7)
     r.plants((1,3),(24,3),(1,15),(24,15),(11,7),(15,7),(10,14),(16,14),kind=2)
+    r.plants((3,13),(22,13),kind=1)
+    r.paint(map_print,19,3)
     r.read(13,3,"市民大会的老照片里，中央喷泉还没有建成。空地上支着一排树果摊。")
     p.visitor(5,6,"户籍员","woman","刚搬来的话，先去大喷泉西北面的旅游服务中心看看地图吧。")
     p.visitor(20,6,"港务员","man","南面的港口有船，东北的长桥是步行道。赶船时记得看清指示牌。")
@@ -325,12 +362,27 @@ def municipal(p):
     p.roster((15,10))
 
 
+def testimony(d):
+    # Brass floor numbers viewed from the waiting area.
+    for n,x in enumerate((8,11,14),1):
+        a=x*16+8
+        b=7*16+8
+        d.ellipse((a-8,b-8,a+8,b+8),outline="#fde1a2",fill="#906043")
+        for j in range(n):
+            u=a+(2*j-n+1)*3
+            d.line((u,b-4,u,b+4),fill=PALE,width=2)
+
+
 @island("hauoli_police")
 def station(p):
     r=House(p,(1,3,21,16),DENIM,[(3,3),(10,3),(17,3)],floor="quay")
     r.exit("hauoli",11,16)
     r.mat((10,12,12,15),1)
+    # Line-up positions stay clear for the three witnesses as the case advances.
     r.mat((7,6,15,8),1,COIN)
+    r.paint(testimony)
+    r.mat((2,8,6,11),1,DENIM)
+    r.mat((16,10,20,14),0,JADE)
     for x in (3,15):r.library(x,3,5)
     r.appliance(8,3,7,"drawers")
     r.desk(3,10,4,kind=1)
@@ -338,6 +390,10 @@ def station(p):
     r.couch(17,13,4)
     r.plants((1,3),(21,3),(1,15),(21,15),(8,14),(14,14))
     r.appliance(17,7,3,"work")
+    r.paint(monitor,18,7)
+    r.paint(map_print,19,11)
+    r.paint(map_print,11,3)
+    r.plants((2,10),(16,13),(21,13))
     r.read(18,11,"目击记录分成左、中、右三份。先记清楚他们各自站在哪里。")
     p.visitor(4,9,"值班警员","man","来访登记请在这边办理。请把中间的通道留给做笔录的人。")
     p.points((4,11))
@@ -353,6 +409,8 @@ def collector(p):
     r.library(2,3,6)
     r.appliance(10,3,3,"gallery")
     r.desk(15,10,4,kind=1,service=False)
+    from .research_floor import album
+    r.paint(album,17,10)
     r.couch(4,10,3)
     r.plants((1,3),(9,3),(14,3),(21,3),(20,12),(2,12),kind=2)
     r.gems(16,5,4,4)
@@ -449,12 +507,12 @@ def strobe(d,x,y,left):
     d.ellipse((u+s-5,v-28,u+s+5,v-15),fill="#ffffe7",outline=GOLD)
 
 
-@island("photo_hauoli")
+@island("photo_hauoli",spawn=(11,12))
 def daylight(p):
     studio(p,"hauoli",False)
 
 
-@island("photo_konikoni")
+@island("photo_konikoni",spawn=(11,12))
 def moonlight(p):
     studio(p,"konikoni",True)
 
@@ -500,5 +558,6 @@ def plaza(p):
     p.bed("mix",(2,3,6,4),(16,3,20,4),(2,14,6,15),(16,14,20,15))
     p.prop("streetlamp",(7,5),(15,5),(7,12),(15,12))
     p.prop("bench",(4,15),(18,15))
+    p.visitor(19,6,"彩印摊主","clerk","对着喷泉拍一张，水花会把彩旗上的颜色映到照片里。","left")
     p.visitor(3,6,"旅行者","sailor","我收的每一张卡片都写着寄出时的天气。","right")
     p.roster((9,8),side=[(16,6)])

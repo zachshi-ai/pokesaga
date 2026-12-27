@@ -76,7 +76,9 @@ func run() -> void:
 	game.save_data.egg = {"species":25,"steps":1}
 	game._tick_egg()
 	game._close_all_dialogs()
-	check(status(25, "", "star") == 2 and game.save_data.party[2].shiny_kind == "star", "hatched star")
+	var hatchling:Dictionary=game.save_data.party[2]
+	var picture:="PIKACHU_FEMALE" if hatchling.get("sex","")=="female" else ""
+	check(status(25, picture, "star") == 2 and hatchling.shiny_kind == "star", "hatched star")
 	game._start_wild_battle(19, 4)
 	ui = game.active_battle
 	ui._process(2.0)

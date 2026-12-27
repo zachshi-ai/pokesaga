@@ -60,16 +60,19 @@ func run() -> void:
 	for sid in [25,39,555,650,100,282,478,215,312,1000,894]:
 		team.append(combat.make_combatant(sid,35,[33,84]))
 	begin(team)
+	await preload("walk_photo.gd").save(self,"00-actions")
 	expect(view.menu.find_children("*","Button",true,false).size()==4,"main command count")
 	var bounds: Rect2 = view.menu.get_global_rect()
 	for a in view.menu.find_children("*","Button",true,false):
 		expect(bounds.encloses(a.get_global_rect()),"command escaped frame")
 		expect(a.size.y >= 40,"main touch height")
 	pick("战斗")
+	await preload("walk_photo.gd").save(self,"01-moves")
 	expect(view.move_menu.visible and not view.menu.visible,"moves cover commands")
 	expect(view.move_menu.get_node("Move0").accessibility_name=="喷射火焰","initial moves")
 	pick("特殊行动")
 	var sheet: Control = view.get_node("SpecialPanel")
+	await preload("walk_photo.gd").save(self,"02-special")
 	expect(view.menu.get_node("fight").get_focus_mode_with_override()==Control.FOCUS_NONE,"underlying command focus")
 	expect(view.move_menu.get_node("Move0").get_focus_mode_with_override()==Control.FOCUS_NONE,"underlying move focus")
 	var focused := root.gui_get_focus_owner()
@@ -78,6 +81,7 @@ func run() -> void:
 		if not focused: break
 		focused = focused.find_next_valid_focus()
 	pick("Z 招式")
+	await preload("walk_photo.gd").save(self,"03-z")
 	expect(view.has_node("ZPanel"),"Z moves")
 	view.handle_back()
 	expect(view.has_node("SpecialPanel"),"back from Z moves")
@@ -86,13 +90,16 @@ func run() -> void:
 	view.handle_back()
 	pick("宝可梦")
 	await process_frame
-	var scroll: ScrollContainer = view.sheet.find_children("*","ScrollContainer",true,false)[0]
-	var choices := scroll.find_children("*","Button",true,false)
+	await preload("walk_photo.gd").save(self,"04-switch")
+	var slots: GridContainer = view.sheet.find_children("*","GridContainer",true,false)[0]
+	var choices := slots.find_children("*","Button",true,false)
 	expect(choices.size()==12 and choices[0].disabled,"12 teammates")
 	var last: Button = choices.back()
 	last.grab_focus()
+	await preload("walk_photo.gd").save(self,"05-end")
 	await process_frame
-	expect(scroll.scroll_vertical>0 and scroll.get_global_rect().has_point(last.get_global_rect().get_center()),"twelfth teammate reachable")
+	for tile in choices:
+		expect(Rect2(0,0,480,320).encloses(tile.get_global_rect()),"all teammates reachable without scrolling")
 	last.pressed.emit()
 	settle()
 	expect(view.battle.active_a==11,"switched to twelfth teammate")
@@ -100,6 +107,7 @@ func run() -> void:
 	expect(view.move_menu.get_node("Move0").accessibility_name=="撞击" and not view.move_menu.has_node("Move2"),"moves refreshed on switch")
 	view.handle_back()
 	pick("背包")
+	await preload("walk_photo.gd").save(self,"06-empty")
 	expect(root.gui_get_focus_owner().name=="Return","empty bag focus")
 	view.handle_back()
 	begin([starter],[],"小茂")
@@ -114,6 +122,7 @@ func run() -> void:
 	settle()
 	pick("战斗")
 	expect(not view.move_menu.has_node("Special"),"spent actions gone")
+	await preload("walk_photo.gd").save(self,"07-boosted")
 	# A trainer's pivot move must keep the fight active with or without a reserve.
 	for has_reserve in [false,true]:
 		var pivot: Dictionary = combat.make_combatant(398,30,[369])

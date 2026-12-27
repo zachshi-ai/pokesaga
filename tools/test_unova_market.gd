@@ -55,6 +55,10 @@ func tour(period:String)->void:
 	world.finish_walk()
 	world.running=true
 	var hall:=era+"_zone_105"
+	seek(22,37)
+	await field_view(era+"-west")
+	seek(28 if late else 27,30)
+	await field_view(era+"-crossing")
 	seek(14,42)
 	leave(Vector2i.UP,hall,8,17)
 	counter(13,10,"down","店员",true)
@@ -109,8 +113,8 @@ func run()->void:
 	game._close_all_dialogs()
 	game.save_data.party=[load("res://core/party.gd").make(130,55,[33,57,127])]
 	world=game.world
-	tour("bw")
-	if issues.is_empty():tour("b2")
+	await tour("bw")
+	if issues.is_empty():await tour("b2")
 	Save.clear_test_slot()
 	if transitions!=24 or talks!=6 or collections!=2 or denied!=1 or wayfinders!=8:report("incomplete circuit")
 	print("UNOVA MARKET ", "PASS" if issues.is_empty() else "FAIL", " steps=",steps,

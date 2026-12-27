@@ -366,6 +366,7 @@ def halls(p):
         stairs(p,16,20,20,21)
     rug(p,(17,22,19,24),tone=tone,pattern=1)
     field_lines(p,18,14,"#ffe0a7" if i in (0,3) else "#475586",52)
+    p.depth.append(lambda pic:wing_floor(ImageDraw.Draw(pic),296,232,i))
     p.linking([(18,24),(18,18),(18,11),(21,15),(18,14)])
 
 
@@ -378,10 +379,22 @@ def sanctuary(p):
     tell(p,("四天王之厅","光辉之间"))
     for y in (45,51,57):
         stairs(p,16,y,22,y+2)
-    rug(p,(17,43,21,44),(17,48,21,50),(17,54,21,56),(17,60,21,63),tone=6,pattern=1)
+    rug(p,(17,43,21,44),(17,48,21,50),(17,54,21,56),(17,60,21,63),tone=6,pattern=0)
     for i,(x,y) in enumerate(((25,50),(25,56),(13,50),(13,56))):plinth(p,x,y,i)
     furniture(p,*[("pier",x,y)for x in (15,23) for y in (45,51,57,62)],
         ("green",13,59),("green",25,59))
+    def ascension(pic):
+        d=ImageDraw.Draw(pic)
+        for row,sy in enumerate((62,55.5,49.5,44)):
+            u=19*16+8;b=round(sy*16)
+            for i in range(row+1):
+                a=u+12*i-6*row
+                d.polygon([(a,b-5),(a+3,b),(a,b+5),(a-3,b)],"#ffe8b5","#e49c4c")
+                d.line((a,b-2,a,b+2),"#f8be69")
+            for s in (1,-1):
+                a=u+s*(11+row*6)
+                d.line((a,b,a+s*6,b),fill="#e8aa69",width=2)
+    p.depth.append(ascension)
     p.linking([(19,63),(19,53),(19,43)])
 
 
@@ -426,13 +439,12 @@ def archive(p,x,y):
             d.rounded_rectangle((a-w,b-dy-h,a+w-1,b-dy),radius=2,fill=c,outline="#434050")
             d.line((a-w+1,b-dy-h+1,a+w-2,b-dy-h+1),fill="#fff1b1")
         d.rectangle((a-24,b-47,a+24,b-19),fill="#343d59",outline="#ffc984")
-        for j in range(6):
-            u=a-18+(j%3)*18;v=b-39+(j//3)*12
-            d.ellipse((u-5,v-5,u+5,v+5),fill="#f7d99c",outline="#855c56")
-            d.ellipse((u-4,v-4,u+4,v+4),fill="#d05356")
-            d.pieslice((u-4,v-4,u+4,v+4),0,180,fill="#fff2d1")
-            d.line((u-4,v,u+4,v),fill="#3f3b57")
-            d.ellipse((u-1,v-1,u+1,v+1),fill="#fffee9",outline="#433c52")
+        for j in range(12):
+            u=a-20+(j%6)*8;v=b-39+(j//6)*12
+            d.ellipse((u-3,v-3,u+3,v+3),fill="#e65d54",outline="#fbcb80")
+            d.pieslice((u-3,v-3,u+3,v+3),0,180,fill="#fff2d1")
+            d.line((u-3,v,u+3,v),fill="#3f3b57")
+            d.point((u,v),fill="#fffee9")
         d.polygon([(a-21,b-57),(a-21,b-69),(a-10,b-61),(a,b-75),(a+10,b-61),
                     (a+21,b-69),(a+21,b-57)],fill="#fbd164",outline="#825551")
         d.polygon([(a-3,b-63),(a,b-68),(a+3,b-63),(a,b-60)],fill="#e0536b")
@@ -450,4 +462,29 @@ def hall(p):
     furniture(p,("pier",9,10),("pier",19,10),("pier",9,16),("pier",19,16),
         ("green",7,11),("green",21,11),("green",11,17),("green",17,17))
     archive(p,14,10)
+    medallion(p,14,13,32)
     p.linking([(14,19),(14,13),(14,11)])
+
+def wing_floor(d,a,b,i):
+    """Carry the doorway, lobby and stair sigil onto the training floor."""
+    color=WINGS[i][-1]
+    ink=("#6d3843","#345578","#455668","#573852")[i]
+    edge="#ffefc3"
+    # Flame tongues, a curling current, steel facets, and wing scales
+    # leave the horizontal starting lines unbroken.
+    design=[
+        [(18,0),(22,-.17),(27,-.05),(36,-.24),(39,0),(34,.19),(24,.12)],
+        [(19,-.09),(28,-.31),(38,-.23),(40,.06),(34,-.07),(28,.06),(31,.18),(24,.15)],
+        [(20,0),(28,-.24),(40,-.09),(40,.09),(28,.24)],
+        [(18,-.03),(35,-.24),(40,-.18),(33,-.07),(39,0),(27,.05),(30,.19),(22,.17)]]
+    for j in range(8):
+        t=(j+.5)*pi/4
+        def pos(r,v=0):
+            return (a+round(r*cos(t+v)),b+round(.76*r*sin(t+v)))
+        pts=[pos(r,v) for r,v in design[i]]
+        d.polygon(pts,color,ink,width=2)
+        d.line(pts[:3],edge)
+        d.line([pos(24),pos(30,-.04 if i!=2 else 0)],edge,2)
+        x,y=pos(42,.05)
+        d.rectangle((x-1,y-1,x+1,y+1),color,ink)
+    sigil(d,a,b,i)

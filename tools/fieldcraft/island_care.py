@@ -60,6 +60,82 @@ def stationery(d,theme):
             d.rectangle((c+off-1,76,c+off+1,77),fill=PALE)
 
 
+def service_inlay(d,positions=None):
+    # A cup, a heart and a shopping bag on the service rugs. An arriving
+    # player sees these before the faces behind the counters scroll in.
+    for x,y,theme,shape in positions or [(5,11,COIN,"cup"),(10,11,RUBY,"heart"),(19,11,DENIM,"bag")]:
+        u=x*16+8;v=y*16
+        shade,light=theme[1],theme[3]
+        if shape=="cup":
+            d.ellipse((u+3,v-4,u+9,v+2),outline=light,width=2)
+            d.rounded_rectangle((u-7,v-4,u+4,v+3),2,fill=light)
+            d.line((u-5,v-2,u+2,v-2),fill=shade)
+            d.line((u-8,v+5,u+7,v+5),fill=light)
+        elif shape=="book":
+            for s in (-1,1):
+                d.polygon([(u+s,v-5),(u+7*s,v-7),(u+7*s,v+4),(u+s,v+6)],fill=PALE)
+                for h in (-2,1):d.line((u+2*s,v+h,u+5*s,v+h-1),theme[2])
+        elif shape=="heart":
+            d.polygon([(u-7,v-3),(u-5,v-6),(u-2,v-6),(u,v-4),
+                       (u+2,v-6),(u+5,v-6),(u+7,v-3),(u+7,v-1),(u,v+6),
+                       (u-7,v-1)],fill=light)
+            d.line((u-5,v-3,u-3,v-4),fill=PALE)
+        else:
+            d.ellipse((u-3,v-7,u+3,v+1),outline=light,width=2)
+            d.rectangle((u-6,v-2,u+6,v+5),fill=light)
+            d.line((u-4,v+3,u+3,v+3),fill=theme[2])
+
+
+def lounge(r,town,goods):
+    from .ohana import tanks
+    from .research_floor import album
+    p=r.p
+    seaside=town in {"8","seafolk","heahea"}
+    library=town in {"malie","hokulani","tapu"}
+    upland=town in {"konikoni","lanakila","royal"}
+    garden=town in {"10","2","16"}
+    if library:
+        r.library(4,14,4)
+        r.desk(4,16,3,kind=1,service=False)
+        r.paint(album,5,16)
+        r.couch(4,18,3)
+    else:
+        r.couch(4,14,4)
+        if garden:
+            r.block(4,16,6,16)
+            r.paint(stock,4,16,3,goods)
+        elif seaside:
+            r.desk(4,16,3,kind=3,service=False)
+        elif upland:
+            r.gems(4,16,3,2 if town=="royal" else 4)
+        else:
+            r.desk(4,16,3,kind=0,service=False)
+            r.paint(drinks,4,16,1)
+    r.plants((3,14),(8,14),kind=p.salt%3)
+    if seaside:
+        r.block(18,13,21,13)
+        r.paint(tanks,18,13,4)
+    elif garden:
+        r.appliance(18,13,4,"gallery")
+    elif upland:
+        r.block(18,13,21,13)
+        r.paint(stock,18,13,4,goods)
+    else:
+        r.block(19,13,21,13)
+        r.paint(stock,19,13,3,goods)
+    r.plants((22,13),kind=p.salt%3)
+    if upland or library:
+        r.mat((16,15,21,19),1)
+        r.couch(17,18,4)
+        r.plants((16,18),(21,18),kind=1)
+    elif garden:
+        r.couch(17,18,3)
+        r.plants((16,18),(20,18),(21,18),kind=2)
+    else:
+        r.couch(17,18,4)
+        r.plants((16,18),(21,18),kind=0)
+
+
 def clinic(p):
     town=p.id.removeprefix("alola_center_")
     theme,goods,name,gfx,line=LOBBIES[town]
@@ -72,7 +148,8 @@ def clinic(p):
     r.mat((8,10,12,11),0,RUBY)
     r.mat((17,10,21,11),0,DENIM)
     r.mat((3,10,6,11),0,COIN)
-    r.mat((3,13,8,18),3)
+    r.paint(service_inlay)
+    r.mat((3,13,8,18),3 if goods in ("blooms","rolls","herbs","honey") else 1)
     r.paint(clock,208,62)
     r.paint(stationery,theme)
     r.block(8,6,12,7)
@@ -88,12 +165,7 @@ def clinic(p):
     r.paint(stock,3,6,4,"berry")
     cooler(p,r,5,8)
     r.plants((2,5),(7,6),(14,5),(16,5),(23,5),(2,19),(9,19),(15,19),(23,19),kind=2)
-    r.couch(4,14,4)
-    r.desk(5,16,2,kind=2,service=False)
-    r.couch(17,18,4)
-    r.block(19,13,21,13)
-    r.paint(stock,19,13,3,goods)
-    r.plants((3,14),(8,14),(22,13),(16,18),(21,18),kind=p.salt%3)
+    lounge(r,town,goods)
     p.visitor(20,15,name,gfx,line,"up")
     p.points((10,10),(19,10),(15,9))
     p.roster((12,14))
@@ -101,4 +173,6 @@ def clinic(p):
 
 
 for stop in LOBBIES:
-    island("center_"+stop)(clinic)
+    # Direct arrivals can see all three counters. The outside door keeps
+    # its own mat at (12,19); walking in still begins at the threshold.
+    island("center_"+stop,spawn=(13,11))(clinic)

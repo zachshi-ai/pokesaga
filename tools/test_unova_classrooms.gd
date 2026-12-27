@@ -5,6 +5,8 @@ var addresses_checked:=0
 var registers:=0
 var campuses:=0
 var parcels:=0
+var descents:=0
+var classmates:=0
 
 func first_visit()->void:
 	era="bw"
@@ -89,6 +91,28 @@ func apartment_visits()->void:
 	resume()
 	if world.object_at(world.player_pos).has("unova_item"):report("TM53 reappeared")
 	seek(15,58,true)
+	game._flags().merge({"u2_home":true,"u2_first_battle":true},true)
+	for tread in [4,5,6]:
+		if not seek(6,10):return
+		leave(U,"aspertia_lookout",5,8)
+		if not issues.is_empty():return
+		if tread==4:
+			resume()
+			await photo("lookout")
+		for rev in [0,1]:
+			var landing:Vector2i=world.resume_footing(Vector2i(tread,10),false,rev)
+			if landing.y!=9 or not world.warp_at(landing).is_empty() or world.is_blocked(landing):
+				report("old balcony save on stair "+str([rev,tread,landing]));return
+			world.warp_to(landing)
+			world.finish_walk()
+			if world.resume_footing(landing,false,1)!=landing:
+				report("double move at lookout");return
+		pass_at(tread,10,D,"aspertia",tread,11)
+		if not issues.is_empty():return
+		descents+=1
+	pass_at(6,10,U,"aspertia_lookout",5,8)
+	pass_at(5,9,R,"aspertia",5,10)
+	resume()
 
 func warehouses()->void:
 	load_walk("nacrene",Vector2i(49,10))
@@ -112,6 +136,37 @@ func warehouses()->void:
 	seek(18,23)
 	await photo("warehouse")
 
+func striaton_lesson(late:bool)->void:
+	game._flags().merge({"u1_dex":true,"u1_bianca_2":true,"u1_school":late,"u1_badge_1":late,"u1_ghetsis":late},true)
+	load_walk("striaton",Vector2i(38,11))
+	leave(U,"striaton_school",7,14)
+	if not issues.is_empty():return
+	await photo("lesson-door")
+	var students:={}
+	for npc in world.npcs:
+		var gfx:=int(npc.get("unova_gfx",-1))
+		if gfx not in [11,12,14,30,44]:continue
+		var p:=vec(npc.at)
+		for d in [D,L,R,U]:
+			if world.is_blocked(p+d) or not world.warp_at(p+d).is_empty():continue
+			read_at(p.x+d.x,p.y+d.y,DIR[-d])
+			students[gfx]=true
+			classmates+=1
+			break
+	if students.size()!=5:report("class missing "+str(students));return
+	read_at(3,3,"up")
+	if not late:
+		var who:Dictionary=world._npc_at(Vector2i(9,2))
+		if who.get("unova_actor","")!="黑连":report("missing classmate "+str(world.npcs).left(210));return
+		seek(9,3)
+		await photo("lesson-rival")
+		game._flags().u1_school=true
+		world.refresh_story_actors(game._flags())
+	if world.npcs.any(func(n):return n.get("unova_actor","")=="黑连"):report("rival remained");return
+	pass_at(8,14,D,"striaton",38,11)
+	game._flags().merge({"u1_school":true,"u1_badge_1":true,"u1_ghetsis":true},true)
+
+
 func classrooms(late:bool)->void:
 	if not late:await first_visit()
 	if not issues.is_empty():return
@@ -120,6 +175,8 @@ func classrooms(late:bool)->void:
 	game._flags().merge({"u1_started":true,"u1_ghetsis":true,"u1_starter":495,
 		"u1_badge_1":true,"u1_dream_mist":true,"u1_badge_2":true,"u2_started":late,"u2_pwt":late,
 		"u2_school":late,"u2_maps":late,"u2_badge_1":late,"u2_starter":501,"u2_champion":late,"u2_undella":late},true)
+	await striaton_lesson(late)
+	if not issues.is_empty():return
 	load_walk("3",Vector2i(68,12))
 	leave(U,zone(322),5,10)
 	read_at(3,3,"up")
@@ -158,9 +215,9 @@ func run()->void:
 	await classrooms(false)
 	if issues.is_empty():await classrooms(true)
 	Save.clear_test_slot()
-	if addresses_checked!=9 or registers!=4 or campuses!=1 or parcels!=1 or gathered!=1:report("incomplete")
+	if classmates!=10 or descents!=3 or addresses_checked!=9 or registers!=4 or campuses!=1 or parcels!=1 or gathered!=1:report("incomplete")
 	print("UNOVA CLASSROOMS ","PASS" if issues.is_empty() else "FAIL"," steps=",steps," warps=",transitions,
-		" houses=",addresses_checked," registers=",registers," schools=",campuses," parcels=",parcels," machines=",gathered," signs=",signs," saves=",restores)
+		" houses=",addresses_checked," registers=",registers," classmates=",classmates," schools=",campuses," descents=",descents," parcels=",parcels," machines=",gathered," signs=",signs," saves=",restores)
 	game.queue_free()
 	for i in 10:await process_frame
 	quit(0 if issues.is_empty() else 1)

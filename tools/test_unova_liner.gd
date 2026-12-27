@@ -21,10 +21,14 @@ func inspection(late:bool)->void:
 	db.set_unova_era(era)
 	game._flags().merge({"u1_started":true,"u1_starter":495,"u2_started":late,
 		"u2_starter":501,"u1_skull_back":true,"u1_ghetsis":late,"u2_champion":false},true)
-	load_walk(zone(39),Vector2i(17,16))
+	load_walk(zone(39),Vector2i(18,16))
+	if not world._npc_at(Vector2i(18,16)).is_empty() or world._npc_at(Vector2i(19,16)).get("name","")!="水手":report("blocked pier or missing ticket check");return
 	if world.can_step(R):report("boarded before clearance");return
+	await photo("closed")
 	game._flags()["u2_champion" if late else "u1_ghetsis"]=true
 	world.refresh_story_actors(game._flags())
+	if world._npc_at(Vector2i(17,15)).get("name","")!="水手" or not world._npc_at(Vector2i(19,16)).is_empty():report("gangway not cleared");return
+	await photo("admitted")
 	pass_at(18,16,R,52,29,28)
 	if not issues.is_empty():return
 	game.toast.hide()
@@ -32,11 +36,14 @@ func inspection(late:bool)->void:
 	await photo("gangway")
 	var entrances:Array=world.map_data.warps.filter(func(w):return w.at[0]<60 and w.at[1]<29)
 	if entrances.size()!=15:report("missing cabins");return
+	var rooms := entrances.duplicate()
+	rooms.sort_custom(func(a,b):return a.at[1]>b.at[1] or a.at[1]==b.at[1] and a.at[0]<b.at[0])
 	entrances.sort_custom(func(a,b):return a.at[0]<b.at[0])
 	for w in entrances:
 		var x:=int(w.at[0])
 		var y:=int(w.at[1])
 		var to:=vec(w.to.at)
+		var caption:="皇家合众号·%02d 号舱" % (rooms.find(w)+1)
 		if x==14:
 			seek(15,16)
 			await photo("port")
@@ -47,6 +54,8 @@ func inspection(late:bool)->void:
 				if x in [4,19,34,45]:
 					resume()
 					await photo("cabin-%d-%d"%[x,y])
+				if world.display_name()!=caption:
+					report("berth label "+str([caption,world.display_name()]));return
 				await camera_room(to)
 				compartments_seen+=1
 				var saw:=false
@@ -63,9 +72,16 @@ func inspection(late:bool)->void:
 				if not saw:report("unoccupied berth");return
 			pass_at(to.x+side,to.y,D,52,x,y+1)
 			if world.cam.zoom.x>=2.:report("cabin zoom on deck");return
+			if world.display_name()!="皇家合众号":report("berth label stayed on deck");return
 			cabin_returns+=1
 	pass_at(29,28,D,39,18,16)
 	if not issues.is_empty():return
+	resume()
+	if world.player_pos!=Vector2i(18,16) or not world._npc_at(world.player_pos).is_empty():report("dock reload");return
+	await photo("returned")
+	if not seek(18,15):return
+	resume()
+	if world.player_pos!=Vector2i(18,15) or not world.can_step(D):report("old corner no longer exits");return
 	if not seek(17,16):return
 	resume()
 

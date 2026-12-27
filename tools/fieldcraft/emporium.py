@@ -67,6 +67,29 @@ def vending(d,x,y):
     d.point((r-3,v+5),fill="#a1ed89")
 
 
+def confections(d):
+    # From west to east: fresh fruit, iced pastries, baked crackers.
+    # The counter to the north has an empty tray, matching the vendor.
+    d.rectangle((306,93,317,110),fill="#bc8456",outline=INK)
+    d.rectangle((308,95,315,108),fill="#85504a",outline=GOLD)
+    for start,y,palette in ((82,192,("#de5464","#8fbe55","#9359b3")),
+                            (224,192,("#f79caf","#e59643","#9983d2")),
+                            (304,160,("#d38a3f",)*3)):
+        d.rounded_rectangle((start,y-3,start+29,y+7),2,fill="#f5ce96",outline="#80444b")
+        for i,color in enumerate(palette):
+            x=start+i*9+2
+            d.ellipse((x,y-3,x+7,y+4),fill=color,outline=INK)
+            if start==82:
+                d.line((x+2,y-6,x+4,y-3,x+7,y-5),fill="#51895b",width=2)
+                d.point((x+2,y),fill=PALE)
+            elif start==224:
+                d.line((x+1,y,x+3,y+1,x+5,y-1),fill=PALE,width=2)
+                d.point((x+4,y-2),fill="#c35a52")
+            else:
+                d.rectangle((x+2,y,x+5,y+3),fill="#535449")
+                d.point((x+3,y-1),fill=PALE)
+
+
 def shop_floor(code,theme,items,counters,mats,move=None):
     basement=code=="b1f";top=code=="5f"
     # Four blocked sides at the base become a two-flight well and
@@ -92,6 +115,7 @@ def shop_floor(code,theme,items,counters,mats,move=None):
         if not basement:stairs(d,7,True,True)
         if not top:stairs(d,11 if basement else 12,False,False)
         if basement:
+            confections(d)
             for x in (7,8):leaf(d,x,9,2)
         if top:
             leaf(d,10,9,1)

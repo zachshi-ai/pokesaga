@@ -38,41 +38,59 @@ def shutter(pic,d,theme):
 def warehouses(p):
     late=p.region=="b2"
     n=p.data["unova_zone_id"]
+    from .workbench import warehouse
+    def fitted(pic,d,theme):
+        if n in (22,23,24):shutter(pic,d,theme)
+        warehouse(pic,n)
     if n==21:
         inside(p,4,4,24,"画室主人","有人喜欢画山，有人喜欢画海。我画的全是窗外那些废旧的铁轨。")
         dress(p,"七宝市·旧仓画室",(1,3,10,9),5,(3,4,8,8),
               [("gallery",1,3,3),("work",8,3,3),("tea",5,7,2),("books",1,8,2),("leaf",10,9)],
-              "长卷上，铁轨穿过仓库门前，向远处的森林延伸。")
+              "长卷上，铁轨穿过仓库门前，向远处的森林延伸。",details=fitted,spawn=(6,9))
     elif n==22:
         if late:inside(p,6,7,31,"设计师","旧仓库的后门还通着楼梯。从那里下去就是博物馆门前的路。")
         dress(p,"七宝市·印染作坊",(1,2,11,9),3,(3,4,8,8),
               [("gallery",1,2,3),("work",5,5,3),("tank",1,5,2),("drawers",9,9,3),
                ("leaf",1,9),("leaf",11,5),("books",5,2,2)],
               "同一卷布浸染了三次，紫色从明到暗，有了山的轮廓。",
-              service=[("学徒","右上角的卷帘门直通外楼梯，布晾干后就从那边收回来。")],details=shutter)
+              service=[("学徒","右上角的卷帘门直通外楼梯，布晾干后就从那边收回来。")],details=fitted,spawn=(6,9))
     elif n==23:
         if late:inside(p,6,5,19,"陶工","转盘一响，小家伙们就围过来看。")
         dress(p,"七宝市·陶艺仓",(1,2,11,9),0,(4,4,8,8),
               [("stove",1,2,3),("drawers",6,2,3),("tea",2,6,2),("tea",8,5,2),
                ("leaf",11,9),("leaf",1,9),("books",11,6,1)],
               "窑上的计时器刚刚走完。里头的一炉杯子需要慢慢冷却。",
-              service=[("陶工","大件从正门搬，小东西从东边的楼梯拿出去就行。")],details=shutter)
+              service=[("陶工","大件从正门搬，小东西从东边的楼梯拿出去就行。")],details=fitted,spawn=(6,9))
     elif n==24:
         # Staff change between visits. Keep the shop on the same side
         # of the counter; the visiting tutor takes the southeast table.
         p.data["merchant_facing"]="down"
         for a in p.data["unova_cast"]:
             if a["local_id"]==(2 if late else 3):a.update(at=[4,3],facing="down")
+            elif late and a["local_id"]==3:a.update(at=[3,8],facing="down")
+            elif not late and a["local_id"]==1:a.update(at=[2,6],facing="right")
+        # The original shopkeeper was also materialised as an ambient
+        # character near the door. Use the visitor's real slot there, so
+        # opening the shop does not leave a second clerk in the aisle.
+        for resident in p.npcs:
+            k=int(resident.get("unova_local_id",-1))
+            if k==(2 if late else 3):k=3 if late else 2
+            if k<0:continue
+            a=next(row for row in p.data["unova_cast"] if row["local_id"]==k)
+            resident.update(at=a["at"],facing=a["facing"],unova_local_id=k,
+                unova_gfx=a["model"],local_id="unova_ambient_"+str(k))
+            if not late and k==2:
+                resident.update(name="少年",lines=["我常来这儿找画画的颜料。上次买的那块蓝碎片还没用完。"])
         dress(p,"七宝市·仓库商铺",(1,2,11,9),4,(3,4,9,8),
               [("drawers",1,2,3),("books",6,2,3),("register",3,4,3),("tea",7,6,3),
                ("leaf",11,5),("leaf",1,9)],
               "一排整齐的小抽屉，里面分门别类地收着各色碎片。",
-              service=host(["楼梯和正门都开着，从哪边来都方便。","货架上从没缺过小玩意儿。"],"常客"),details=shutter)
+              service=host(["楼梯和正门都开着，从哪边来都方便。","货架上从没缺过小玩意儿。"],"常客"),details=fitted,spawn=(6,9))
     elif n==25:
         dress(p,"七宝市·铁路人家",(2,2,11,9),2,(3,4,8,8),
               [("chart",3,2,3),("stove",8,2,3),("tea",4,6,2),("sofa",9,8,3),("leaf",11,4),("leaf",2,9)],
               "一张泛黄的旧车票就钉在铁路图的尽头。",
-              service=host(["小时候，家里的窗户总给经过的列车震得咯吱响。","改成房子后，我们还留着一小段旧铁轨。"]))
+              service=host(["小时候，家里的窗户总给经过的列车震得咯吱响。","改成房子后，我们还留着一小段旧铁轨。"]),details=fitted,spawn=(6,9))
     else:
         dress(p,"七宝市·仓库咖啡馆",(1,2,11,14),5,[(6,3,10,11),(2,10,5,13)],
               [("gallery",1,2,3),("stove",5,2,2),("books",9,2,3),("register",1,7,3),
@@ -80,7 +98,7 @@ def warehouses(p):
                ("leaf",11,13),("leaf",1,10),("tank",10,7,2)],
               "旧货站变成咖啡馆的那天，大家在这块招牌前拍了张合影。",
               service=host(["咖啡豆一磨开，整条街都能闻到香气。","我喜欢靠窗的座位。","小杯子是东面的陶艺仓烧的。",
-                            "店里很暖，舍不得走。","杯垫印着铁路的图案。","刚出炉的点心真香。","想再来一杯。"],"客人"))
+                            "店里很暖，舍不得走。","杯垫印着铁路的图案。","刚出炉的点心真香。","想再来一杯。"],"客人"),details=fitted,spawn=(6,14))
 
 
 @each([111,262,414],[111,605])
@@ -94,7 +112,7 @@ def destinations(p):
         dress(p,"村庄桥·桥下小屋",(3,3,16,13),1,(6,6,12,11),
               [("chart",4,3,4),("tank",12,3,4),("work",4,6,3),("sofa",11,7,3),("tea",11,9,2),
                ("bed",3,11),("leaf",16,6),("books",14,12,3),("leaf",10,13)],
-              "桥的剖面图上，细线从桥面两旁绕到下方的两段河岸。",details=east_exit)
+              "桥的剖面图上，细线从桥面两旁绕到下方的两段河岸。",details=east_exit,spawn=(15,9),zoom=1.63)
     elif n==414:
         # On the mansion's upper gallery the collector takes an offer
         # directly across the narrow front edge of his writing desk.
@@ -121,14 +139,21 @@ def destinations(p):
               "出行指引  ·  "+directions,service=host([directions,"风向变了，跑道上的风向袋也转了个身。",
                 "安检时请把包里的东西放到盘子里。","这里能看见停机坪。","等人的时候我喜欢看飞机起降。",
                 "机舱里很凉，带件外套吧。","我怕错过广播，选了离屏幕最近的座位。","飞行计划会随天气调整。"],"旅客"),
-              details=departures,zoom=1.4)
+              details=departures,zoom=1.4,spawn=(14,23))
 
 
 def east_exit(pic,d,theme):
+    from .workbench import blueprint
+    from .hearthpieces import papers
     stair(d,16,9,True)
+    blueprint(d,88,98)
+    papers(d,183,147,"#517b91",True)
 
 
 def departures(pic,d,theme):
+    from .hearthpieces import plane
+    d.rounded_rectangle((213,336,251,358),4,fill="#385175",outline="#91bdca")
+    plane(d,231,347,PALE,GOLD)
     a,v=12*16+2,14*16-9
     d.rectangle((a,v,a+75,v+19),fill="#223a51",outline=INK)
     for j in range(3):
@@ -179,6 +204,8 @@ def curators(p):
         p.art["unova_marks"]="fossil"
     for visitor in p.npcs+p.data["unova_cast"]:
         if visitor["at"]==[20,16]:visitor.update(at=[18,17],facing="right")
+        # Move the second guide clear of the greeter and the fossil desk.
+        if visitor["at"]==[9,25]:visitor.update(at=[7,20],facing="right")
     parts=[("chart",4,2,3),("books",17,2,4),("leaf",8,3),("leaf",16,3),
            ("gallery",4,7,3),("gallery",18,7,3),("leaf",3,9),("leaf",21,9),
            ("sofa",4,10,3),("sofa",18,10,3),("leaf",5,13),("leaf",19,13),
@@ -197,7 +224,9 @@ def curators(p):
                        "博物馆后面是藏书室。","真想知道它们生活的年代是什么样。",
                        "我今天特意来看骨架。","书可以借阅，展品可不能带走。",
                        "每个展台都有自己的说明牌。"],"观众"),
-          details=gallery,zoom=1.25)
+          details=gallery,zoom=1.25,spawn=(12,25))
+    # Show the central fossil above the aisle when entering from Nacrene.
+    p.art["field_framing"]["views"]=[[12,26,12,6,39,1.11]]
     # Lateral counters keep restoration and the one-time fossil gift
     # out of the middle of the theft scene in both chapters.
     p.data["unova_anchors"].update(side1=[6,24],side2=[18,24])
@@ -222,6 +251,8 @@ def catalog(pic,d,theme):
                 cabinet(d,x,y,4,x+y)
             for j in (u+4,u+58):
                 d.rectangle((j-2,v+10,j+2,v+13),fill="#eee2a3",outline=WOOD)
+    from .arena_inlays import bookplates
+    bookplates(d)
     for u in (83,211):
         d.rectangle((u-9,370,u+9,381),fill="#826256",outline=INK)
         d.ellipse((u-8,356,u+8,372),fill="#afa597",outline=INK)
@@ -248,7 +279,7 @@ def study(p):
     dress(p,"七宝市·藏书室" if late else "七宝市道馆·藏书室",(1,1,17,29),5,
           [(8,2,10,28)],parts,text,subjects=shelves,
           # The moving book is an event trigger, not a person.
-          skip={(11,10)},details=catalog,zoom=1.28,
+          skip={(11,10)},details=catalog,zoom=1.28,spawn=(9,28),
           service=host(["找书的时候别忘了翻翻书里夹着的字条。","你要找的那本书，或许正在别人手里。"],"读者"))
 
 
@@ -256,9 +287,22 @@ def study(p):
 def director(p):
     late=p.region=="b2"
     if late:inside(p,5,10,74,"助理","馆长把研究成果都留在这儿了。你可以慢慢看。")
+    def fossil(pic,d,theme):
+        from math import cos,sin
+        # Chambers of an ammonite in the weave of the rug.
+        u=5*16+8;v=13*16+6
+        d.ellipse((u-30,v-35,u+30,v+33),fill=theme[2])
+        d.ellipse((u-27,v-27,u+27,v+27),outline=theme[3])
+        d.ellipse((u-24,v-24,u+24,v+24),outline=GOLD)
+        for i in range(3,102):
+            t=i/9;r=1+i*.18;x=u+round(cos(t)*r);y=v+round(sin(t)*r)
+            if i>3:d.line((x0,y0,x,y),fill=PALE,width=2)
+            if i%6==0 and i>36:
+                d.line((x,y,u+round(cos(t-.16)*(r-9)),v+round(sin(t-.16)*(r-9))),fill=GOLD)
+            x0,y0=x,y
     dress(p,"七宝博物馆·馆长研究室",(1,2,9,19),1,[(3,7,7,16)],
           [("chart",2,2,3),("books",7,2,3),("desk",4,5,3),("leaf",2,7),("leaf",8,7),
            ("books",1,10,2),("books",8,10,2),("sofa",1,15,2),("sofa",8,15,2),("leaf",9,18),("leaf",1,17)],
           "很多年前，海水在这一带退去，在岩石中留下层层印记。",
           subjects=[((4,5),"研究日志里夹着一张手绘的馆藏分布图，入口的左侧标着一颗小星星。")],
-          upper=False,pads=[],zoom=1.45)
+          upper=False,pads=[],zoom=1.45,spawn=(4,18),details=fossil)

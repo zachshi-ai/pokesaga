@@ -102,13 +102,14 @@ def skaters(p):
 def planners(p):
     upper(p,"南侧大道办公楼・制图室",7)
     room(p,(5,7,8,10),(8,5,18,13),(9,14,15,14),(12,4,16,5),
-        tone=0,windows=[(13,4,3),(9,5,2)])
+        tone=0,windows=[(9,5,2)])
     rug(p,(10,8,16,12),pattern=1)
     furniture(p,("chart",12,4,5),("green",9,5),("green",18,5),("green",18,13),
          ("green",5,10),("work",8,12,2),("shelf",17,8,2),("desk",12,10,3),
          ("seat",11,10),("seat",15,10),("shelf",11,14,4))
     resident(p,13,9,"scientist","制图员","从楼下沿着喷泉北边的小路走，出关口能去５号道路。",D)
     resident(p,9,8,"clerk","绘图助手","平行滑行，看上去像是两根笔直的铅笔一起在纸上划过。",R)
+    note(p,14,10,"制图员正用圆规量环城大道的半径。尺子下压着一张试画的街区图。")
     note(p,14,4,"密阿雷道路图　大街顺着城外圈走。要去对面，走棱镜塔脚下的广场会近一些。")
     p.linking([(6,7),(12,8),(14,5),(13,11),(9,11)])
 
@@ -239,7 +240,7 @@ def budo(p):
     furniture(p,("chart",8,5,3),("shelf",14,6,3),("green",6,6),("green",6,13),
         ("green",17,6),("green",17,13),("tea",7,10,2),("sofa",14,12,3),("display",15,9,2))
     resident(p,11,9,"clerk","管理员","道场在三楼。经过二楼的走廊，往左接着上。那层已经空了好久。")
-    resident(p,14,11,"camper","学徒","二楼没开灯，怎么有人在走动？脚步还特别轻……",R)
+    resident(p,15,13,"camper","学徒","二楼没开灯，怎么有人在走动？脚步还特别轻……",L)
     note(p,15,9,"道场守则　进门收起滑轮鞋。请从练习场两边绕行。")
     p.linking([(11,16),(11,11),(15,10),(18,7)])
 
@@ -280,7 +281,7 @@ def press(p):
     p.data["name"]="密阿雷出版社"
     pin(p,spawn=(11,18))
     room(p,(5,6,18,16),(7,17,15,18),(10,19,12,20),(9,4,15,6),(19,10,21,14),
-         tone=0,floor="promenade",windows=[(6,6,2),(10,4,4),(16,6,2)])
+         tone=0,floor="promenade",windows=[(6,6,2),(16,6,2)])
     rug(p,(9,15,13,18),(7,7,16,10),(18,11,20,14),pattern=1)
     desk(p,11,14)
     furniture(p,("work",10,4,4),("green",5,6),("green",18,6),
@@ -290,6 +291,9 @@ def press(p):
     guide(p,11,13,"news","woman","三色堇","把今天路上遇到的人写进报道里，就能带读者走遍全城。")
     resident(p,9,7,"man","校对员","每次排完版都要跟着报道走一遍。桥这边和桥那边可不能写反。")
     resident(p,17,10,"woman","记者","地图旁是今天采访的几个地方。去过的街区，可以拜托三色堇带路。",R)
+    from .craft_tables import pressroom
+    p.depth.append(pressroom)
+    note(p,11,4,"油墨还在滚筒上。新印出来的头版提到了棱镜塔。")
     note(p,20,10,"采访地图上，出版社和ＩＤ抽奖中心用一条笔直的线连起来。往东走就到。")
     note(p,6,15,"密阿雷通讯　「车站大道有个小测验，不妨带上最熟悉的三位伙伴去试试。」")
     p.linking([(11,19),(11,15),(6,16),(20,11),(11,9),(11,5)])
@@ -311,6 +315,8 @@ def lottery(p):
             u=7*16+8+(x-2)*11
             d.ellipse((u-5,59,u+5,69),fill=["#e48461","#e7c450","#59ac7e","#5faacb","#9d76c3"][x],outline=INK)
             d.line((u-2,62,u,62),fill=PALE,width=2)
+        from .craft_tables import raffle
+        raffle(d)
     p.depth.append(marquee)
     guide(p,7,8,"numbers","clerk","抽奖员","看一看今天的幸运号码？")
     resident(p,11,11,"gentleman","客人","换来的伙伴还记得原先的训练家编号。可以用它试试运气。",L)

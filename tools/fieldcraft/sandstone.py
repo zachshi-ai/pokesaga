@@ -159,6 +159,7 @@ def fold(pic,p,is_gate):
                     oy=v+(15 if dy>0 else 0) if dy else v+a
                     d.line((ox,oy,ox-dx*w,oy-dy*w),fill=edge)
                     d.point((ox-dx*(w+1),oy-dy*(w+1)),fill=glow)
+    sandbanks(p,pic,sand,distance)
     if not is_gate:
         # Low, mostly buried paving stays passable. Colonnade stands on
         # either side of the old road, never on the quicksand or the gates.
@@ -324,6 +325,12 @@ def ruins(p):
               (59,31,16),(63,31,16),(54,35,13),(68,35,14),(45,41,27),(41,41,11)]
     ropes=[(18,20,24),(25,29,23),(35,39,39),(46,48,39),(61,66,20),(67,69,38),
            (78,82,43),(44,47,47),(82,84,77)]
+    # A broken western wall, an isolated column beyond the north hollow
+    # and the two fragments flanking the southeast rest stop. All lie off
+    # the deep-sand mask and clear the trainers and hidden objects.
+    dryposts.extend([(33,56,11),(39,56,15),(38,59,10),(72,55,19),(73,57,8),
+                     (44,78,10),(47,78,19),(62,79,13),(53,60,15),(74,67,13)])
+    ropes.extend([(34,36,56),(59,62,42),(71,72,57),(48,50,78)])
     reserved=[]
     for x,y,h in dryposts:reserved.append((x,y,x,y))
     for x,r,y in ropes:reserved.append((x,y,r,y))
@@ -409,3 +416,76 @@ def basin(p):
         for n in p.npcs:
             if n["at"]==[75,48]:n["road_service"]="dig"
     snug(p,pad=(5,7,5,5))
+
+
+def sandbanks(p,pic,sand,distance):
+    """Apply wind ripples to the sandy plots. A deep tile always keeps
+    its centre stripe. At the rim, shade changes within three pixels
+    of the step test, even at the inside corners of a safe island."""
+    arr=np.array(pic)
+    def zoom(s):return s.repeat(16,0).repeat(16,1)
+    kind=zoom(sand)
+    deep=kind==1
+    loose=kind==0
+    clear=loose|(kind==2)
+    y,x=np.ogrid[:pic.height,:pic.width]
+    wind=(x*.043+y*.031+1.6*np.sin(.008*x-.013*y))
+    ridges=(np.sin(wind*1.6)+np.cos(wind*.52)-.45*np.sin(wind*3.1))
+    phase=y+np.int16(5*np.sin(wind*.6)+1.85*np.sin(wind*1.25)+4*np.sin(x*.01+y*.017))
+    grit=((x*31+y*53+x*y)%43)
+    light=(grit<4).astype(np.int16)*7-(grit>36).astype(np.int16)*5
+    def tint(where,colors,delta):
+        base=delta[where].astype(np.int16)
+        for j,c in enumerate(colors):arr[:,:,j][where]=np.uint8(np.clip(c+base,0,255))
+    k=ndimage.uniform_filter(deep.astype(np.float32),size=15)
+    lip=(k>.52+.19*np.sin(wind*2.1)+((grit%5)-2)*.026)&(deep|clear)
+    ground=(deep|clear)&~lip
+    # Several different windward slopes in the large fields. Short,
+    # thin ripples form the encounter cue, none on the safe route.
+    warp=light+np.rint(ridges*5)
+    dusk=np.where((phase%9==1)&(grit<40),-13,np.where((phase%9==2)&(grit>4),16,0))
+    dusk=np.where((ridges<-.44)&(phase%18<7),dusk*.2,dusk)
+    tint(lip,(228,163,90),warp+dusk)
+    paths=ndimage.uniform_filter((kind==2).astype(np.float32),size=17)
+    tint(ground,(241,202,126),warp*.69+paths*13)
+    inner=lip&~ndimage.binary_erosion(lip,iterations=2)
+    outside=(~lip)&ground&ndimage.binary_dilation(lip,iterations=2)
+    tint(inner,(198,128,72),warp*.81)
+    tint(outside,(255,221,143),warp*.8)
+    cliff=zoom(distance>1)
+    waves=6*np.sin(wind*.9)+4*np.sin(wind*.43)
+    tint(cliff,(210,145,83),light+waves)
+    # Long banks beyond the playable area point in the same prevailing
+    # direction as the ripples, with a brighter crest and a lee shadow.
+    for a in (0,39):
+        size=np.int32(y+9*np.sin(.02*x+.011*y)+.033*x+a)%113
+        wave=cliff&(size<15)
+        if a:wave&=ridges>.5
+        tint(wave,(210,145,83),light+waves+np.where(size<3,20,1.15*(size-15)))
+    pic.paste(Image.fromarray(arr))
+    d=ImageDraw.Draw(pic)
+    # Diagonal toe and heel prints link the tents. Only every fourth
+    # pace survives a gust. Never stamp a print on a hazard or a wall.
+    for u,v in sorted(coords((sand==2)&p.dry)):
+        if not (0<u<p.w-1 and 0<v<p.h-1) or (u+v*3)%4 or not ((u+v)%9):continue
+        if sand[v-1,u]==sand[v+1,u]==2:i,j=1,0
+        elif sand[v,u-1]==sand[v,u+1]==2:i,j=0,1
+        else:continue
+        if speckle(u,v,9)%2:continue
+        x=u*16+8;y=v*16+8
+        for a,b in ((-2,-4),(2,3)):
+            s=x+a*i+j*b;t=y+a*j+i*b
+            d.line((s-j,t-i,s+j,t+i),fill="#edbc6c",width=2)
+            d.point((s-3*j,t-3*i),fill="#edbc6c")
+    # Small broken ridges and desert plants on *blocked* sand only.
+    for x,y in sorted(coords(distance>1)):
+        z=speckle(x,y,14)
+        if z%21==3 and (x+y)%2:
+            (agave if z%5<2 else boulder)(d,x*16+8,y*16+13,z)
+            if distance[y,x]>=3 and z%3==0:boulder(d,x*16-9,y*16+8,z)
+    for x,y in sorted(coords((sand==0)|(sand==2))):
+        n=speckle(x,y)
+        if n%25>0:continue
+        u=x*16;v=y*16+6
+        d.line((u+1,v+3,u+6,v+3,u+8,v+2,u+14,v+2),fill="#d5a264")
+        d.line((u+7,v+4,u+9,v+3,u+13,v+3),fill="#ffdf97")

@@ -71,6 +71,27 @@ def ticket(r,x,y):
     r.paint(punch,x+2,y,r.theme)
 
 
+def platform_walk(d,theme,door_x,stop,h):
+    """A brass strip and chevrons face the platform, never a counter."""
+    l=door_x*16+8;r=stop[0]*16+8
+    a=(h-5)*16;b=6*16
+    for y in range(b,a,2):
+        u=round(r+(l-r)*(y-b)/(a-b))
+        for s in (-1,1):
+            x=u+8*s
+            d.line((x,y,x,y+1),theme[1],3)
+            d.line((x,y,x,y+1),GOLD)
+        if (y-b)%18==6:
+            d.line((u-4,y+2,u,y-2,u+4,y+2),theme[1],3)
+            d.line((u-3,y+2,u,y-1,u+3,y+2),PALE)
+    v=4*16+8
+    d.rounded_rectangle((r-10,v-10,r+10,v+7),3,theme[3],INK)
+    for i in (r-7,r+1):d.rectangle((i,v-7,i+6,v-1),theme[1])
+    for i in (r-5,r+6):
+        d.line((i,v+2,i,v+3),PALE,3)
+        d.line((i,v+8,i,v+10),INK,3)
+
+
 def hall(p,theme,door_x,stop,window,till,board,floor):
     w,h=p.w,p.h
     p.data["hoenn_art"]["field_framing"]={"zoom":1.6 if w<24 else 1.48}
@@ -81,7 +102,8 @@ def hall(p,theme,door_x,stop,window,till,board,floor):
     p.feature(lambda im:rail_window(im,window,window+9,theme))
     r.paint(clock,window*16+80,20)
     r.mat((door_x-1,h-5,door_x+1,h-3),1)
-    r.mat((stop[0]-1,3,stop[0]+1,5),2)
+    r.mat((stop[0]-1,3,stop[0]+1,5),0)
+    r.paint(platform_walk,theme,door_x,stop,h)
     ticket(r,*till)
     info(r,*board)
     return r

@@ -35,9 +35,19 @@ def on_air(p,x,y):
     effect(p,frames,x,y,[21,29],0)
 
 
+def easel(d,x,y):
+    a=x*16;b=y*16
+    for i in (a+3,a+12):
+        d.rectangle((i-2,b,i+2,b+14),WOOD,INK)
+        d.line((i-1,b+3,i-1,b+13),GOLD)
+    d.rectangle((a-6,b+5,a+21,b+8),WOOD,INK)
+    map_print(d,x,y-.5)
+    d.line((a-5,b+7,a+20,b+7),GOLD)
+
+
 def chart(r,x,y):
     r.block(x,y,x,y)
-    r.paint(map_print,x,y)
+    r.paint(easel if y>4 else map_print,x,y)
     r.p.objects=[o for o in r.p.objects if o["kind"]!="wall_map"]
     r.p.objects.append(dict(kind="wall_map",at=[x,y],native_fixture=True))
 
@@ -191,7 +201,9 @@ def lab(p):
     r.entry(7,15)
     # The Pokédex meeting, the alarm, and the stolen-pieces scene
     # have three different casts. The path to each is left open.
-    r.mat((4,4,10,8),2,JADE)
+    from .moorland import threads
+    r.mat((4,4,10,8),0,JADE)
+    r.paint(threads,120,104,"survey")
     r.mat((7,12,9,14),1)
     r.mat((13,5,20,13),3,DENIM)
     r.library(1,3,3)

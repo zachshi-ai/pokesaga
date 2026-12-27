@@ -65,6 +65,7 @@ func tour(period:String)->void:
 		world.finish_walk()
 		world.running=true
 		months+=1
+		if month in [1,4]:await field_view(era+"-spring-"+str(month))
 		if late and month==1:
 			seek(35,9)
 			collect(35,8,"TM36")
@@ -85,6 +86,7 @@ func tour(period:String)->void:
 			continue
 		drift(39,58)
 		seek(50,58)
+		if month==4:await field_view(era+"-slope")
 		leave(Vector2i.UP,era+"_zone_118",5,8)
 		leave(Vector2i.DOWN,"icirrus",50,58)
 		seek(45,57)
@@ -120,8 +122,8 @@ func run()->void:
 	game._close_all_dialogs()
 	game.save_data.party=[load("res://core/party.gd").make(130,55,[33,57,127])]
 	world=game.world
-	tour("bw")
-	if issues.is_empty():tour("b2")
+	await tour("bw")
+	if issues.is_empty():await tour("b2")
 	Save.clear_test_slot()
 	if months!=24 or slopes!=6 or hops!=12 or found!=3 or transitions!=12 or melt!=72 or resumes!=2:report("incomplete circuit")
 	print("UNOVA SNOW ", "PASS" if issues.is_empty() else "FAIL", " steps=",steps,

@@ -383,14 +383,18 @@ def collapse(p,x,y,width,floors,lean):
         d=ImageDraw.Draw(im)
         u=x*16;v=y*16+14
         ink="#392e43"
+        finish=(x+width)%4
+        if x in (14,44):finish=1
         for i in range(floors):
             b=v-i*16
             shift=i*lean
-            l=u+5+max(shift,0)
-            r=u+width*16-6+min(shift,0)
+            cut=max(0,i-floors//2+1) if finish==1 else 0
+            l=u+5+max(shift,0)+cut*8
+            r=u+width*16-6+min(shift,0)-cut*5
             light=["#a56956","#ad805d","#95635a"][(width+i)%3]
             d.rectangle((l,b-16,r,b-1),fill="#674557",outline=ink)
             for n in range(l+4,r-13,13):
+                if finish==1 and (n//13+i)%3==0:continue
                 seed=speckle(i,n,p.salt)
                 c="#211f34" if seed%4 else "#5a5b69"
                 d.rectangle((n,b-13,n+11,b-3),fill=c,outline=ink)
@@ -406,12 +410,26 @@ def collapse(p,x,y,width,floors,lean):
             for n in range(l+1,r,39):
                 d.line((n,b-15,n,b-3),fill="#96645e",width=3)
                 d.line((n,b-14,n,b-7),fill="#cd9e71")
-        for n in range(l+1,r-5,9):
+        for n in range(l+1,r-5,9+finish*5):
             a=b-16-speckle(n,x)%21
             d.rectangle((n,a,n+5,b-15),fill="#775053",outline=ink)
             d.line((n+1,a+1,n+1,b-16),fill="#c18d68")
             if n%3:d.line((n+3,a,n+3,a-7,n+8,a-14),fill=ink)
-        mid=(l+r)//2
+        if finish==2:
+            # Split warehouse roof with a bent gutter and an old water tank.
+            s=l+4
+            d.rectangle((l,b-21,r,b-16),fill="#76666b",outline=ink)
+            d.line((l+2,b-20,r-4,b-20),fill="#c3a785")
+            d.rectangle((s,b-37,s+19,b-21),fill="#597176",outline=ink)
+            for v0 in (b-33,b-25):d.line((s+1,v0,s+18,v0),fill="#baa88b",width=2)
+            d.ellipse((s,b-40,s+19,b-34),fill="#859091",outline=ink)
+        if finish in (1,3):
+            a=l+6 if finish==1 else r-30
+            d.polygon([(a,b-15),(a+25,b-17),(a+22,v-4),(a+2,v-7)],fill="#544955",outline=ink)
+            for j in range(b-11,v-11,9):
+                d.line((a+5,j,a+19,j-2),fill="#956c5f",width=3)
+                d.line((a+5,j+1,a+19,j-1),fill="#c28e68")
+        mid=(l+r)//2 + (finish-1)*3
         d.polygon([(mid-5,b-17),(mid+6,b-17),(mid-7,b+9),(mid,b+18),(mid-19,b+35),
                    (mid-25,b+31),(mid-7,b+18),(mid-15,b+7)],fill=ink)
         for j in range(3):
@@ -452,7 +470,8 @@ def hollow(p):
     p.object("broken_sign",(17,14),(29,12),(37,30),(46,31))
     p.object("crate",(20,29),(28,34),(48,25))
     p.object("reactor",(32,11))
-    p.prop("pipes",(40,25))
+    p.prop("pipes",(40,25),(22,10))
+    p.prop("boulder",(24,26),(40,35))
     p.prop("boulder",(9,23),(10,31),(16,29),(21,32),(29,17),(34,21),(33,35),(45,21),(50,34))
     p.prop("ore",(46,28),(39,31),(29,26),(24,19),(8,15),(13,11),(35,17))
     return_gate(p,42,31,STEEL)
@@ -524,6 +543,7 @@ def crossroads(p):
     p.lane(2,(42,33),(42,40),(25,40),(22,37),k="shell")
     p.lane(2,(23,35),(26,38),(26,40),k="dunes")
     p.lane(3,(24,40),(41,40),k="shell")
+    p.lane(3,(22,38),(25,40),k="dunes")
     crossing(p,26,40,40,style="piling",surface="plank")
     p.box("limestone",(28,19,36,25))
     medallion(p,32,25,4,IRIS,"four",bed="slate")
@@ -533,6 +553,17 @@ def crossroads(p):
     p.rail("iron",(26,27),(28,27))
     p.rail("iron",(36,27),(38,27))
     p.rail("iron",(28,12),(36,12))
+    # The cross-shaped platform has four labelled stone sills. These
+    # covers are flush, including where the routes cross the tidal edge.
+    def sills(im):
+        d=ImageDraw.Draw(im)
+        for x,y,col in ((26,15,JADE),(38,15,ICE),(27,32,AMBER),(37,32,ROSE)):
+            u=x*16+8;v=y*16+8
+            for half,c in ((13,col[0]),(11,col[2]),(9,col[4])):
+                d.rectangle((u-half,v-23,u+half,v+23),fill=c)
+            for i in (-13,0,13):
+                d.polygon([(u-6,v+i),(u,v+i+4),(u+6,v+i),(u,v+i-4)],fill=col[3],outline=col[0])
+    p.feature(sills)
     p.object("amethyst",(27,18),(37,18),(27,31),(37,31))
     p.object("crystals",(24,27),(40,27),(26,12),(38,12))
     p.object("vortex",(32,11))

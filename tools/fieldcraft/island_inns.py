@@ -10,8 +10,26 @@ from .domestic import stock
 from .island_care import drinks
 
 
+def keys(d,x,y,stop):
+    # Road number on the wooden key rack.
+    a,b=16*x+8,16*y+5
+    d.rectangle((a-13,b-9,a+13,b+8),fill="#755048",outline=INK)
+    d.rectangle((a-11,b-7,a+11,b+6),fill="#f2daa2",outline=WOOD)
+    for i,glyph in enumerate(stop):
+        u=a-(5 if len(stop)>1 else 1)+i*8
+        digit={"1":("010","110","010","010","111"),"2":("111","001","111","100","111"),
+               "3":("111","001","111","001","111"),"8":("111","101","111","101","111")}[glyph]
+        for j,row in enumerate(digit):
+            for k,v in enumerate(row):
+                if v=="1":d.rectangle((u+2*k-1,b+2*j-5,u+2*k,b+2*j-4),fill="#7a363f")
+    for i in (-8,1,9):
+        d.ellipse((a+i-2,b+8,a+i+1,b+11),fill=GOLD,outline=INK)
+        d.line((a+i-1,b+11,a+i-1,b+15,a+i+1,b+15),fill=WOOD,width=2)
+
+
 def rest_desk(p,r,x,y,phrase,person="旅馆老板"):
     r.desk(x-2,y+1,5,kind=1)
+    if p.id.startswith("alola_motel_"):r.paint(keys,x+2 if x<10 else x-1,1,p.id.split("_")[-1])
     p.visitor(x,y,person,"clerk",phrase)
     p.npcs[-1].update(heal=True,lodging=True)
     p.points((x,y+2))
@@ -156,6 +174,7 @@ def dine(r,x,y):
 
 def server(p,r,x,y,coast=False):
     r.desk(x-2,y+1,5,kind=1)
+    if p.id.startswith("alola_motel_"):r.paint(keys,x+2 if x<10 else x-1,1,p.id.split("_")[-1])
     r.paint(donuts,x-2,y+1,2)
     r.paint(drinks,x+1,y+1,2)
     p.visitor(x,y,"水上餐厅店员" if coast else "牧场餐厅店员","woman","喝点什么？")
@@ -262,7 +281,19 @@ def paints(d,x,y,w):
 def atelier(p):
     r=House(p,(1,3,21,12),PLUM,[(2,4),(9,3),(16,4)],floor="teak")
     r.exit("seafolk",11,12)
-    r.mat((8,5,13,9),3,JADE)
+    r.mat((8,5,13,9),0,JADE)
+    def pigments(d):
+        a=176;b=120
+        d.ellipse((a-22,b-17,a+22,b+17),fill="#efd895",outline=WOOD)
+        d.ellipse((a+3,b-4,a+23,b+7),fill=JADE[1])
+        for ox,oy,c in [(-4,-10,"#d75e55"),(5,-11,"#ec964d"),(-14,-4,"#a5457f"),
+                        (7,11,"#f4ce5c"),(-4,10,"#47b07d"),(-13,6,"#528ad6")]:
+            d.ellipse((a+ox-3,b+oy-3,a+ox+3,b+oy+3),fill=c,outline=WOOD)
+            d.point((a+ox,b+oy-1),fill=PALE)
+        d.line((a-6,b+6,a+19,b-17),fill=WOOD,width=4)
+        d.line((a-6,b+5,a+17,b-17),fill="#d19452",width=2)
+        d.polygon([(a+15,b-17),(a+26,b-23),(a+20,b-13)],fill="#ab504c",outline=INK)
+    r.paint(pigments)
     r.mat((10,10,12,11),1)
     r.mat((2,5,6,8),0,PEARL)
     r.cot(18,5)
@@ -281,11 +312,25 @@ def atelier(p):
     p.stage(a_pink="story right",a_rainbow="guest1 down",a_fairy="guest2 left")
 
 
+def trace(d,x,y):
+    a=x*16+3
+    b=y*16+4
+    d.rounded_rectangle((a,b-18,a+43,b+5),2,fill="#788fa4",outline=INK)
+    d.rectangle((a+3,b-16,a+40,b),fill="#24516a",outline=INK)
+    for h,k in [(-4,"#81dcc6"),(-9,"#f4cb92")]:
+        d.line([(a+i,b+h+j) for i,j in [(4,0),(8,0),(12,-4),(15,2),(20,-2),
+                                       (23,1),(28,0),(30,-5),(35,1),(39,0)]],fill=k)
+    for i in (6,10,14):
+        d.rectangle((a+i,b+2,a+i+1,b+3),fill="#b5edee")
+
+
 def observatory(p,lab):
     theme=DENIM if lab else JADE
     r=House(p,(1,3,21,15),theme,[(3,3),(17,3)],floor="quay")
     r.exit("heahea" if lab else "16",11,15)
     r.mat((8,3,14,9),3)
+    from .island_halls import guide_line
+    guide_line(p,[(4,7),(6,7),(8,5),(11,5),(14,5),(16,7),(18,7)],"#b6e4fc" if lab else "#ecf8a8")
     r.mat((10,12,12,14),1)
     r.appliance(2,3,5,"work")
     r.appliance(16,3,4,"chart")
@@ -295,6 +340,10 @@ def observatory(p,lab):
     r.plants((1,3),(21,3),(1,14),(21,14),(9,14),(13,14),kind=0)
     r.desk(15,10,5,kind=2,service=False)
     r.desk(3,10,4,kind=1,service=False)
+    from .research_floor import samples
+    r.paint(samples,4,10,1 if lab else 0)
+    if lab:r.paint(trace,16,10)
+    else:r.paint(samples,16,10,0)
     p.object("capsule",(4,7),(18,7),depth=2)
     p.object("vortex" if lab else "reactor",(11,5),depth=2)
     r.read(17,10,"屏幕上的两条波形原本错开了半拍。裂缝出现的那一秒，它们重合了。" if lab else

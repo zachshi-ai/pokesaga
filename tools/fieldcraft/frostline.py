@@ -50,6 +50,8 @@ def trail(p):
 
 def glacier(p):
     trail(p)
+    from .relic import start
+    start(p,(26,78))
     y,x=np.indices(p.dry.shape)
     r=np.hypot((x-48)/17,(y-49)/21)
     forest=r>1.25+.08*np.sin(x*.8+y*.35)
@@ -134,6 +136,8 @@ def scenery(p,pic,core,forest):
                     d.line((a+dx,b+dy,a+dx+3,b+dy),fill="#927360" if wood else "#849fbe",width=2)
                     d.line((a+dx+1,b+dy,a+dx+3,b+dy),fill="#fad197" if wood else "#ffffff")
             canopy[b-16:b+2,a-8:a+10]=False
+    from .windbreaks import highland
+    highland(p,pic,~p.fixed,False)
     for w in p.warps:
         if w.get("source_warp","").startswith("ledge_"):
             lip(d,*w["at"],w["trigger"])

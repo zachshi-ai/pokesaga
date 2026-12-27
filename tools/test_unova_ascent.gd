@@ -69,6 +69,7 @@ func hop(x:int,y:int,d:Vector2i)->void:
 func approach()->void:
 	load_walk(zone(364),Vector2i(15,4))
 	leave(U,VICTORY,48,65)
+	await preload("walk_photo.gd").save(self,"arrival")
 	read_at(51,63,"up")
 	pass_at(48,62,U,215,12,39)
 	leave(D,VICTORY,48,62)
@@ -134,6 +135,7 @@ func ridge_walk()->void:
 	pass_at(12,6,R,225,6,12)
 	pass_at(8,4,L,226,17,16)
 	pass_at(13,21,D,VICTORY,44,16)
+	await preload("walk_photo.gd").save(self,"ridge")
 	take_loot(45,18)
 	slide(36,17,23)
 	take_loot(41,27)
@@ -154,6 +156,7 @@ func ridge_walk()->void:
 	pass_at(13,12,L,228,12,4)
 	pass_at(12,4,R,227,13,12)
 	pass_at(11,40,D,VICTORY,68,26)
+	await preload("walk_photo.gd").save(self,"east")
 	pass_at(68,26,U,227,11,40)
 	pass_at(13,12,L,228,12,4)
 	pass_at(6,4,L,226,20,5)
@@ -165,6 +168,7 @@ func ridge_walk()->void:
 	pass_at(9,9,D,VICTORY,53,6)
 	pass_at(47,6,U,"league",28,57)
 	leave(D,VICTORY,47,7)
+	await preload("walk_photo.gd").save(self,"outlook")
 
 func return_trip()->void:
 	if not issues.is_empty():return
@@ -209,8 +213,8 @@ func run()->void:
 	game._flags().merge({"u1_started":true,"u1_surf":true,"u1_hm_3":true,"u1_hm_4":true,
 		"u1_master_ball":true,"u1_last_rival":true},true)
 	for i in range(1,9):game._flags()["u1_badge_"+str(i)]=true
-	approach()
-	ridge_walk()
+	await approach()
+	await ridge_walk()
 	return_trip()
 	Save.clear_test_slot()
 	if mouths.size()!=19 or rooms.size()!=15 or glides!=8 or rock_moves!=3 or drops!=2:report("incomplete climb")

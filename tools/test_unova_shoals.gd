@@ -114,6 +114,7 @@ func try_shoals(equipped:bool)->void:
 		pass_at(24,49,L,"seaside_cave",29,10)
 	seek(22,15,true)
 	seek(14,48,true)
+	await preload("walk_photo.gd").save(self,"inlet")
 	pass_at(6,15,U,"21",14,49)
 	seek(13,0,true)
 	arrival(U,"humilau",13,63,true)

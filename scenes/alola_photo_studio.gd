@@ -9,7 +9,10 @@ const BGS={"海滩":"海边","花园":"树荫","夜空":"星光","究极空间":
 const CATALOG:={"海滩":["#93dadd","#e4efe0","#418eb0","#eed398"],"花园":["#b3ded2","#e9e8ce","#719867","#a3c58c"],"夜空":["#394667","#776693","#4d6076","#788193"],"究极空间":["#342b60","#86629b","#436479","#6f67a2"]}
 const STREETS={"可霓可灯塔":"cape","彩灯门":"lantern","慷待市集":"arcade"}
 const DECALS={"花朵":"flowers","精灵球":"pickup","星星":"alola_crystal","霸主贴纸":"alola_sticker"}
-const FILES:="user://alola-album/"
+const Album=preload("res://core/field_album.gd")
+const FILES:=Album.FOLDER
+var grid_page:=-1
+var return_page:=-1
 const SIZE:=Vector2i(320,184)
 var game
 var mon:Dictionary={}
@@ -80,7 +83,8 @@ func compose() -> Image:
 	var actor:=sheet.get_region(Rect2i(16*[0,2,4][pose%3],0,16,32))
 	var pose_height:int=[56,54,58][pose%3] if street else [73,69,76][pose%3]
 	sprite(img,ImageTexture.create_from_image(actor),Vector2i(105,163),pose_height,pose==1)
-	var poke:=Art.battle_texture(int(mon.species_id),str(mon.get("form","")),preload("res://core/party.gd").shiny_kind(mon)!="none",false)
+	var appearance:=preload("res://core/dex_catalog.gd").appearance(mon)
+	var poke:=Art.battle_texture(int(mon.species_id),appearance,preload("res://core/party.gd").shiny_kind(mon)!="none",false)
 	if poke==null:poke=load(game.get_node("/root/Data").sprite_path(int(mon.species_id),str(mon.get("form",""))))
 	var size_px:int=[61,53,66][pose%3] if street else [79,67,85][pose%3]
 	sprite(img,poke,Vector2i(207,164 if pose!=2 else 145),size_px,pose==1)
@@ -113,18 +117,31 @@ func shutter() -> void:
 func render() -> void:
 	for c in get_children():remove_child(c);c.queue_free()
 	var paper:=UI.sheet(self,Color("#f4f0dc"));var photos:Array=game.save_data.get("alola_photos",[])
+	if grid_page>=0:
+		draw_album(paper,photos)
+		return
 	var title:="阿罗拉摄影俱乐部" if index<0 else "%s · %s (%d/%d)"%[photos[index].name,photos[index].bg,index+1,photos.size()]
-	UI.place(paper,UI.label(title,15),14,3,362,32);UI.place(paper,UI.button("返回",finish),398,2,68,36)
+	var name_tag:=UI.label(title,15)
+	name_tag.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	UI.place(paper,name_tag,14,3,362,32)
+	UI.place(paper,UI.button("返回",handle_back),398,2,68,36)
 	if index>=0:
-		picture=Image.load_from_file(FILES+str(photos[index].file))
+		picture=Album.picture(Album.read(str(photos[index].file)))
 	else:picture=compose()
 	preview_rect=TextureRect.new();preview_rect.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;preview_rect.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	if picture and not picture.is_empty():preview_rect.texture=ImageTexture.create_from_image(picture)
 	UI.place(paper,preview_rect,57,39,366,210)
 	preview_rect.gui_input.connect(tap)
 	if index>=0:
-		UI.place(paper,UI.button("上一张",func():index=posmod(index-1,photos.size());render()),43,259,132,48)
-		UI.place(paper,UI.button("下一张",func():index=(index+1)%photos.size();render()),305,259,132,48)
+		if not picture:
+			UI.center(paper,"此设备缺少这张照片。",17,UI.INK,52,106,376,30)
+			UI.center(paper,"从原设备导出含照片的存档后，可在标题页导入。",13,UI.MUTED,32,138,416,31)
+		if photos.size()==1:
+			UI.place(paper,UI.button("收起照片",finish),152,259,176,48)
+			return
+		UI.place(paper,UI.button("上一张",func():index=posmod(index-1,photos.size());render()),14,259,145,48)
+		UI.place(paper,UI.button("全部照片",func():grid_page=(photos.size()-1-index)/6;return_page=-1;render(),true),167,259,146,48)
+		UI.place(paper,UI.button("下一张",func():index=(index+1)%photos.size();render()),321,259,145,48)
 		return
 	UI.place(paper,UI.label(notice if notice!="" else ("触碰画面贴上"+sticker if sticker!="" else "%s · %s"%[bg,mon.name]),12),13,249,452,22)
 	var controls={"背景":func():
@@ -147,5 +164,52 @@ func render() -> void:
 	"拍照":shutter}
 	for i in controls.size():
 		var key:String=controls.keys()[i];UI.place(paper,UI.button(key,controls[key],key=="拍照"),7+i*94,272,87,41)
-func finish() -> void:closed.emit();queue_free()
-func handle_back() -> void:finish()
+func draw_album(paper:Control,photos:Array)->void:
+	var count:=ceili(photos.size()/6.)
+	UI.header(paper,"阿罗拉相册","共 %d 张"%photos.size(),handle_back)
+	for i in 6:
+		var n:=photos.size()-1-grid_page*6-i
+		if n<0:break
+		var row:Dictionary=photos[n]
+		var tile:=UI.button("",select_photo.bind(n),index==n)
+		tile.accessibility_name="第 %d 张 %s"%[n+1,row.name]
+		UI.place(paper,tile,9+(i%3)*156,53+(i/3)*107,150,102)
+		var frame:=Album.picture(Album.read(str(row.file)))
+		if frame:
+			var thumb:=UI.art("")
+			thumb.texture=ImageTexture.create_from_image(frame)
+			thumb.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+			UI.place(tile,thumb,6,4,138,73)
+		else:UI.center(tile,"未找到照片",13,UI.CARD if index==n else UI.MUTED,7,5,136,70)
+		UI.center(tile,"%s · %s"%[row.name,row.bg],12,UI.CARD if index==n else UI.INK,6,76,138,22)
+	var prev:=UI.button("上一页",func():grid_page-=1;render())
+	var next:=UI.button("下一页",func():grid_page+=1;render())
+	prev.disabled=grid_page<=0
+	next.disabled=grid_page>=count-1
+	UI.place(paper,prev,10,270,152,42)
+	UI.center(paper,"%d / %d"%[grid_page+1,count],15,UI.INK,166,270,148,42)
+	UI.place(paper,next,318,270,152,42)
+
+func select_photo(i:int)->void:
+	return_page=grid_page
+	grid_page=-1
+	index=i
+	render()
+
+func finish()->void:
+	if is_queued_for_deletion():return
+	closed.emit()
+	queue_free()
+
+func handle_back()->void:
+	if grid_page>=0:
+		grid_page=-1
+		render()
+	elif return_page>=0:
+		grid_page=return_page
+		return_page=-1
+		render()
+	elif index<0 and not sticker.is_empty():
+		sticker=""
+		render()
+	else:finish()

@@ -219,14 +219,15 @@ def clinic(p, city):
     assert all(m[3] == m[4] for m in p.state["party"]), (p.pos, p.state["dialog"])
 
 
-def wild_training(p, habitat, until, center):
+def wild_training(p, habitat, until, center, *, train_lead=False):
     from campaign_collection import habitats, enter_patch, pace
     patch = next(h for h in habitats() if h.name == habitat)
     for i in range(400):
         lead = p.state["party"][0]
         if lead[3] < lead[4]*0.75 or sum(lead[6][:2]) < 10:
             clinic(p, center)
-        if max(m[2] for m in p.state["party"]) >= until: break
+        level = lead[2] if train_lead else max(m[2] for m in p.state["party"])
+        if level >= until: break
         if p.pos[0] != patch.mid or p.pos[1:] not in patch.grass: enter_patch(p,patch)
         pace(p, patch, "train", 16)
     p.do("mode",value="travel")
@@ -249,6 +250,21 @@ def cerulean(p):
         p.visit("kanto_main",(287,46))
     talk(p,"kanto_main",(297,46),"beat_cerulean_rocket")
     clinic(p,"ceruleancity")
+    if earned(p, "蓝色徽章"):
+        return
+    # The highest level can belong to Pidgeotto while the lead is still
+    # underleveled. On a real loss, train the lead on Route 4 and walk back.
+    for target in (20, 22, 24):
+        p.interact("ceruleancity_gym", (8, 6))
+        if earned(p, "蓝色徽章"):
+            p.milestone("蓝色徽章")
+            return
+        if not (p.pos[0] == "ceruleancity_pokemoncenter_1f" and
+                p.state["fights"] and p.state["fights"][-1][-1] == "b"):
+            raise AssertionError(("Cerulean gym", p.pos, p.state["dialog"], p.state["fights"]))
+        until = max(target, p.state["party"][0][2] + 1)
+        print("REMATCH Cerulean: train lead to", until, flush=True)
+        wild_training(p, "ROUTE4", until, "ceruleancity", train_lead=True)
     talk(p,"ceruleancity_gym",(8,6),"蓝色徽章")
 
 

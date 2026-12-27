@@ -33,6 +33,12 @@ func select_dose(label:String, index:int, cancel:=false)->void:
 	else:
 		targets[index].pressed.emit()
 	await process_frame
+	if not cancel and label=="ＰＰ单项小补剂":
+		if game.panel_open!=2:issue("no move selection");return
+		var choose=game.menu_layer.get_child(-1).find_children("*","Button",true,false)
+		if choose.size()!=3 or not choose[0].text.contains("PP"):issue("missing PP amounts");return
+		choose[0].pressed.emit()
+		await process_frame
 	if game.panel_open!=1:issue("target did not close")
 	ui.handle_back()
 	await process_frame

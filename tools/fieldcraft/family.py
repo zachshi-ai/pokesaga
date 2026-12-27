@@ -95,6 +95,12 @@ def dress(p,name,extent,hue,rug,parts,note="",*,subjects=(),extra=(),pads=None,
     """Only the step cells at the actual front door carry a doormat.
     The back wall shares a baseline with the first row of furniture.
     """
+    from . import keepsakes
+    zone=int(p.data["unova_zone_id"])
+    parts=keepsakes.set_dress(zone,parts)
+    if p.region=="b2" and (519<=zone<=525 or 543<=zone<=550):
+        from .porters import floorplan
+        parts=floorplan(parts,zone)
     l,t,r,b=extent
     if pads is None:pads=sorted((x,y)for x,y in p.ports if y==b+1)
     inner=cells(*extent)|set(pads)|set(extra)
@@ -109,18 +115,25 @@ def dress(p,name,extent,hue,rug,parts,note="",*,subjects=(),extra=(),pads=None,
     if not walls<=inner:raise ValueError((p.id,"overhang",walls-inner))
     if walls&p.ports or not p.ports<=inner:raise ValueError((p.id,"doors",walls&p.ports,p.ports-inner))
     cast={tuple(a["at"])for a in p.data.get("unova_cast",[]) if len(a["at"])==2}
-    visitors={tuple(n["at"])for n in p.npcs}
+    from .housemates import slots
+    visitors={tuple(n["at"])for n in p.npcs}|slots(p)
     crew=(cast-set(skip))|visitors|pickups(p.data)
     if not crew<=inner-walls:raise ValueError((p.id,"cast",crew-(inner-walls)))
     if crew&p.arrivals:raise ValueError((p.id,"actor at landing",crew&p.arrivals))
     spots=inner-walls-p.ports-crew
     target=spawn or p.spawn
+    if not spawn and (393<=zone<=452 or 42<=zone<=61 or zone==494 or 519<=zone<=525 or 543<=zone<=550):
+        if pads:target=(pads[len(pads)//2][0],b)
+        elif (upper or lifts) and p.arrivals:
+            target=min(p.arrivals,key=lambda q:(q[1],q[0]))
     if target not in spots:
         target=min(spots,key=lambda q:(dist(q,target),q[1],q[0]))
     safe=anchors(p,inner-walls-p.ports-p.arrivals-visitors-{target})
     box=(max(0,l-1),max(0,t-2),r+2,b+2)
     init(p,target,box,inner,wall=walls,anchors=safe)
     p.data["name"]=name
+    if not zoom and (42<=zone<=61 or zone==494 or 519<=zone<=525 or 543<=zone<=550):
+        zoom=max(1.62,min(2.,20/(b+2)))
     if zoom:p.art["field_framing"]={"zoom":zoom}
     theme=PALETTES[hue] if isinstance(hue,int) else hue
     code=int(p.data["unova_zone_id"])
@@ -151,6 +164,7 @@ def dress(p,name,extent,hue,rug,parts,note="",*,subjects=(),extra=(),pads=None,
         if rug:
             rugs=[rug] if isinstance(rug[0],int) else rug
             for j,rect in enumerate(rugs):carpet(d,rect,theme,(code+j)%4)
+        if code==440:keepsakes.lesson_floor(d)
         for x,y in p.ports-set(pads)-lifts:
             if (x,y) in stairs:flight(d,x,y,stairs[x,y],not upper)
             else:stair(d,x,y,not upper)
@@ -159,6 +173,15 @@ def dress(p,name,extent,hue,rug,parts,note="",*,subjects=(),extra=(),pads=None,
             doormat(d,*pads[0],len(pads),theme)
         furnish(d,theme,parts)
         if details:details(pic,d,theme)
+        if code in (9,10,15,390,391,392,396):
+            from .home_studies import mementos
+            mementos(d,code,p.region=="b2")
+        from .hearthpieces import special
+        special(d,code,p.region=="b2")
+        keepsakes.furnish(pic,d,code,p.region=="b2")
+        if p.region=="b2" and (519<=code<=525 or 543<=code<=550):
+            from .porters import detail
+            detail(d,code)
     p.depth.append(paint)
 
 
@@ -185,7 +208,7 @@ def beginnings(p):
             [("tv",6,2,2),("stove",10,2,3),("leaf",1,4),("tea",8,5,2),
              ("sofa",8,7,2),("books",1,6,2),("leaf",1,9,1),("leaf",12,9)],
             "正在播出两年前的联盟回顾。镜头里，观众纷纷站了起来。" if late else
-            "清晨新闻正在介绍鹿子镇。画面里还能看到窗外的迎风草。")
+            "清晨新闻正在介绍鹿子镇。画面里还能看到窗外的迎风草。",spawn=(6,9))
     elif n==391:
         if not late:
             # The event bank put the first visitor directly on top of
@@ -208,7 +231,7 @@ def beginnings(p):
             [("gallery",2,2,3),("stove",6,2,2),("books",11,5,2),("tea",6,5,2),
              ("sofa",6,7,2),("leaf",1,9,1),("leaf",11,9,2)],
             "墙上是研究所寄来的合影。白露站在最前面，笑得眯起了眼。" if late else "白露小时候画了一座绿色的小山。山顶上站着她和两位朋友。",
-            service=[("白露的妈妈","白露常带着笔记本跑去研究所，回家就跟我说今天见到了什么。"),
+            spawn=(6,9),service=[("白露的妈妈","白露常带着笔记本跑去研究所，回家就跟我说今天见到了什么。"),
                      ("白露的爸爸","以前我老是担心白露出门。现在，听她讲路上的见闻成了我最期待的事。" if late else "我只是怕她走得太远，晚上还找不到回家的路。")])
     elif n==393:
         dress(p,"鹿子镇·白露的房间",(1,2,10,8),3,(2,4,7,7),
@@ -242,7 +265,7 @@ def beginnings(p):
              ("leaf",7,10,1),("tea",10,8,2),("leaf",15,10)],
             "研究札记上画的是水上飞机的航线，旁边标着‘向图鉴调查员发放许可’。" if late else
             "一张手绘的合众生态分布图。好几条道路旁还留着空白。",
-            details=research,subjects=[((13,6),"水槽里有好几种鱼鳞。钓竿架就在旁边。")])
+            spawn=(4,10),details=research,subjects=[((13,6),"水槽里有好几种鱼鳞。钓竿架就在旁边。")])
     elif n==428:
         def desk(pic,d,theme):consoles(d,13,2)
         dress(p,"桧扇市·家",(1,2,16,9),4,[(3,4,8,7),(11,5,15,8),(4,8,6,9)],
@@ -344,13 +367,14 @@ def pair(p,n,a,b,title,theme,down,up,lower,upper):
             403:([("stove",11,2,3),("tv",3,2,2),("leaf",1,2),("tea",10,4,2),("sofa",1,8,3),("leaf",13,9,1)],(2,5,6,8)),
             9:([("work",1,2,2),("tv",11,2,2),("books",1,7,3),("sofa",10,8,3),("tea",10,5,2),("leaf",13,4)],(9,4,12,8)),
             11:([("stove",11,2,3),("books",1,2,2),("tea",3,6,3),("sofa",3,8,3),("leaf",13,8,1)],(2,5,6,9)),
-            13:([("chart",11,2,3),("tank",2,2,3),("tea",2,6,2),("sofa",3,8,3),("leaf",13,7,1)],(1,5,5,9)),
+            13:([("chart",11,2,3),("tank",2,2,3),("tea",2,6,2),("sofa",3,8,3),("leaf",13,7,1),
+                 ("books",12,5,2),("desk",10,8,2)],[(1,5,5,9),(9,6,12,9)]),
             327:([("chart",10,2,3),("work",1,2,2),("tea",4,6,3),("leaf",1,7,1),("books",12,8,2)],(2,4,7,7)),
             520:([("work",10,2,3),("books",2,2,3),("tea",9,6,3),("sofa",2,7,3),("leaf",13,9,2)],(8,5,12,8)),
             522:([("stove",11,2,3),("tv",1,2,3),("sofa",2,8,3),("tea",10,4,2),("leaf",11,8,1)],(9,3,12,6)),
             524:([("books",2,2,3),("work",11,2,2),("tea",3,6,3),("books",1,8,2),("leaf",13,9,1)],(2,4,6,7))
         }[n]
-        dress(p,title+" 一楼",(1,2,13,9),theme,mat,pieces,down,service=host(lower))
+        dress(p,title+" 一楼",(1,2,13,9),theme,mat,pieces,down,service=host(lower),spawn=(7,9) if n in (9,11,13,327) else None)
     else:
         if n=="fennel_lab" or n==10:
             title="三曜市·真菰研究室" if p.region=="bw" else "三曜市·旧研究室"
@@ -364,7 +388,7 @@ def pair(p,n,a,b,title,theme,down,up,lower,upper):
                     d.rectangle((x+i,y-12,x+i+5,y+4),fill="#9da4c5",outline=INK)
                     d.rectangle((x+i+1,y-9,x+i+4,y-2),fill="#f1a7cc")
             dress(p,title,(1,2,14,9),3,[(2,4,8,7),(10,6,12,9)],pieces,up,service=host(upper,"研究员"),
-                  upper=True,subjects=[((6,5),"紫色的观察窗旁刻着一个小小的月牙。")],details=instrument)
+                  upper=True,spawn=(11,2),subjects=[((6,5),"紫色的观察窗旁刻着一个小小的月牙。")],details=instrument)
             return
         pieces,rug={
             400:([("books",4,2,3),("tea",4,5,2),("bed",10,7),("leaf",13,2),("gallery",1,2,2)],(2,4,6,8)),

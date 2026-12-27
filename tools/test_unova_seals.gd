@@ -24,6 +24,7 @@ func hall(q:int,x:int,id:String)->void:
 	if q<=610:
 		if not seek(5 if q==609 else 25,43):return
 		read_at(17 if q==609 else 16,25,"up")
+		await photo("clue"+str(q))
 		if not seek(25 if q==609 else 5,43):return
 	else:
 		if not present(15,14,id):return

@@ -151,6 +151,8 @@ def grain(p):
     r=house(p,"剪毛棚",8,BAMBOO,[(1,3),(8,3),(15,2),(19,2)],"teak")
     paddock(r,13,4,7,6)
     r.paint(straw,3,5,5,3)
+    bales(r,14,3,4)
+    r.wares(18,11,3,"herbs")
     bales(r,1,3,4)
     bales(r,18,12,3)
     bales(r,11,3,3)
@@ -424,7 +426,7 @@ def coils(d,x,y,n):
 
 
 def rigging(r,x,y,n):
-    r.block(x,y,x+n-1,y)
+    r.desk(x,y,n,kind=0,service=False)
     r.paint(coils,x,y,n)
 
 
@@ -686,6 +688,8 @@ def stones(p):
 def pigment(p):
     r=house(p,"壁画拓印室",8,RUBY,[(2,3),(8,2),(14,2)],"plank")
     r.mat((3,4,9,8),0,COIN)
+    from .moorland import threads
+    r.paint(threads,104,110,"scroll")
     easel(r,4,5,"ruin","薄纸上印着石刻的线条。转个角度，才看得清叠在一起的两道花纹。")
     r.wares(10,3,4,"stone")
     r.library(1,3,3)
@@ -743,6 +747,25 @@ def spores(p):
     p.visitor(7,7,"菌灯匠","scientist","等眼睛适应光线，仔细看菌盖边缘，能见到细细的亮点扬起来。","left")
 
 
+def folding_stage(d):
+    u=192;v=112
+    d.rectangle((u+1,v-15,u+62,v+10),fill="#774366",outline=INK)
+    for j in range(9):
+        x=u+3+7*j
+        d.line((x,v-13,x,v+7),fill="#92528b",width=4)
+        d.line((x+1,v-11,x+1,v+6),fill="#d98fb2")
+        d.polygon(((x-2,v-14),(x+5,v-14),(x+2,v-9)),fill="#b96a93",outline=INK)
+    for x in (u+1,u+61):
+        d.rectangle((x-1,v-17,x+2,v+13),fill=WOOD,outline=INK)
+        d.ellipse((x-2,v-20,x+3,v-15),fill=GOLD,outline=WOOD)
+    d.line((u+4,v+7,u+59,v+7),GOLD,2)
+    # Gold treble-like emblem over a single central seam.
+    x=u+31
+    d.ellipse((x-5,v-6,x+4,v+2),outline=GOLD,width=2)
+    d.line((x+1,v-10,x-1,v+5),PALE,2)
+    d.ellipse((x-3,v+3,x,v+5),fill=PALE)
+
+
 @interior("galar_ballonlea_cottage2_room",18,14)
 def aria(p):
     r=house(p,"排练小屋",7,PLUM,[(2,2),(7,3),(13,3)],"plank")
@@ -754,7 +777,9 @@ def aria(p):
     glow(r,2,4,True)
     glow(r,9,4)
     r.cot(14,4)
-    screen(r,12,7,4)
+    r.block(12,7,15,7)
+    r.paint(folding_stage)
+    r.read(13,7,"小舞台的帷幕用绳子收好了。等最后一盏菌灯变暗，大家就一起出场。")
     r.library(10,3,3)
     p.visitor(8,6,"合唱团员","lass","要是忘了下一句，我就看看灯。它暗下去的时候刚好换气。","left")
     p.visitor(11,9,"排练老师","old_woman","放松点，把肩膀放下来。","left")
@@ -829,7 +854,9 @@ def mayor(p):
     r.read(6,3,"一幅褪了色的画。广场上的雕像头顶还戴着一块木雕。",expedition="carving")
     r.library(1,3,3)
     r.library(1,7,4)
+    r.mat((12,7,15,9),0,COIN)
     r.couch(12,7,4)
+    r.desk(13,9,2,1,service=False)
     r.cot(17,4)
     r.plants((1,11),(11,5),(17,11),kind=2)
     textile(r,3,10)
@@ -854,6 +881,8 @@ def peony(p):
     r.wares(12,7,3,"stone")
     r.wares(18,10,3,"crystals")
     chart(r,14,3)
+    r.mat((3,9,6,12),0,DENIM)
+    r.desk(4,10,2,0,service=False)
     r.couch(3,12,4)
     r.plants((7,3),(1,11),(13,12),(21,13))
     r.mat((14,9,17,13),1)

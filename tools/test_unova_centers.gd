@@ -25,8 +25,8 @@ func open_service(x:int,y:int,d:String,scene:String)->void:
 			stored_at+=1
 		"shop_ui":
 			if window.goods.is_empty():report("empty shelves");return
-			for n in window.get_children():
-				if n is Button and n.text=="返回":n.pressed.emit()
+			for n in window.find_children("*","Button",true,false):
+				if n.text=="返回" and n.is_visible_in_tree():n.pressed.emit()
 			sold_at+=1
 		"world_atlas":
 			for i in 4:

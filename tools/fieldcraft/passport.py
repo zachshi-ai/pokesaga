@@ -9,7 +9,8 @@ from .highlands import boardwalk
 from .promenades import stairs
 from .native import coords
 from .habitation import each,exhibit
-from .tiles import surface,speckle,sprite
+from .tiles import surface,speckle
+from .sealwork import surrounds,relief,maze
 from .colonnade import arch,pennant,pillar,cornice,IVORY,SAND,GOLD,LIGHT,METAL,INK,DEEP
 from .east_unova import neighbors
 from .plan import cells
@@ -257,12 +258,10 @@ def inspection(p,index,base,road,land,water=None):
 def retaining_wall(p,n):
     # The mountain outside a court recedes in two uninterrupted tiers.
     # Avoid isolated caps or spuriously walkable shadows at dead ends.
-    from .sanctuary import grove_edge
     inside=p.fixed&np.isin(p.land,["chalk","snowbank"])
     dist=ndimage.distance_transform_cdt(inside,metric="chessboard")
     outside=dist>=3
-    p.land[outside]="fern"
-    grove_edge(p,outside)
+    surrounds(p,outside,n)
     if n<9:p.square("promenade",(9,8,21,9))
     for x,y in p.ports:
         if y>16:
@@ -285,17 +284,6 @@ def retaining_wall(p,n):
                 d.line((u,v,u,v+15),fill=contour)
                 d.line((u+2,v,u+2,v+15),fill=edge)
     if n in (1,2,3):p.depth.append(footings)
-    if n==8:
-        def trees(pic):
-            from .boulevard import color_codes
-            rgb=color_codes(pic)
-            pix=np.array(pic)
-            for k,v in [("398b31","bdd6e0"),("90d673","e0eff0"),("58ab70","aec9d8"),
-                ("28734c","6b9eb4"),("244c36","32556e"),("83c562","d9e9e4"),
-                ("395200","365766"),("b4ff83","feffff")]:
-                pix[rgb==int(k,16),:3]=list(bytes.fromhex(v))
-            pic.paste(Image.fromarray(pix))
-        p.depth.append(trees)
 
 
 def forecourt(p,index):
@@ -369,44 +357,13 @@ def garden(p,index):
     p.linking([(13,20),(10,18),(10,12),(13,8),(15,17),(18,19),(22,12)])
 
 
-def retain_fixture(p,box):
-    # The original, supplied relief stays in one piece. Its central
-    # walking strip is on exactly the same pixels as its old collision.
-    l,t,r,b=box
-    def relief(pic):
-        path,u,v=p.art["scene"]
-        original=sprite(path).convert("RGBA")
-        a=l*16;c=t*16
-        right=(r+1)*16;bottom=(b+1)*16
-        dy=0
-        if p.id.endswith("359"):
-            c=9*16
-            bottom=21*16
-            dy=10
-        tile=original.crop((a-u,c-v+dy,right-u,bottom-v+dy))
-        d=ImageDraw.Draw(tile)
-        if dy:
-            # This plate contains a complete, 12-tile relief. Maintain
-            # a one-tile causeway the length of its brass spine.
-            for y in range(1,tile.height,6):
-                d.rectangle((241-a,y,254-a,y+5),fill="#c7ae75",outline="#796147")
-                d.line((242-a,y+1,252-a,y+1),fill="#f9edbb")
-        pic.alpha_composite(tile,(a,c))
-        d=ImageDraw.Draw(pic)
-        for x in (a+2,right-3):
-            d.line((x,c,x,bottom-1),fill="#765344",width=5)
-            d.line((x-1,c,x-1,bottom-1),fill="#d8a36a",width=2)
-            for y in range(c+6,bottom-2,19):d.rectangle((x-3,y-2,x+3,y+2),fill=SAND,outline=METAL)
-    p.depth.append(relief)
-
-
 def scarab(p,index):
     land=patch(p,(10,8,20,9),(15,10,15,20),(13,20,17,20))
     inspection(p,index,"promenade","promenade",land)
     p.lane(1,(15,20),(15,9))
     p.square("promenade",(13,19,17,20))
     p.box("wall",(7,10,23,19))
-    retain_fixture(p,(7,10,23,19))
+    relief(p,index)
     p.linking([(15,20),(15,13),(13,8),(18,9)])
 
 
@@ -416,7 +373,7 @@ def turbines(p,index):
     p.lane(3,(15,19),(15,9))
     p.square("promenade",(13,20,17,20))
     p.box("wall",(7,10,23,19))
-    retain_fixture(p,(7,10,23,19))
+    relief(p,index)
     p.linking([(13,20),(15,10),(13,8),(16,8),(17,8),(17,20)])
 
 
@@ -444,7 +401,7 @@ def fault(p,index):
                 d.ellipse((x*16+4,j-12,x*16+12,j+2),fill=GOLD,outline=INK)
                 d.rectangle((x*16+5,j-9,x*16+11,j-2),fill=IVORY)
     p.box("chalk",(7,10,23,19))
-    retain_fixture(p,(7,10,23,19))
+    relief(p,index)
     p.depth.append(rails)
     p.linking([(13,20),(16,20),(15,11),(13,8),(18,8)])
 
@@ -493,6 +450,10 @@ def sky_pass(p,index):
             for v in range(176,306,16):
                 d.rectangle((s-5,v-4,s+5,v+3),fill=SAND,outline=INK)
                 d.line((s-3,v-2,s+3,v-2),fill=IVORY)
+        for y in (166,305):
+            d.rectangle((u-8,y,u+55,y+9),fill=METAL,outline=INK)
+            for x in range(u-5,u+55,7):
+                d.line((x,y+2,x+3,y+6),fill=GOLD,width=2)
         for j in range(16):
             v=176+8*j
             d.rectangle((u,v,u+47,v+7),fill="#5c6580",outline="#484460")
@@ -541,7 +502,7 @@ def dragon_mouth(p,index):
     p.lane(3,(14,20),(15,17),(15,5))
     p.lane(1,(15,6),(15,4))
     p.box("chalk",(7,7,23,18))
-    retain_fixture(p,(7,7,23,18))
+    relief(p,index)
     stairs(p,14,16,4,6)
     def shoulders(pic):
         # Shallow rumble strips follow the two carved silhouettes.
@@ -569,5 +530,7 @@ def inspection_road(p):
     index=int(p.data["unova_zone_id"])-355
     builder=[forecourt,headwaters,garden,scarab,turbines,fault,sky_pass,icicles,dragon_mouth][index-1]
     builder(p,index)
+    if index==3:p.depth.append(lambda pic:maze(p,pic))
+    p.art["field_framing"]={"zoom":1.48,"views":[[15,10,12,11,22]]}
     retaining_wall(p,index)
     gates(p,index)

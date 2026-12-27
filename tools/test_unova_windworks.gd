@@ -86,6 +86,12 @@ func coast_machines(late:bool)->void:
 	check_gear("windmill_")
 	await photo("mill")
 	resume()
+	panel(57,45,"up","苇塘风车")
+	check_gear("reed_mill_")
+	await photo("reeds")
+	panel(25,59,"right","山脊风车")
+	check_gear("ridge_mill_")
+	await photo("ridge")
 	if late or not issues.is_empty():return
 	load_walk("driftveil",Vector2i(27,29))
 	if not roam(43,30):return
@@ -146,7 +152,7 @@ func run()->void:
 		await north_end(late)
 		for i in 3:await process_frame
 	Save.clear_test_slot()
-	if harvests!=5 or machinery!=48 or panels_seen!=87 or frontage_count!=4 or restores!=14:
+	if harvests!=5 or machinery!=112 or panels_seen!=91 or frontage_count!=4 or restores!=14:
 		report("incomplete coast")
 	print("UNOVA WINDWORKS ","PASS" if issues.is_empty() else "FAIL"," steps=",steps," panels=",panels_seen,
 		" frames=",machinery," items=",harvests," doors=",frontage_count," exits=",exits_used," reloads=",restores)

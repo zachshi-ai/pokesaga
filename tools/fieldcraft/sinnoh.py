@@ -26,7 +26,7 @@ def twinleaf(p):
     p.lane(2,(18,1),(16,1))
     p.lane(2,(17,4),(19,4),(19,0))
     p.square("trail",(18,2,19,4))
-    p.square("plank",(17,4,19,5))
+    p.square("trail",(17,4,19,5))
     p.lane(2,(15,24),(15,26))
     p.plaza("trail",(14,12,18,16))
     porches.pond(p)

@@ -19,6 +19,8 @@ var status:=Label.new()
 var message:=Label.new()
 var action:=Button.new()
 var last_goal:=0
+var exit:=Button.new()
+var skin=load("res://core/field_ui.gd")
 
 func setup(berry: String,partners: int=1,master:=false) -> void:
 	var names=["cheri","chesto","pecha","rawst","aspear"]
@@ -31,9 +33,11 @@ func setup(berry: String,partners: int=1,master:=false) -> void:
 		var substitute:=["tamato","cornn","magost","rabuta","nomel"]
 		ingredients[1]=(substitute if berry in rare else rare)[row%5]
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	color=Color("#183844")
+	color=skin.INK
+	title.add_theme_font_size_override("font_size",20)
+	title.add_theme_color_override("font_color",skin.SUN)
 	title.text="%d 人树果混合机" % ingredients.size()
-	title.position=Vector2(22,19)
+	title.position=Vector2(20,11)
 	add_child(title)
 	wheel.texture=load("res://assets/contest_blender.png")
 	wheel.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
@@ -48,11 +52,20 @@ func setup(berry: String,partners: int=1,master:=false) -> void:
 		add_child(label)
 	status.position=Vector2(224,69);status.size=Vector2(234,72)
 	message.position=Vector2(224,143);message.size=Vector2(234,70)
-	message.text="指针经过金色标记时，点击搅拌。"
+	message.text="指针经过金色标记时，\n点击搅拌。"
 	action.position=Vector2(224,226);action.size=Vector2(227,56)
 	action.text="搅拌"
+	skin.style_button(action,true)
+	action.add_theme_font_size_override("font_size",18)
 	action.pressed.connect(press)
 	add_child(action)
+	skin.style_button(exit)
+	exit.text="收回树果"
+	exit.name="Return"
+	exit.position=Vector2(360,7)
+	exit.size=Vector2(104,38)
+	exit.pressed.connect(handle_back)
+	add_child(exit)
 	refresh()
 
 func _draw() -> void:
@@ -60,7 +73,11 @@ func _draw() -> void:
 	var center:=Vector2(114,152)
 	var marker:=PackedVector2Array()
 	for p in [Vector2(89,0),Vector2(102,-9),Vector2(102,9)]:marker.append(center+p.rotated(phase))
+	draw_circle(center,88,Color("#132e2b"))
+	draw_arc(center,88,0,TAU,110,Color("#6da591"),2.)
 	draw_colored_polygon(marker,Color("#ffd582"))
+	draw_rect(Rect2(24,260,180,8),Color("#486e68"))
+	draw_rect(Rect2(24,260,180*clampf(angle/(TAU*9),0,1),8),Color("#ffd582"))
 
 func _process(dt: float) -> void:
 	if done:return
@@ -75,12 +92,15 @@ func _process(dt: float) -> void:
 		done=true
 		message.text="完成！精准 %d 次，命中 %d 次，失误 %d 次。"%[precise,good,misses]
 		action.text="装进方块盒"
+		exit.hide()
 	refresh()
 
 func refresh() -> void:
+	queue_redraw()
 	status.text="转速 %.1f RPM\n混合进度 %d%%"%[rpm,mini(100,roundi(angle/(TAU*9)*100.0))]
 
 func press() -> void:
+	if is_queued_for_deletion() or action.disabled:return
 	if done:
 		action.disabled=true
 		completed.emit(make_block())
@@ -119,5 +139,9 @@ func make_block() -> Dictionary:
 	return {"people":ingredients.size(),"berry":ingredients[0],"flavor":flavor,"smooth":maxi(0,floori(float(feel)/ingredients.size())-ingredients.size()),"rpm":peak}
 
 func handle_back() -> void:
+	if is_queued_for_deletion():return
+	if done and not linked:
+		press()
+		return
 	completed.emit({})
 	queue_free()

@@ -141,7 +141,7 @@ static func normalize_team(team: Array) -> Array:
 		var moves: Array = d["moves"]
 		var pp: Array = d["pp"]
 		while pp.size() < moves.size():
-			pp.append(int((Data.move_of(int(moves[pp.size()])) as Dictionary).get("pp", 10)))
+			pp.append(preload("res://core/recovery.gd").pp_limit(d,int(moves[pp.size()])))
 		d["pp"] = pp
 		if not d.has("stats"):
 			var base: Dictionary = (Data.stats_of(int(d.get("species_id", 1)),
@@ -586,7 +586,7 @@ func z_move_of(c: Dictionary, move_id: int) -> int:
 
 func can_use_z(side: String) -> bool:
 	if alola_rules and (alola_z_used[side] or (side=="a" and not alola_ring)):return false
-	if kalos_rules:return false
+	if kalos_rules or galar_rules:return false
 	var c: Dictionary = cur_a() if side == "a" else cur_b()
 	if c.get("fainted", false) or int(c.get("z_used", 0)) > 0:
 		return false
@@ -2129,23 +2129,24 @@ func _priority(side: String, choice: String) -> int:
 
 const X_STAGES := {"X_ATTACK":"atk", "X_DEFEND":"def", "X_SPECIAL":"spa", "X_SPEED":"spe", "X_ACCURACY":"acc"}
 
+func can_use_battle_item(side: String, key: String) -> bool:
+	var mon:=cur_a() if side=="a" else cur_b()
+	if over or mon.get("fainted",false):return false
+	if key=="GUARD_SPEC":return int(guard_turns[side])<=0
+	if key=="DIRE_HIT":return not mon.get("dire_hit",false)
+	return X_STAGES.has(key) and int(mon.stages.get(X_STAGES[key],0))<6
+
 func use_battle_item(side: String, key: String) -> bool:
-	var mon := cur_a() if side == "a" else cur_b()
-	if over or bool(mon.get("fainted", false)): return false
-	if key == "GUARD_SPEC":
-		if int(guard_turns[side]) > 0: return false
-		guard_turns[side] = 5
+	if not can_use_battle_item(side,key):return false
+	var mon:=cur_a() if side=="a" else cur_b()
+	if key=="GUARD_SPEC":
+		guard_turns[side]=5
 		log.append("能力防守将在五回合内保护我方能力。")
-	elif key == "DIRE_HIT":
-		if bool(mon.get("dire_hit", false)): return false
-		mon["dire_hit"] = true
-		log.append("%s 瞄准了对手的要害！" % str(mon.name))
-	elif X_STAGES.has(key):
-		var stat := str(X_STAGES[key])
-		if int(mon.stages.get(stat, 0)) >= 6: return false
-		_apply_stage(mon, stat, 1, log)
+	elif key=="DIRE_HIT":
+		mon.dire_hit=true
+		log.append("%s 瞄准了对手的要害！"%str(mon.name))
 	else:
-		return false
+		_apply_stage(mon,str(X_STAGES[key]),1,log)
 	return true
 
 func _clear_round_hits() -> void:
@@ -2180,6 +2181,62 @@ func alola_z_choice(fallback:String) -> String:
 		if int(mon.pp[i])>0 and z_move_of(mon,int(mon.moves[i]))>0 and Data.move_of(int(mon.moves[i])).category!="status":
 			return "z:%d"%i
 	return fallback
+
+## Pick only for an uncommanded single opponent, before seeing the player's
+## order. Scripted demonstrations and human peers submit explicit orders.
+func opponent_move(trainer:bool)->String:
+	var actor:=cur_b()
+	var target:=cur_a()
+	var slots:Array[int]=[]
+	var pp_left:Array[int]=[]
+	var last:=int(actor.get("last_move",0))
+	for i in actor.moves.size():
+		var id:=int(actor.moves[i])
+		if id==int(actor.get("charging",{}).get("move",-1)):return "move:%d"%i
+		if int(actor.pp[i])<=0:continue
+		pp_left.append(i)
+		var move:Dictionary=Data.move_of(id)
+		if id==int(actor.get("disabled",{}).get("move",-1)):continue
+		if int(actor.get("taunt",0))>0 and move.get("category","")=="status":continue
+		if int(actor.get("no_repeat",0))>0 and last==id:continue
+		if int(actor.get("encore",0))>0 and last==id:return "move:%d"%i
+		slots.append(i)
+	if slots.is_empty():
+		# Leave temporary seals and their text to the move resolver.
+		return "move:%d"%(pp_left[0] if not pp_left.is_empty() else 0)
+	if slots.size()==1:return "move:%d"%slots[0]
+	if not trainer:return "move:%d"%slots[rng.randi_range(0,slots.size()-1)]
+	var best:int=slots[0]
+	var high:=-1.0
+	for i in slots:
+		var id:=int(actor.moves[i])
+		var move:Dictionary=Data.move_of(id)
+		var kind:=str(move.get("type","normal"))
+		var effect:=str(move.get("effect",""))
+		var value:=float(move.get("power",0))
+		if move.get("category","")=="status":
+			value=31. if id!=last else 12.
+			match effect:
+				"RESTORE_HP","SOFTBOILED","HEAL_HALF","REST":
+					value=132. if actor.hp*2<actor.max_hp else 0.
+				"NON_VOLATILE_STATUS":
+					value=51. if str(target.get("status","")).is_empty() else 0.
+				"PROTECT":
+					if id==last:value=0.
+				"FOLLOW_ME","HELPING_HAND","HEAL_PULSE":value=0.
+		else:
+			if value==0.:value=45.
+			value*=effectiveness_on(kind,target)
+			if kind in actor.types:value*=1.5
+			var accuracy:=int(move.get("accuracy",100))
+			if accuracy>0:value*=accuracy/100.
+			if int(move.get("priority",0))>0 and target.hp*4<=target.max_hp:value*=1.5
+			if effect=="FIRST_TURN_ONLY" and int(actor.get("turns_on_field",0))>0:value=0.
+		value*=rng.randf_range(.68,1.32)
+		if value>high:
+			high=value
+			best=i
+	return "move:%d"%best
 
 func run_turn(a_choice: String, b_choice: String) -> void:
 	if over:
@@ -3406,7 +3463,8 @@ func _take_action(side: String, choice: String) -> void:
 	var idx := int(choice.split(":")[1]) if choice.contains(":") else 0
 	if idx < 0 or idx >= (attacker["moves"] as Array).size():
 		idx = 0
-	if attacker.moves.is_empty() or int(attacker.pp[idx]) <= 0:
+	var charged:bool=not attacker.moves.is_empty() and int(attacker.get("charging",{}).get("move",-1))==int(attacker.moves[idx])
+	if attacker.moves.is_empty() or (int(attacker.pp[idx]) <= 0 and not charged):
 		_struggle(side)
 		return
 	var alola_z_ready:=alola_rules and choice.begins_with("z:") and can_use_z(side)

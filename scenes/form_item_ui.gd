@@ -1,121 +1,106 @@
 extends Control
-
-const TouchScroll := preload("res://core/touch_scroll.gd")
-## 宝可梦中心的道具台：领改变形态用的道具（家电、石板、卡带、花、武器）。
-## 拿到后到队伍里给对应宝可梦带上，形态当场就变。
-
+## Each row pairs one item with a compatible form. A single mirror works
+## for three different species, so show all three, with one stock count.
 signal closed
-signal give(item_name: String, item_key: String)
+signal give(item_name:String,item_key:String)
+const FusionScript:=preload("res://core/fusion.gd")
+const UI:=preload("res://core/field_ui.gd")
+var rows:VBoxContainer
+var scroller:ScrollContainer
+var tip:Label
+var search:LineEdit
+var group:Button
+var only_party:=false
+var roster:Dictionary={}
+var quantity:=Callable()
+var counts:Dictionary={}
+var entries:Array=[]
 
-const FusionScript := preload("res://core/fusion.gd")
-
-const MINT := Color(0.42, 0.80, 0.72)
-const CREAM := Color(0.95, 0.96, 0.93)
-const DIM := Color(0.60, 0.66, 0.68)
-
-var rows: Control
-var scroller: ScrollContainer
-var tip: Label
-var y := 0
-
-func setup(_npc: Dictionary = {}) -> void:
-	_build()
-
-func _build() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var vp := get_viewport_rect().size
-	if vp.x < 10:
-		vp = Vector2(480, 320)
-	size = vp
-
-	var veil := ColorRect.new()
-	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
-	veil.color = Color(0.02, 0.04, 0.07, 0.94)
-	add_child(veil)
-
-	var head := Label.new()
-	head.position = Vector2(16, 10)
-	head.text = "形态道具台"
-	head.add_theme_font_size_override("font_size", 15)
-	head.add_theme_color_override("font_color", MINT)
-	add_child(head)
-
-	var sub := Label.new()
-	sub.position = Vector2(16, 30)
-	sub.text = "领了给宝可梦带上，形态当场就变"
-	sub.add_theme_font_size_override("font_size", 11)
-	sub.add_theme_color_override("font_color", DIM)
-	add_child(sub)
-
-	var close := Button.new()
-	close.text = "关闭"
-	close.position = Vector2(size.x - 66, 10)
-	close.size = Vector2(54, 22)
-	_style(close, 11)
-	close.pressed.connect(func() -> void:
-		closed.emit()
-		queue_free())
-	add_child(close)
-
-	scroller = ScrollContainer.new()
-	TouchScroll.attach(scroller)
-	scroller.position = Vector2(14, 50)
-	scroller.size = Vector2(size.x - 28, size.y - 86)
-	add_child(scroller)
-	rows = Control.new()
-	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroller.add_child(rows)
-
-	tip = Label.new()
-	tip.position = Vector2(16, size.y - 30)
-	tip.text = "道具不占钱，随便领"
-	tip.add_theme_font_size_override("font_size", 11)
-	tip.add_theme_color_override("font_color", DIM)
-	add_child(tip)
-
+func setup(party:Array=[],stock:=Callable())->void:
+	quantity=stock
+	for mon in party:
+		if mon is Dictionary:roster[int(mon.get("species_id",0))]=true
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var page:=UI.sheet(self)
+	UI.header(page,"形态道具台","在队伍里选择携带物品",handle_back,12)
+	group=UI.button("只看同行",toggle)
+	UI.place(page,group,9,54,112,37)
+	search=LineEdit.new()
+	search.placeholder_text="搜索道具、形态或宝可梦"
+	search.clear_button_enabled=true
+	search.add_theme_font_size_override("font_size",14)
+	search.add_theme_color_override("font_color",UI.INK)
+	search.add_theme_color_override("font_placeholder_color",UI.MUTED)
+	search.add_theme_color_override("caret_color",UI.GREEN)
+	search.add_theme_stylebox_override("normal",UI.box(UI.CARD))
+	search.add_theme_stylebox_override("focus",UI.box(Color.TRANSPARENT,UI.GREEN))
+	UI.place(page,search,128,54,343,37)
+	search.text_changed.connect(func(_text):_refresh())
+	scroller=UI.scroll(page,Vector2(9,98),Vector2(462,182))
+	rows=UI.list_box(scroller,5)
+	tip=UI.label("",13,UI.MUTED)
+	UI.place(page,tip,13,283,455,32)
+	for pair in FusionScript.ITEM_FORMS:
+		var key:String=pair[0]
+		var sid:int=pair[1]
+		var form:=FusionScript.form_for_item(sid,key)
+		var label:=str(Data.form_of(sid,form).get("label",""))
+		var species:=str(Data.species_of(sid).get("name",""))
+		entries.append({"key":key,"sid":sid,"form":form,"label":label,"species":species,"title":Data.item_name(key)})
 	_refresh()
 
-func _refresh() -> void:
-	for c in rows.get_children():
-		c.queue_free()
-	y = 0
-	for row in FusionScript.ITEM_FORMS:
-		var key := String((row as Array)[0])
-		var sid := int((row as Array)[1])
-		var item_name := Data.item_name(key)
-		var form_key := FusionScript.form_for_item(sid, key)
-		var form_label := String((Data.form_of(sid, form_key) as Dictionary).get("label", ""))
-		var who := String(Data.species_of(sid).get("name", "?"))
-		var b := Button.new()
-		b.position = Vector2(2, y)
-		b.size = Vector2(size.x - 44, 28)
-		b.text = "%s   →  %s（%s）" % [item_name, who, form_label]
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		_style(b, 12)
-		b.add_theme_color_override("font_color", CREAM)
-		var nm := item_name
-		var kk := key
-		b.pressed.connect(func() -> void:
-			give.emit(nm, kk)
-			tip.text = "拿到了 %s" % nm)
-		rows.add_child(b)
-		y += 32
+func toggle()->void:
+	only_party=not only_party
+	UI.style_button(group,only_party)
+	group.text="显示全部" if only_party else "只看同行"
+	_refresh()
 
-func _style(b: Button, fs: int) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.09, 0.13, 0.18, 0.90)
-	sb.set_corner_radius_all(6)
-	sb.border_width_left = 1
-	sb.border_width_top = 1
-	sb.border_width_right = 1
-	sb.border_width_bottom = 1
-	sb.border_color = Color(0.42, 0.78, 0.72, 0.40)
-	var sbh: StyleBoxFlat = sb.duplicate()
-	sbh.bg_color = Color(0.14, 0.20, 0.26, 0.94)
-	var sbp: StyleBoxFlat = sb.duplicate()
-	sbp.bg_color = Color(0.42, 0.80, 0.72, 0.92)
-	b.add_theme_stylebox_override("normal", sb)
-	b.add_theme_stylebox_override("hover", sbh)
-	b.add_theme_stylebox_override("pressed", sbp)
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	b.add_theme_font_size_override("font_size", fs)
+func _refresh()->void:
+	UI.clear(rows)
+	counts.clear()
+	scroller.scroll_vertical=0
+	var q:=search.text.strip_edges()
+	for entry in entries:
+		if only_party and not roster.has(entry.sid):continue
+		if q!="" and not (entry.title+" "+entry.species+" "+entry.label+" "+str(entry.sid)).containsn(q):continue
+		var card:=Panel.new()
+		card.custom_minimum_size.y=56.
+		card.add_theme_stylebox_override("panel",UI.box(UI.CARD))
+		rows.add_child(card)
+		UI.place(card,UI.portrait(entry.sid,entry.form),4,3,50,50)
+		UI.place(card,UI.label(entry.title,15),62,3,180,25)
+		var target:=UI.label(entry.species+"  ·  "+entry.label,12,UI.MUTED)
+		target.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		UI.place(card,target,62,26,266,24)
+		var owned:=UI.label("",11,UI.GREEN)
+		owned.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+		UI.place(card,owned,240,4,92,24)
+		counts.get_or_add(entry.title,[]).append(owned)
+		var take:=UI.button("领取",receive.bind(entry),true)
+		take.accessibility_name="领取"+entry.title+"，"+entry.species
+		UI.place(card,take,348,7,94,42)
+	tip.text="匹配到 %d 种形态"%rows.get_child_count()
+	if not rows.get_child_count():
+		var note:=UI.wrapped("没有匹配的条目。可以切回全部或换个关键词。",14,UI.MUTED)
+		note.custom_minimum_size.y=134
+		note.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		rows.add_child(note)
+	_stock()
+
+func _stock()->void:
+	if quantity.is_valid():
+		for item_name in counts:
+			for label in counts[item_name]:label.text="已有 %d"%int(quantity.call(item_name))
+
+func receive(entry:Dictionary)->void:
+	if is_queued_for_deletion():return
+	give.emit(entry.title,entry.key)
+	tip.text="获得了%s。给%s携带就能改变形态。"%[entry.title,entry.species]
+	tip.add_theme_color_override("font_color",UI.GREEN)
+	_stock()
+
+func handle_back()->void:
+	if is_queued_for_deletion():return
+	hide()
+	closed.emit()
+	queue_free()

@@ -9,6 +9,11 @@ const MIDNIGHT := Color("#155048")
 
 signal start_requested(fresh: bool)
 signal quit_requested
+signal settings_requested
+signal journey_replaced
+var storage_button:Button
+var storage:Control
+var settings_button:Button
 
 var new_button: Button
 var continue_button: Button
@@ -47,11 +52,20 @@ func setup(saved: Dictionary, file_exists: bool) -> void:
 		UI.place(self, continue_button, 22, 200, 174, 41)
 		continue_button.name = "Continue"
 		var location := str(saved.get("location", ""))
-		status_line = UI.label("%s  ·  %d 枚徽章" % [location, saved.get("badge_count", 0)], 10, ICE)
-		UI.place(self, status_line, 24, 242, 220, 18)
+		status_line = UI.label("%s  ·  %d 枚徽章" % [location, saved.get("badge_count", 0)], 12, ICE)
+		status_line.add_theme_stylebox_override("normal",UI.box(Color("#103a36ec"),Color("#4c9587"),3))
+		status_line.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		UI.place(self,status_line,22,172,244,25)
 	new_button = _button("新的冒险", _on_new, saved.is_empty())
 	UI.place(self, new_button, 22, 264 if continue_button else 204, 174, 42)
 	new_button.name = "NewGame"
+	settings_button=_button("设置",func():settings_requested.emit(),false)
+	settings_button.name="Options"
+	UI.place(self,settings_button,398,266,68,40)
+	storage_button=_button("存档管理",_storage,false)
+	storage_button.name="TravelCopy"
+	UI.place(self,storage_button,289,266,101,40)
+	(continue_button if continue_button else new_button).grab_focus()
 	if has_file and saved.is_empty():
 		status_line = UI.label("原存档暂时无法读取。", 11, ICE)
 		UI.place(self, status_line, 24, 248, 183, 22)
@@ -68,12 +82,30 @@ func _button(caption: String, action: Callable, primary: bool) -> Button:
 	b.add_theme_font_size_override("font_size", 16)
 	return b
 
+func _storage()->void:
+	if is_instance_valid(storage) or is_instance_valid(confirmation):return
+	for other in [continue_button,new_button,settings_button,storage_button]:
+		if other:other.focus_mode=Control.FOCUS_NONE
+	storage=preload("res://scenes/travel_desk.gd").new()
+	add_child(storage)
+	storage.closed.connect(func(changed):
+		storage=null
+		if changed:
+			journey_replaced.emit()
+			return
+		for other in [continue_button,new_button,settings_button,storage_button]:
+			if other:other.focus_mode=Control.FOCUS_ALL
+		storage_button.grab_focus())
+	storage.start()
+
 func _on_new() -> void:
 	if is_instance_valid(confirmation):
 		return
 	if not has_file:
 		start_requested.emit(true)
 		return
+	for other in [continue_button,new_button,settings_button,storage_button]:
+		if other:other.focus_mode=Control.FOCUS_NONE
 	confirmation = ColorRect.new()
 	confirmation.color = Color(0.015, 0.039, 0.09, 0.82)
 	add_child(confirmation)
@@ -94,6 +126,8 @@ func _cancel() -> void:
 		remove_child(confirmation)
 		confirmation.queue_free()
 		confirmation = null
+	for other in [continue_button,new_button,settings_button,storage_button]:
+		if other:other.focus_mode=Control.FOCUS_ALL
 	new_button.grab_focus()
 
 func show_loading(fresh: bool) -> void:
@@ -116,9 +150,11 @@ func show_failure(message: String) -> void:
 	status_line.text = message
 
 func handle_back() -> bool:
-	if is_instance_valid(confirmation):
+	if is_instance_valid(storage):
+		storage.handle_back()
+	elif is_instance_valid(confirmation):
 		_cancel()
-	else:
+	elif not OS.has_feature("web"):
 		quit_requested.emit()
 	return true
 

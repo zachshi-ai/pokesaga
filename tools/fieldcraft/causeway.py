@@ -348,6 +348,10 @@ def works(p):
         p.square("sandstone",(45,86,47,113))
     passages(p,late)
     approach(p,late)
+    from .cuttings import trench
+    p.depth.append(lambda pic:trench(p,pic,late))
+    p.art["field_framing"]={"zoom":1.58,"views":[[45,12,12,9,24,1.31],
+        [17,44,10,13,0,1.44],[46 if late else 43,44,10,13,0,1.44]]}
     neighbors(p,{(17,50):("测量员","两边都是桥洞。这个往北通沙漠，东边那个通市区。"),
                  (45,51):("道路工人","车在上面开，我们从下面走。往西拐，还有另一条穿过桥下的小路。"),
                  (43,112):("路人","沿街走，注意侧面的条纹雨棚。那儿是入口。" if late else

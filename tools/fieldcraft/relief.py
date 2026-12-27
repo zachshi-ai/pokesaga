@@ -46,7 +46,7 @@ def ledge(draw,x,y,tone,variant):
 def copse(p,im,blocked):
     """Close canopy over a raised, impassable bank, staggered by row.
     Leave the full cliff rim exposed at path level and gaps for the view."""
-    art=sprite("tree")
+    from .wayside import woodland
     for y in range(0,p.h-3,2):
         start=((y//2)+p.salt)%2
         for x in range(start,p.w-1,2):
@@ -55,7 +55,10 @@ def copse(p,im,blocked):
                    for u in (x,x+1) for v in (y,y+1,y+2,y+3)):continue
             v=speckle(x//6,y//5,p.salt)
             if v%5==0 and speckle(x,y,p.salt)%3:continue
-            im.paste(art,(x*16,y*16),art)
+            species=woodland(p,"tree",x+1,y+2)
+            art=sprite(species)
+            dy=speckle(x,y,p.salt)%11 if species!="tree" else 0
+            im.paste(art,(x*16,y*16+dy),art)
 
 
 def footfall(p,im):
@@ -107,6 +110,13 @@ def finish(p,im):
     if not p.indoor:
         from .shoulders import rolling
         softened=rolling(p,im)
+        if hasattr(p,"kerb"):
+            from .woven_streets import kerb
+            a,b=p.kerb
+            ground=np.where(p.road=="",p.land,p.road)
+            eligible=p.dry&~p.encounters
+            zone=kerb(p,im,(ground==a)&eligible,(ground==b)&eligible,a,b)
+            if zone is not None:softened=zone if softened is None else softened|zone
         footfall(p,im)
         if hasattr(p,'strata'):
             from .seams import rock_faces
@@ -124,7 +134,7 @@ def finish(p,im):
             u,z=x*16,y*16
             if not p.is_lane((x,y)) and (softened is None or not softened[y,x]):
                 path_corner(p,im,x,y)
-            if (x,y) in fixed or (hasattr(p,"strata") and k=="crag"):continue
+            if (x,y) in fixed or (hasattr(p,"strata") and k in ("crag","icewall","bluff")):continue
             if k=="snowpath":
                 # Slender alternating prints on the travelled centre, not a tile pattern.
                 vertical=p.road[y,x-1]==k==p.road[y,x+1] and p.road[y-1,x]==p.road[y+1,x]==k
@@ -215,7 +225,7 @@ def cast_shadows(p,im):
     draw=ImageDraw.Draw(im,"RGBA")
     for key,x,y,(ax,ay) in p.props:
         name=key.split("/")[-1].split(".")[0]
-        if name not in ("tree","palm","snowtree","mushwood","berry","streetlamp","bench",
+        if not name.startswith("grove_") and name not in ("tree","palm","snowtree","mushwood","berry","streetlamp","bench",
                 "crate","boulder","sign","stone_arch","cairn","barrier","bamboo","cactus",
                 "tent","sunflower","camp","beach_umbrella","standing","driftwood"):continue
         art=getattr(p,"sheets",{}).get(key) or sprite(key)

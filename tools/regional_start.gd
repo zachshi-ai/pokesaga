@@ -27,6 +27,12 @@ static func dress_in_vaniville(g) -> bool:
 	return g._flags().get("k_dressed",false)
 
 static func enter(g, region: String, mode := "carried", version := "x") -> bool:
+	# The dummy mixer runs in real time while these field walks advance
+	# thousands of frames in a few seconds. Do not queue audio on it.
+	if AudioServer.get_driver_name()=="Dummy" and g.snd:
+		g.snd.music_on=false
+		g.snd.sfx_on=false
+		g.snd.stop_music()
 	var tree: SceneTree = g.get_tree()
 	if is_instance_valid(g.title_screen):
 		if is_instance_valid(g.title_screen.continue_button):

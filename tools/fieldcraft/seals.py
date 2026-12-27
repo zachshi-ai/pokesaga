@@ -94,9 +94,25 @@ def ring_hall(p):
         d.rectangle((5*16+5,3*16+6,26*16-6,14*16-4),outline="#986955",width=2)
         d.rectangle((5*16+8,3*16+9,26*16-9,14*16-7),outline="#fff0be")
         for zone,(x,_,theme,_,_) in HALLS.items():
+            # Two tiles of matching inlay at each of the five thresholds.
+            u=16*x+8
+            for j in (-9,9):
+                d.line((u+j,50,u+j,67),fill=BEDROCK[theme][2],width=3)
+                d.line((u+j,50,u+j,67),fill=BEDROCK[theme][8])
+                d.polygon([(u+j-3,68),(u+j,64),(u+j+3,68),(u+j,72)],
+                          fill=BEDROCK[theme][8],outline=BEDROCK[theme][3])
             arch(d,16*x+8,2*16+11,False)
             crest(d,x,1,zone)
         for x,y in sorted(pillars):column(d,x*16+8,y*16+9,27,True)
+        # Hairline cuts follow the edges beyond the concealed switch.
+        # The counting path remains completely clear of extra marks.
+        for x in (11,19):
+            u=x*16+8
+            for v in (139,183):
+                for r,c in ((18,"#9a765d"),(16,"#fff2c8"),(11,"#ae8766")):
+                    d.polygon([(u-r,v),(u,v-r),(u+r,v),(u,v+r)],outline=c,width=1)
+                d.ellipse((u-6,v-6,u+6,v+6),fill="#c1986d",outline="#7e5848")
+                d.arc((u-5,v-5,u+5,v+5),160,315,fill="#ffe8ac",width=2)
         ring(d,15*16+8,5*16+8,28,"limestone")
         # Small corners in the paving make individual steps countable.
         for i in range(6,12):
@@ -112,7 +128,7 @@ def ring_hall(p):
     chamber(p,"limestone",{},callback=paint)
     marker(p,10,13,"北壁由西向东依次刻着太阳、月亮、岩石、冰晶和钢铁。日月两廊各藏有半句碑文。")
     marker(p,20,13,"圆环左边的石碑能引导持有钥匙的人。开启机关后，也可以直接从北壁进入各殿。")
-    p.art["field_framing"]={"zoom":1.22}
+    p.art["field_framing"]={"zoom":1.52,"views":[[15,6,12,8,12,1.08]]}
 
 
 @each([],list(HALLS))
@@ -134,6 +150,17 @@ def crypt(p):
     def draw(pic):
         d=ImageDraw.Draw(pic)
         hue=BEDROCK[theme]
+        # The first threshold previews the chamber even with the hue
+        # removed. Match the shape from the hall and the final dais.
+        for a in (13,17):
+            if p.fixed[56,a]:crest(d,a,56,n)
+        for j in (44,46,48,50):
+            for x0 in (5,25):
+                if not p.dry[j,x0]:continue
+                x=x0*16+8;v=j*16+7
+                for step in (-5,5):
+                    d.polygon([(x+step-2,v),(x+step,v-3),(x+step+2,v),(x+step,v+3)],
+                              fill=hue[5],outline=hue[4])
         # A matching floor inlay runs from the fork past both stairways.
         # Stop at lips; stepping off a ledge has to remain legible.
         for a,b in sorted(coords(p.dry)):
@@ -155,6 +182,21 @@ def crypt(p):
                     lamp(d,i*16+8,j*16+10)
         if n>=611:
             u=15*16+8;v=14*16+8
+            # Three different floor plans around the same central encounter:
+            # ochre triangles, an ice rosette and stepped steel corners.
+            for i in range(8):
+                a=np.pi*i/4
+                x=u+round(37*np.cos(a));y=v+round(37*np.sin(a))
+                if n==611:
+                    d.polygon([(x-5,y+4),(x,y-5),(x+5,y+4)],fill=hue[4],outline=hue[2])
+                    d.line((x-2,y+2,x,y-2,x+2,y+2),fill=hue[8])
+                elif n==612:
+                    for s,t in [(0,6),(5,3),(-5,3)]:
+                        d.line((x-s,y-t,x+s,y+t),fill=hue[3],width=3)
+                        d.line((x-s,y-t,x+s,y+t),fill=hue[8])
+                else:
+                    d.rectangle((x-4,y-4,x+4,y+4),fill=hue[4],outline=hue[2])
+                    d.rectangle((x-2,y-2,x+2,y+2),fill=hue[8],outline=hue[3])
             ring(d,u,v,31,theme)
             ring(d,u,v,42,theme)
             for a,b in [(11,13),(19,13),(11,15),(19,15),(11,17),(19,17),(13,12),(17,12),(13,18),(17,18)]:
@@ -163,6 +205,12 @@ def crypt(p):
                     d.ellipse((a*16+2,b*16-11,a*16+13,b*16-5),fill=hue[8],outline=hue[3])
             crest(d,15,10,n)
         else:
+            # Emphasise the north inscription without painting over the
+            # movable stones or giving away the hidden switch to the south.
+            for j in (-1,1):
+                x=15*16+8+j*13
+                d.line((x,24*16-8,x,24*16+9),fill=hue[2],width=3)
+                d.line((x,24*16-8,x,24*16+9),fill=hue[8])
             crest(d,15,24,n)
     chamber(p,theme,{},flights=[(14,30,16,30),(14,34,16,34)],callback=draw)
     if n==609:
@@ -173,4 +221,4 @@ def crypt(p):
         p.linking([(15,28),(16,25),(24,25)])
     else:
         p.linking([(15,28),(15,19),(15,15),(12,14),(15,11),(18,14),(16,19)])
-    p.art["field_framing"]={"zoom":1.33}
+    p.art["field_framing"]={"zoom":1.58,"views":[[15,15 if n>610 else 25,9,9,16,1.32]]}

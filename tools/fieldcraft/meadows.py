@@ -43,7 +43,14 @@ def verge(p,*,extra="",wood=True,lawn=GRASS):
             a,b=16*int(x),16*int(y)
             colors=src.crop((a-l,b-t,a+16-l,b+16-t)).getcolors()
             hues={rgb[:3] for count,rgb in colors}
-            if {(105,197,108),(255,189,131),(213,211,217)}<=hues:
+            if p.id[3:]=="12" and (250,238,191) in hues:
+                # Petals cross the sandy loop at the apiarist's meadow.
+                # Retain the outside corner cut of the new lane.
+                source=src.crop((a-l,b-t,a+16-l,b+16-t))
+                bloom=np.isin(color_codes(source),[0xfaeebf,0xfaf7d2,0xeee68b,0xffbd83,0xfee6a7])
+                tile=pic.crop((a,b,a+16,b+16))
+                art.paste(tile,(a,b),Image.fromarray(np.asarray(tile)[:,:,3]*bloom))
+            elif {(105,197,108),(255,189,131),(213,211,217)}<=hues:
                 tile=pic.crop((a,b,a+16,b+16))
                 art.paste(tile,(a,b),tile)
             elif (137,213,124) in hues and ((246,238,152) in hues or (231,178,188) in hues):

@@ -11,6 +11,7 @@ var label_boxes: Dictionary = {}
 var here := ""
 var selected := ""
 var overview := false
+var district :=""
 var zoom := 1.0
 var pan := Vector2.ZERO
 var anchor := Vector2.ZERO
@@ -28,6 +29,7 @@ func setup(chart_id: String, markers: Dictionary, links: Array, current: String,
 	here = current
 	selected = focus
 	overview = chart_id == "world"
+	district=chart_id
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	clip_contents = true
 	queue_redraw()
@@ -65,26 +67,28 @@ func _relief_labels() -> void:
 	var font:=get_theme_default_font()
 	for id in points:
 		var coord:=_pos(id)
-		var radius := 8 if id in [barrier, here, selected] else (4 if points[id].town else 3)
+		var radius := 8 if id in [barrier, here, selected] else (4 if points[id].get("town",false) or overview else 3)
 		var marker := Rect2(coord.round()-Vector2.ONE*radius, Vector2.ONE*radius*2)
 		obstacles.append(marker)
 		if radius == 8: important.append(marker)
 		if id==selected:labels.push_front(id)
 		elif id==here:labels.insert(1 if labels.has(selected) else 0,id)
-		elif points[id].town or (zoom>=2.0 and id in itinerary):labels.append(id)
+		elif points.size()<=12 or points[id].get("town",false) or (zoom>=2.3 and not overview) or (overview and (not points[id].get("minor",false) or zoom>=1.7)) or (zoom>=2.0 and id in itinerary):
+			labels.append(id)
 	for id in labels:
 		var pos:=_pos(id)
 		if not Rect2(Vector2.ZERO,size).has_point(pos):continue
 		var primary: bool=id==selected or id==here
 		var words:=str(points[id].name)
-		var fs:=11 if primary else 10
+		if not primary and points[id].get("town",false):words=words.get_slice("·",0)
+		var fs:=11 if primary or overview or points.size()<22 else 10
 		var width:=ceilf(font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x)
 		var extent:=Vector2(width+6,fs+5)
 		var spots := [Vector2(-extent.x*.5,9),Vector2(-extent.x*.5,-extent.y-9),
 			Vector2(9,-extent.y*.5),Vector2(-extent.x-9,-extent.y*.5)]
 		# At this scale the first blocked route can be just above the player's home.
 		# Try offset captions as well as the four centred positions on narrow phones.
-		if primary:
+		if primary or points[id].get("town",false) or overview or points.size()<=21:
 			for y in [9,-extent.y-9]:
 				for x in [-extent.x+6,-6,9,-extent.x-9]:
 					spots.append(Vector2(x,y))
@@ -102,7 +106,7 @@ func _relief_labels() -> void:
 				best=box
 				cost=score
 				if cost==0.0:break
-		if cost>=10000.0 or (cost>0.0 and not primary):continue
+		if cost>=10000.0 or (cost>1.5 and not primary):continue
 		obstacles.append(best.grow(1))
 		if primary:important.append(best.grow(1))
 		label_boxes[id]=best
@@ -113,6 +117,9 @@ func _relief_labels() -> void:
 		if not primary:draw_string_outline(font,baseline,words,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,3,Color("#235554"))
 		draw_string(font,baseline,words,HORIZONTAL_ALIGNMENT_LEFT,-1,fs,Color("#fff8d7"))
 
+func _central(id:String)->bool:
+	return id.begins_with("kalos_lumiose") or id in ["kalos_flare_labs","kalos_tower","kalos_sycamore_lab_lobby"]
+
 func _draw() -> void:
 	label_boxes.clear()
 	var area := Rect2(pan, size*zoom)
@@ -122,6 +129,7 @@ func _draw() -> void:
 	for edge in edges:
 		if edge.size() < 2 or not points.has(str(edge[0])) or not points.has(str(edge[1])):
 			continue
+		if district=="kalos" and zoom<1.6 and _central(edge[0]) and _central(edge[1]):continue
 		var a := _pos(str(edge[0]))
 		var b := _pos(str(edge[1]))
 		if itinerary.is_empty():
@@ -164,18 +172,10 @@ func _draw() -> void:
 			if key==selected:draw_rect(marker_rect.grow(2),Color("#fff1b4"),false)
 			elif key in itinerary:draw_rect(marker_rect.grow(-1),Color("#ffcb74"))
 			continue
-		if primary or (town and zoom>=1.9):
-			var title := str(points[key].name)
-			var font := get_theme_default_font()
-			var width := font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x
-			var x := clampf(pos.x-width*.5,2,maxf(2,size.x-width-2))
-			var baseline := Vector2(x, pos.y+17 if pos.y+20<size.y else pos.y-8)
-			draw_string_outline(font,baseline,title,HORIZONTAL_ALIGNMENT_LEFT,-1,11,3,Color("#154157"))
-			draw_string(font,baseline,title,HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color("#fffae9"))
 	if points.is_empty():
 		return
+	_relief_labels()
 	if not itinerary.is_empty():
-		_relief_labels()
 		if closed_from>0:
 			var pin:=_pos(itinerary[closed_from]).round()
 			draw_rect(Rect2(pin-Vector2(5,5),Vector2(11,11)),Color("#9d4548"))

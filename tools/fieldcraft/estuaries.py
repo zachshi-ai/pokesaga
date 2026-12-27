@@ -91,12 +91,27 @@ def coast(p,im):
     code=color_codes(layer)
     mask=np.repeat(np.repeat(p.wet,16,axis=0),16,axis=1)
     area=np.isin(code,WATER)&mask
+    # The bed continues under the cycle rail and around the bases of
+    # fixed reefs. Keep the original rocks and their foam outlines. The
+    # old four blue wave colours are confined to the river corridor.
+    channel_tiles=p.wet.copy()
+    for x,y in p.art.get("overpass",{}).get("channel_cells",[]):
+        channel_tiles[y,x]=True
+    corridor=ndimage.binary_dilation(channel_tiles,iterations=2)
+    corners=(corridor.repeat(16,0).repeat(16,1)&~mask&np.isin(code,WATER[:4]))
+    area|=corners
     if name=="league":area=mask
     if not area.any():raise ValueError(("no open water",name))
-    paint(im,area,channel(p,name,group),a,b,n==0 or n>=4)
+    levels=channel(p,name,group)
+    # Give these fragments the colour of shallow water, not of a large
+    # breaking wave. Their movement cells are unchanged.
+    if corners.any():
+        levels=levels.copy()
+        levels[corners]=np.maximum(levels[corners],1.38)
+    paint(im,area,levels,a,b,n==0 or n>=4)
 
 
-def paint(im,area,levels,a,b,river=False):
+def paint(im,area,levels,a,b,river=False,drift=None):
     yy,xx=np.nonzero(area)
     x,y=(xx+a*16).astype("float32"),(yy+b*16).astype("float32")
     palette=RIVER if river else SEA
@@ -113,6 +128,13 @@ def paint(im,area,levels,a,b,river=False):
     echo=(x+y*3+np.floor(y/29)*11)%47
     glints=(wave==0)&(echo<15)
     sparkle=(wave==3)&(echo>=18)&(echo<23)
+    if drift is not None:
+        surface=drift[area]
+        exposed=(level<3.8)|(surface+slow>.13)
+        glints&=exposed
+        sparkle&=exposed
+        lift=np.where(surface>.85,-4,np.where(surface<-.7,3,0))
+        rgb[:]=np.clip(rgb.astype(np.int16)+lift[:,None],0,255)
     rgb[glints]=(104,182,204) if river else (110,186,222)
     rgb[sparkle]=(118,205,219)
     rgb[glints&(echo>=10)&(level<2.6)]=(186,230,231)

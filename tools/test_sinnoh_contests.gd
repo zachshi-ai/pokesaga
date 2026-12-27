@@ -84,6 +84,12 @@ func run() -> void:
 	check(stage.dress.size()>=2,"attach different accessories")
 	click("完成装扮")
 	await snap("dance")
+	g._on_back()
+	var time:float=stage.timed
+	stage._process(2.)
+	check(stage.pause_panel and stage.timed==time,"B pauses dancing and the clock")
+	await snap("paused")
+	g._on_back()
 	check(stage.mode=="dance" and stage.scores[0][0]>0,"dress round")
 	for turn in 8:
 		for beat in stage.beats.size():
@@ -95,13 +101,18 @@ func run() -> void:
 	for turn in 4:
 		var mid: int=stage.legal_moves(0)[0]
 		click(root.get_node("Data").move_of(mid).name,true)
+		if turn==0:
+			await snap("judges")
+			g._on_back()
+			check(stage.mode=="moves" and stage.acting_round==0,"return before committing judge")
+			click(root.get_node("Data").move_of(mid).name,true)
 		var target: int=stage.voltage.find(stage.voltage.max())
 		click(Rules.JUDGES[target],true)
 		click("公布结果" if turn==3 else "下回合")
 	check(stage.mode=="results" and stage.scores[0][2]>0,"four acting rounds")
 	await snap("results")
 	check(stage.standings()[0]==0,"won the seeded Normal contest on stage")
-	click("回到会场")
+	g._on_back()
 	check(int(mon.get("sinnoh_ribbons",{}).get("0",0))==1,"ribbon on entrant")
 	var saved:=Save.load_game()
 	check(int(saved.party[0].get("sinnoh_ribbons",{}).get("0",0))==1 and saved.sinnoh_poffins.size()==1,"ribbon and poffins survived disk reload")
@@ -116,6 +127,7 @@ func run() -> void:
 	check(click("超级"),"won ribbon unlocks Great rank")
 	var initial:int=mon.sinnoh_ribbons["0"]
 	click("离场")
+	click("放弃比赛")
 	check(int(mon.sinnoh_ribbons["0"])==initial,"abandon gives no ribbon")
 	g._close_all_dialogs()
 	g._give_bag_item("樱子果","berry","","cheri")

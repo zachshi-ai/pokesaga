@@ -377,6 +377,29 @@ def trunks(p,*points):
     p.depth.append(draw)
 
 
+def feed(p,x,top,bottom,core=False):
+    # Recessed conduit runs between the two glowing lines. No new collisions.
+    assert p.hall[top:bottom+1,x-1:x+2].all()
+    def draw(pic):
+        d=ImageDraw.Draw(pic)
+        mid=x*16+8
+        for y in range(top,bottom+1):
+            b=y*16
+            for side in (-1,1):
+                u=mid+side*14
+                d.rectangle((u-3,b,u+3,b+15),fill=RIM,outline=DARK)
+                for j in range(2,16,4):
+                    d.line((u-2,b+j,u+2,b+j),PANEL)
+                    d.line((u-2,b+j+1,u+2,b+j+1),DARK)
+                if (y-top)%3==0:
+                    d.rectangle((u-4,b+4,u+4,b+11),fill=DARK,outline=RIM)
+                    d.line((u-2,b+7,u+2,b+7),TEAL if core else GOLD,2)
+            if (y-top)%3==1:
+                for v in (b+4,b+9):
+                    d.line((mid-5,v+3,mid,v,mid+5,v+3),fill="#9ea4b4" if core else "#be8678",width=2)
+    p.depth.append(draw)
+
+
 @quarter("flare_hq",kind="inside")
 def reception(p):
     p.data["name"]="闪焰队秘密基地・入口大厅"
@@ -386,6 +409,7 @@ def reception(p):
          extra_wall=[(11,50,13,52),(24,49,26,50),(19,45,20,47)],zoom=1.66)
     p.land[patch(p,(17,50,19,70),(7,53,28,55),(7,43,9,55),(7,45,27,47),(27,47,29,54))&p.dry]="slate"
     stripe(p,(17,61,19,69),(7,42,9,49),(14,45,18,47))
+    feed(p,18,61,69)
     rug(p,(14,51,22,58),tone=6,pattern=1)
     trunks(p,(12,56),(23,56),(16,48),(21,48),(14,64),(21,64),(6,51),(28,50))
     install(p,("xy_flareconsole",18,52),("xy_flareconsole",29,47))
@@ -436,6 +460,7 @@ def reactor(p):
         extra_wall=[(9,19,11,20),(23,19,25,20),(13,11,14,12),(20,11,21,12)])
     p.land[patch(p,(15,12,19,34),(6,16,28,18),(6,22,28,24),(7,18,8,22),(27,18,28,22))&p.dry]="slate"
     stripe(p,(16,28,18,34),(5,16,12,18),(22,16,29,18))
+    feed(p,17,28,34,True)
     rug(p,(12,15,22,24),tone=6,pattern=1)
     trunks(p,(7,14),(25,14),(4,21),(29,21),(12,27),(21,27),(12,17),(21,17))
     for x,y in [(16,9),(8,22),(24,22),(14,30),(19,30)]:computer(p,x,y,3 if x==16 else 2)

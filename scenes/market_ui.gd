@@ -16,19 +16,10 @@ const DISPLAY={
 	"冷饮摊主":["皇家大道冷饮","juice/stall","看完比赛口渴了？这几瓶刚冰好。"],
 }
 var merchant:Dictionary
-var quantity:Callable
-var names:Dictionary
-
-func handle_back()->void:
-	if is_queued_for_deletion():return
-	hide()
-	closed.emit()
-	queue_free()
 
 func _build()->void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var addr:Array=DISPLAY[merchant.name]
-	names=Data.load_json("res://content/ui_item_icons.json")
 	var p:=UI.sheet(self)
 	UI.header(p,addr[0],"",handle_back)
 	money_label=UI.label("",15,UI.GREEN)
@@ -48,7 +39,7 @@ func _build()->void:
 	UI.place(left,quote,16,131,111,78)
 	rows=Control.new()
 	UI.place(p,rows,159,56,312,216)
-	tip=UI.label("轻触价格购买一份",13,UI.MUTED)
+	tip=UI.label("点选价格可选择数量",13,UI.MUTED)
 	UI.place(p,tip,15,278,450,33)
 	_refresh()
 
@@ -61,17 +52,12 @@ func _refresh()->void:
 		var card:=Panel.new()
 		card.add_theme_stylebox_override("panel",UI.box(UI.CARD))
 		UI.place(rows,card,0,i*74,312,68)
-		UI.place(card,UI.inventory_icon(nm,names),5,10,48,48)
+		UI.place(card,UI.inventory_icon(nm,icons),5,10,48,48)
 		UI.place(card,UI.label(nm,15),58,6,90,27)
 		UI.place(card,UI.label("已有 %d"%int(quantity.call(nm)),11,UI.MUTED),146,8,66,24)
 		UI.place(card,UI.label(DETAILS[nm],12,UI.MUTED),58,34,158,26)
 		var price:=int(o.price)
-		var buy:=UI.button("%d 元"%price,_buy.bind(i),true)
+		var buy:=UI.button("%d 元"%price,order.bind(i),true)
 		buy.disabled=money<price
-		buy.accessibility_name="买一份%s，%d元"%[nm,price]
+		buy.accessibility_name="%s，单价%d元"%[nm,price]
 		UI.place(card,buy,214,10,89,48)
-
-func _buy(i:int)->void:
-	if is_queued_for_deletion():return
-	super._buy(i)
-	tip.add_theme_color_override("font_color",UI.GREEN)

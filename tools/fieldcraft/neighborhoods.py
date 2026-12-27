@@ -59,13 +59,13 @@ SMALL={
     451:("立涌市·乐迷之家",3,(4,3,9,6),
          [("tv",2,2,3),("books",9,2,3),("tea",6,5,2),("sofa",3,7,3),("leaf",11,8,2)],
          "电视里放着道馆舞台的采访。镜头刚转到鼓手，画面就定住了。",["道馆里面有真正的舞台，入口可有点低。","站得离音箱太近，我的头发都在抖。"]),
-    459:("山路镇·蓝片工房",2,(2,4,6,7),
+    459:("山路镇·蓝色碎片工房",2,(2,4,6,7),
          [("work",6,3,3),("tea",2,6,2),("books",10,3,2),("leaf",11,8,1)],
          "工作台上夹着一片蓝色碎片。收集碎片后，可以向左边的老师请教招式。",["蓝色碎片能派上用场，别当作普通石头卖了。","这里的窗经常要擦，山风带着砂。"]),
     608:("山路镇·驿站",5,(5,4,9,7),
          [("chart",3,3,3),("tea",7,5,2),("bed",10,6),("leaf",1,7,2)],
          "地图上两种颜色的标记通向山里不同的洞。",["先从山坡上的蓝色标记进洞。","风吹起来的时候能听见旧宅的窗户响。"]),
-    466:("青海波市·黄片小屋",5,(4,4,8,7),
+    466:("青海波市·黄色碎片工房",5,(4,4,8,7),
          [("work",2,2,3),("tea",7,5,2),("tank",9,2,3),("leaf",1,7,2)],
          "沙子滤掉以后，盘子里还剩几片黄色的碎片。",["在水边找到黄色碎片，可以来请教这位老师。"]),
     467:("青海波市·交换小屋",1,(4,4,8,7),
@@ -96,7 +96,17 @@ def village(p):
         title="吹寄市·旧教室"
         text="搬迁启事  ·  回忆和遗忘招式的两位老师已经搬到帆巴市南面的锦标赛广场，沿西侧摊位找绿牌和红牌。"
         lines=["墙上的通知写着两位老师的新地址。"]
-    dress(p,title,extent,hue,rug,pieces,text,service=host(lines))
+    if n==118 and p.region=="b2":
+        # A tall sprite hid the lower half of the family at the doorway.
+        for guest in p.npcs:
+            if guest.get("unova_gfx")==37:guest.update(at=[7,4],facing="left")
+        for actor in p.data["unova_cast"]:
+            if actor.get("model")==37:actor.update(at=[7,4],facing="left")
+    landing=(5,8) if n in (100,101,102,103,110,112,116,118,119,459,466,467,468,469,470,608) else None
+    dress(p,title,extent,hue,rug,pieces,text,service=host(lines),spawn=landing)
+    if n==468:
+        from .habitation import exhibit
+        exhibit(p,3,7,"玻璃下是五种扇贝。最小的壳里，藏着一行小字。\n「找贝壳的人，记得等退潮。」")
 
 
 @each([327,328],[328])
@@ -108,7 +118,7 @@ def road_houses(p):
     note=("摊开的图纸上已经打好了勾，只有“清沙”一栏，每天都要重写。" if late else
           "施工计划表上有两条不同的线路，都指向北边的城市。") if men else "玻璃缸的底部铺着海岸边捡来的白沙。"
     dress(p,"4号道路·"+("工棚" if men else "渔人小屋"),(1,2,7,9),5 if men else 1,(2,4,6,7),
-          parts,note,service=host(["看见岸上的脚印了吗？风一吹就没了。","贴着路边走，小心沙子进眼睛。"],"渔人"))
+          parts,note,spawn=(4,9),service=host(["看见岸上的脚印了吗？风一吹就没了。","贴着路边走，小心沙子进眼睛。"],"渔人"))
 
 
 @each([322,323,"striaton_school"],[322,323,"striaton_school",436,440,450,452])
@@ -119,7 +129,7 @@ def education(p):
         dress(p,"3号道路·幼儿园",(1,2,11,10),5,[(2,4,6,8),(7,5,10,8)],
               [("gallery",3,2,3),("books",9,2,2),("tea",2,6,3),("tea",8,6,2),
                ("leaf",1,4),("leaf",11,9),("sofa",1,10,3)],
-              "蜡笔画上，一队小朋友正牵着手穿过门外的操场。",
+              "蜡笔画上，一队小朋友正牵着手穿过门外的操场。",spawn=(5,10),
               service=[("保育员","培育屋在隔壁，出门右转，沿着小路走几步就到了。"),
                        ("家长","休息时最难的事，就是让他们安静地坐下来。"),
                        ("保育员","小小的伙伴也有自己的脾气呢。")])
@@ -129,15 +139,18 @@ def education(p):
               [("chart",1,6,3),("register",5,7,3),("leaf",3,8),("leaf",8,7),
                ("drawers",9,6,3),("sofa",9,10,3),("tank",1,12,2)],
               "寄存须知  ·  "+schedule+"  出去走一段路再回来，别忘了问问有没有发现蛋。",
-              service=host(["前面就是寄存的柜台。"+schedule],"来客"))
+              spawn=(6,12),service=host(["前面就是寄存的柜台。"+schedule],"来客"))
     elif n==15:
         # Classroom desks leave an uninterrupted two-wide central aisle
         # to the tutor, regardless of the rival's visit.
+        from .home_studies import school
+        school(p)
         dress(p,"三曜市·训练家学校",(2,2,14,14),4,(6,3,10,6),
               [("chart",3,2,3),("desk",7,4,3),("books",12,2,3),("leaf",14,5),("leaf",2,13),
                ("leaf",14,13),("books",2,8,2),("books",13,8,2)]
               +[("desk",x,y,3)for x in (4,10)for y in (6,9,11)],
               "黑板习题  ·  持有的树果会在战斗中自动生效，背包里的树果要自己使用。",
+              spawn=(8,14),zoom=1.36,
               service=host(["我把解毒的树果给伙伴带上了。","第一堂课讲的就是属性。"],"学员"))
     elif n==436:
         dress(p,"桧扇市·训练家学校",(1,1,17,24),1,[(5,3,13,6),(5,17,13,21)],
