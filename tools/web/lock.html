@@ -87,7 +87,7 @@ html.sealed,html.sealed #console{background:#f6f6f2!important}
     retry.hidden=true;
     veil.firstElementChild.textContent="正在验证…";
     try {
-      const r=await fetch(path,{method:"POST",mode:"same-origin",cache:"no-store",redirect:"error",
+      const r=await fetch(path,{method:"POST",mode:"cors",credentials:"same-origin",referrerPolicy:"same-origin",cache:"no-store",redirect:"error",
         headers:{"Content-Type":"application/json"},body:"{}",signal:ctrl.signal});
       if(id!==seq)return;
       if(quitting && r.status===204) {

@@ -2,8 +2,9 @@
 """Package the Web Study client for a local preview or authenticated delivery.
 
 Godot 4.7.2 web_nothreads_release. For a private site use --guarded and
-protect both "/" and every "/bits/" request at the server. This client
-does not grant or enforce access. --single is only for unguarded previews.
+protect "/", "/resource-map" and every "/bits/" request at the server.
+--asset-origin optionally adds a second, ciphertext-only transport. This
+client does not grant or enforce access. --single is only for local previews.
 """
 import argparse
 import base64
@@ -63,7 +64,19 @@ def compress(raw_path, out_dir, offset):
     return dict(key=key, offset=offset, length=len(raw), size=len(payload))
 
 
-def assemble(raw, site, single, jobs=3, guarded=False):
+def player_script(guarded, asset_origin=None):
+    script = (TEMPLATES / "player.js").read_text()
+    if not asset_origin:
+        return script
+    label = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+    if (not guarded or len(asset_origin) > len("https://") + 253 or
+            not re.fullmatch(r"https://(?:" + label + r"\.)+[a-z]{2,63}", asset_origin)):
+        raise ValueError("A sealed asset origin needs a guarded player and a bare HTTPS hostname.")
+    transport = (TEMPLATES / "sealed_parts.js").read_text()
+    return transport + "\nwindow.StudyData.assetOrigin=" + json.dumps(asset_origin) + ";\n" + script
+
+
+def assemble(raw, site, single, jobs=3, guarded=False, asset_origin=None):
     if guarded and single:
         raise ValueError("The guarded player requires the reverse proxy.")
     root = TEMPLATES.parent.parent
@@ -78,7 +91,7 @@ def assemble(raw, site, single, jobs=3, guarded=False):
         html = patch(html, "</main>", (TEMPLATES / "lock.html").read_text() + "</main>")
     else:
         html = patch(html, "@@FAVICON@@", base64.b64encode((raw / "index.icon.png").read_bytes()).decode())
-    html = patch(html, "@@SHELL@@", (TEMPLATES / "player.js").read_text())
+    html = patch(html, "@@SHELL@@", player_script(guarded, asset_origin))
     html = patch(html, "@@STYLE@@", (TEMPLATES / "player.css").read_text())
     html = patch(html, "@@GODOT@@", loader(raw, guarded))
     presets = (root / "export_presets.cfg").read_text()
@@ -129,6 +142,7 @@ if __name__ == "__main__":
     cli.add_argument("site", type=Path, help="target directory for a static site")
     cli.add_argument("--single", type=Path, help="also produce one standalone HTML")
     cli.add_argument("--guarded", action="store_true", help="expect a session-checking reverse proxy on every request")
+    cli.add_argument("--asset-origin", help="optional HTTPS host for sealed objects, requires --guarded")
     cli.add_argument("--jobs", type=int, default=3)
     args = cli.parse_args()
-    assemble(args.raw, args.site, args.single, args.jobs, args.guarded)
+    assemble(args.raw, args.site, args.single, args.jobs, args.guarded, args.asset_origin)

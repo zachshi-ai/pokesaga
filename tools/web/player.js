@@ -5,7 +5,9 @@ window.Stage = (() => {
   const parts = [];
   let failure = false;
   let mounted = false;
-  let resolved = 0;
+  let resolved = 0, reused = 0, sealed = null;
+  const receiving = new Map();
+  let lastPaint=0;
   let timeout, toast;
   let pickerCallback;
   const cache = new Map();
@@ -49,13 +51,50 @@ window.Stage = (() => {
   function report(size=0) {
     if (failure) return;
     resolved += size;
+    lastPaint=performance.now();
     timer();
     id("retry").hidden = true;
-    const ratio = resolved/total;
-    id("progress").value = Math.round(ratio*97);
-    id("tip").textContent = ratio < 1
-      ? (single ? "正在展开" : "正在加载") + "   " + mb(resolved) + " / " + mb(total) + " MB"
+    const display = Math.min(total,resolved+Array.from(receiving.values()).reduce((a,b)=>a+b,0));
+    const bar=id("progress");
+    bar.value = Math.round(display/total*97);
+    bar.textContent = bar.value+"%";
+    id("tip").textContent = resolved < total
+      ? (single ? "正在展开" : reused===display && reused ? "本机读取" : "正在加载") +
+        "   " + mb(display) + " / " + mb(total) + " MB"
       : "正在打开标题画面…";
+  }
+  // Keep making progress on a slow connection. Only abort a stalled stream.
+  async function readPart(response,spec,overhead,ctrl) {
+    const limit=spec.size+overhead;
+    let idle;
+    function watch(ms) {
+      clearTimeout(idle);
+      idle=setTimeout(()=>ctrl.abort(),ms);
+    }
+    try {
+      if (!response.body?.getReader) {
+        watch(90000);
+        return await response.arrayBuffer();
+      }
+      const reader=response.body.getReader();
+      const bytes=new Uint8Array(limit);
+      let offset=0;
+      for (;;) {
+        watch(35000);
+        const {done,value}=await reader.read();
+        if (done) break;
+        if (offset+value.length>limit) {
+          ctrl.abort();
+          throw Error("Oversized packet");
+        }
+        bytes.set(value,offset);
+        offset+=value.length;
+        receiving.set(spec.key,Math.max(receiving.get(spec.key)||0,offset-overhead));
+        if (performance.now()-lastPaint>=220)report();
+      }
+      if (offset!==limit)throw Error("Incomplete packet");
+      return bytes.buffer;
+    } finally {clearTimeout(idle);}
   }
   function synced(err) {
     if (!err) return;
@@ -292,19 +331,35 @@ window.Stage = (() => {
       offset+=value.byteLength;
     }
     if (offset!==target.length) throw new Error("Truncated block");
+    receiving.delete(spec.key);
     report(spec.size);
   }
   async function remote() {
     while (parts.length && !failure) {
       const {ext,n} = parts.shift();
-      const key = bundle[ext].parts[n].key;
+      const spec = bundle[ext].parts[n];
+      if (sealed) {
+        try {
+          const packet = await sealed.take(spec);
+          if (packet) {
+            if (packet.local) reused+=spec.size;
+            await inflate(ext,n,packet.bytes);
+            continue;
+          }
+        } catch { /* Use the authenticated source on this part only. */ }
+      }
+      const key = spec.key;
       for (let attempt=0;attempt<3;attempt++) {
         const abort = new AbortController();
         const guard = setTimeout(()=>abort.abort(),90000);
         try {
-          const response = await fetch("bits/"+key+".bin",{cache:attempt?"reload":"default",signal:abort.signal});
+          const response = await fetch("bits/"+key+".bin",{
+            cache:"no-store",credentials:"same-origin",mode:"same-origin",
+            redirect:"error",signal:abort.signal
+          });
           if (!response.ok) throw new Error("Missing block");
-          await inflate(ext,n,await response.arrayBuffer());
+          clearTimeout(guard);
+          await inflate(ext,n,await readPart(response,spec,0,abort));
           break;
         } catch (err) {
           if (attempt===2) throw problem("有一部分资源未能读完。请检查网络连接，再重新加载。");
@@ -333,7 +388,15 @@ window.Stage = (() => {
     if (failure) return;
     try {
       if (single) await Promise.all(jobs);
-      else await Promise.all(Array.from({length:4}, remote));
+      else {
+        if (window.StudyData.assetOrigin && window.openSealedParts) {
+          try { sealed = await window.openSealedParts(bundle,window.StudyData.assetOrigin,readPart); }
+          catch { /* Direct access still checks the user's session on every part. */ }
+        }
+        const lanes=sealed && (navigator.maxTouchPoints>0 || navigator.deviceMemory<=4) ? 3 : 4;
+        try { await Promise.all(Array.from({length:lanes}, remote)); }
+        finally { if (sealed) sealed.close(); sealed=null; }
+      }
       if (failure) return;
       if (resolved!==total) throw problem("游戏资源不完整，请重新下载。");
       const engine = new Engine({
