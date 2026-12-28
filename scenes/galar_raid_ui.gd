@@ -3,6 +3,15 @@ var raid_config: Dictionary
 var story_flags: Dictionary
 var helper_bar: HBoxContainer
 
+func _opening_line()->String:
+	challenge_label="极巨大冒险" if raid_config.galar_raid=="adventure" else "极巨团体战"
+	if raid_config.galar_raid=="eternamax":return "无极汰那进入了无极巨化状态！"
+	return "%s 出现在了你的面前！" % _display_name(battle.cur_b())
+
+func report_members(side:String)->Array:
+	if side=="a":return [battle.cur_a()]+battle.allies
+	return super.report_members(side)
+
 func _battle_engine(seed_value: int):
 	var engine=preload("res://core/galar_raids.gd").new(seed_value)
 	engine.prepare("solo" if raid_config.get("galar_solo_raid",false) else str(raid_config.galar_raid),enemy_team[0],raid_config.get("raid_helpers",engine.stadium_team(raid_config.get("id",""),story_flags)))
@@ -15,13 +24,8 @@ func _build() -> void:
 	helper_bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(helper_bar)
 	for ally in battle.allies:
-		var sprite:=TextureRect.new()
-		sprite.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-		sprite.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var sprite:=UI.member_portrait(ally)
 		sprite.custom_minimum_size=Vector2(36,36)
-		sprite.texture=load(Data.sprite_path(int(ally.species_id),str(ally.get("form",""))))
-		sprite.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-		sprite.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		helper_bar.add_child(sprite)
 
 func _refresh_hp() -> void:

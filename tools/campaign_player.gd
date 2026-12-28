@@ -174,13 +174,22 @@ func battle() -> void:
 					var more=ui.move_menu.get_node_or_null("Special")
 					if more!=null and not forms.is_empty():
 						more.pressed.emit()
-						var form_button=button(ui.get_node("SpecialPanel"),str(forms[0].label))
-						if form_button:
-							form_button.pressed.emit()
-							if world.map_data.get("region","")=="galar":
-								requested_galar=true
-							else:
-								print("MEGA INPUT ",ui.trainer_name," ",forms[0].key)
+						var panel = ui.get_node("SpecialPanel")
+						var label := str(forms[0].label)
+						# Older packs show the raw label. Current menus use the Pokédex caption.
+						var form_button := button(panel,label)
+						if not form_button:
+							var catalog = load("res://core/dex_catalog.gd")
+							label = catalog.form_label(int(ui.battle.cur_a().species_id),str(forms[0].key),label)
+							form_button = button(panel,label)
+						if not form_button:
+							problem = "Missing special action %s (%s)" % [label,forms[0].key]
+							return
+						form_button.pressed.emit()
+						if region=="galar":
+							requested_galar=true
+						else:
+							print("MEGA INPUT ",ui.trainer_name," ",forms[0].key)
 				if not paired and world.map_data.get("region","")=="alola" and ui._has_z_move():
 					ui.move_menu.get_node("Special").pressed.emit()
 					button(ui.get_node("SpecialPanel"),"Z 招式").pressed.emit()

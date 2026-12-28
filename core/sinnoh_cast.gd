@@ -36,7 +36,11 @@ static func draw(sprite: Sprite2D, identity: String, face: String, stride := 0) 
 		var rect: Array = records[identity]
 		var frame := AtlasTexture.new()
 		frame.atlas=atlas
-		frame.region=Rect2(int(rect[0])+idx*int(rect[2]),int(rect[1]),int(rect[2]),32)
+		# The origin-form sheet packs two wing poses vertically in each
+		# atlas cell. The altered form occupies its whole 32-pixel cell.
+		var height:=16 if identity=="giratina_origin" else 32
+		var y:=int(rect[1])+(16 if height==16 and stride!=1 else 0)
+		frame.region=Rect2(int(rect[0])+idx*int(rect[2]),y,int(rect[2]),height)
 		frame.filter_clip=true
 		frames[pose]=frame
 	sprite.texture=frames[pose]

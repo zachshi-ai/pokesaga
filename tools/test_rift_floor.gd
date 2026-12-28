@@ -290,6 +290,56 @@ func stones()->void:
 	stride([position(),Vector2i.ZERO])
 	if position().z!=7:report("last lift still locked")
 
+func check_last_platform()->void:
+	if not issues.is_empty():return
+	var f:Dictionary=game._flags()
+	f.s_dist_boss=true
+	begin(Vector3i(15,14,8))
+	var front:=Vector2i(15,13)
+	var actors:Array=world._npc_nodes.filter(func(n):return n.get_meta("sinnoh_identity","")=="giratina_origin")
+	if actors.size()!=1 or world._npc_at(front).get("name","")!="骑拉帝纳":
+		report("missing or duplicate origin encounter")
+		return
+	var sprite:Sprite2D=actors.front()
+	var cell:AtlasTexture=sprite.texture
+	if cell.region.size!=Vector2(32,16) or int(cell.region.position.y)%32!=16:
+		report("both wing poses visible at once")
+	check_origin()
+	f.s_giratina=true
+	world.refresh_story_actors(f)
+	if world._npc_at(front).get("field_art","")!="sinnoh_rift":report("portal did not replace Giratina")
+	f.s_portal=true
+	world.refresh_story_actors(f)
+	if not world._npc_at(front).is_empty():report("portal remained after exit")
+
+func check_origin()->void:
+	var campaign:=load("res://core/sinnoh_campaign.gd")
+	var members:=load("res://core/party.gd")
+	var variants:=load("res://core/dex_variants.gd")
+	var encounter:Dictionary=campaign.event(game,"talk",{"local_id":"DIST_WORLD_MAP_OBJECT_GIRATINA_ROOM_GIRATINA"})
+	if encounter.get("id","")!="s_giratina":report("missing Giratina event");return
+	var foe:Dictionary=campaign.team(encounter.steps[1].battle,game._flags()).team[0]
+	if foe.get("form","")!="GIRATINA_ORIGIN":report("encounter has wrong form");return
+	var old:Dictionary=members.make(487,47,[247],foe.form)
+	var caught:=old.duplicate(true)
+	caught.s_rift_caught=true
+	caught.hp=17
+	var boxed:=caught.duplicate(true)
+	var orb_holder:=caught.duplicate(true)
+	orb_holder.held="GRISEOUS_ORB"
+	orb_holder.before_held_form=foe.form
+	var sample:={"party":[old,caught,orb_holder],"boxes":[{"mons":[null,boxed]}]}
+	variants.record(sample,caught,true)
+	campaign.leave_rift(sample,id_at(Vector3i(15,14,8)),PREFIX+"b7f")
+	if caught.form!=foe.form or variants.status(sample.dex_variants,487)!=0:report("changed before leaving")
+	campaign.leave_rift(sample,PREFIX+"b7f","sinnoh_sendoff_spring")
+	for mon in [caught,boxed]:
+		if mon.form!="" or mon.hp!=17 or mon.has("s_rift_caught"):report("failed to return to altered form")
+	if old.form!=foe.form or orb_holder.form!=foe.form or orb_holder.before_held_form!="" or orb_holder.has("s_rift_caught"):
+		report("changed a previous or held form")
+	if variants.status(sample.dex_variants,487)!=2 or variants.status(sample.dex_variants,487,foe.form)!=2:
+		report("missing real transition in dex")
+
 func orb()->void:
 	if not issues.is_empty():return
 	var f:Dictionary=game._flags()
@@ -365,6 +415,7 @@ func run()->void:
 		for key in cleared:f.erase(key)
 		portal()
 		stones()
+		check_last_platform()
 		orb()
 		old_platforms()
 	Save.clear_test_slot()

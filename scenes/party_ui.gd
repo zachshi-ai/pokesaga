@@ -93,8 +93,8 @@ func _open_detail(i:int)->void:
 	detail=UI.sheet(self)
 	var sex:=Growth.evolution_sex(m)
 	var symbol:=" ♀" if sex=="female" else (" ♂" if sex=="male" else "")
-	var label:=str(Data.form_of(int(m.species_id),str(m.get("form",""))).get("label",""))
-	var title:=Cards.title(m).trim_suffix("（"+label+"）") if label!="" else Cards.title(m)
+	var label:=preload("res://core/dex_catalog.gd").form_label(int(m.species_id),str(m.get("form","")))
+	var title:=Cards.title(m,label!="")
 	UI.header(detail,title+symbol,label if label!="" else "队员 %02d  /  %02d"%[i+1,Party.occupied(party)],handle_back)
 	var side:=Panel.new()
 	side.add_theme_stylebox_override("panel",UI.box(UI.PALE))
@@ -170,7 +170,7 @@ func _show_ability()->void:
 	var m:Dictionary=party[selected]
 	var info:Dictionary=Data.abilities.get(int(m.get("ability",-1)),{})
 	chooser=UI.sheet(self)
-	UI.header(chooser,str(m.get("ability_name","")),"特性  ·  "+str(m.name),handle_back)
+	UI.header(chooser,str(m.get("ability_name","")),"特性  ·  "+Cards.title(m),handle_back)
 	var rows:=UI.list_box(UI.scroll(chooser,Vector2(24,67),Vector2(432,234)))
 	rows.add_child(UI.wrapped(str(info.get("desc","暂无说明。")),16))
 
@@ -195,7 +195,7 @@ func _show_move(k:int)->void:
 	var m:Dictionary=party[selected]
 	var move:=Data.move_of(int(m.moves[k]))
 	chooser=UI.sheet(self)
-	UI.header(chooser,str(move.get("name","")),"招式 %d  ·  %s"%[k+1,m.name],handle_back)
+	UI.header(chooser,str(move.get("name","")),"招式 %d  ·  %s"%[k+1,Cards.title(m)],handle_back)
 	var category:=str({"physical":"物理","special":"特殊","status":"变化"}.get(str(move.get("category","")),"变化"))
 	var power:=int(move.get("power",0))
 	var accuracy:=int(move.get("accuracy",0))
@@ -263,7 +263,7 @@ func _growth(m:Dictionary)->void:
 func _choose(kind:String)->void:
 	chooser=UI.sheet(self)
 	chooser.name="Items"
-	UI.header(chooser,ACTIONS[kind],str(party[selected].name),handle_back)
+	UI.header(chooser,ACTIONS[kind],Cards.title(party[selected]),handle_back)
 	picker_rows=null
 	picker_query=null
 	var top:=54
@@ -320,13 +320,13 @@ func _confirm(kind:String,key:String,title:String)->void:
 	chooser.hide()
 	var choice:=UI.sheet(self)
 	choice.name="Use"
-	UI.header(choice,"确认使用",str(party[selected].name),handle_back)
+	UI.header(choice,"确认使用",Cards.title(party[selected]),handle_back)
 	var desc:="改为%s属性"%Data.type_name(key)
 	if kind=="evo":
 		var evo:=Growth.evolution_for_item(party[selected],Data.evo_item_key(title),region)
 		var next:=Data.stats_of(int(key),str(evo.get("form","")))
 		desc="进化为%s"%str(next.get("name",""))
-	UI.place(choice,UI.wrapped("消耗 1 个%s，让%s%s。"%[title,party[selected].name,desc],16),24,73,432,109)
+	UI.place(choice,UI.wrapped("消耗 1 个%s，让%s%s。"%[title,Cards.title(party[selected]),desc],16),24,73,432,109)
 	UI.place(choice,UI.button("取消",handle_back),24,205,205,42)
 	UI.place(choice,UI.button("确认使用",_apply.bind(kind,key,title),true),238,205,218,42)
 	chooser=choice

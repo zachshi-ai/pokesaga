@@ -26,6 +26,7 @@ var hint:=Label.new()
 var buttons:=HBoxContainer.new()
 var rng: RandomNumberGenerator
 const UI:=preload("res://core/field_ui.gd")
+const Art:=preload("res://core/dex_art.gd")
 const SKY:=Color("#a3dde7")
 const SAND:=Color("#f3d691")
 const RAMPS:=[Color("#3887c5"),Color("#69a24a"),Color("#ec933c")]
@@ -34,8 +35,8 @@ func setup(kind: String, sid: int, jump_type: String, random: RandomNumberGenera
 	mode=kind
 	speed_class=jump_type
 	rng=random
-	sprite=load(Data.sprite_path(sid))
-	companion=load(Data.sprite_path(25 if mode=="jump" else 85))
+	sprite=Art.texture(sid,"",false)
+	companion=Art.texture(25 if mode=="jump" else 85,"",false)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST

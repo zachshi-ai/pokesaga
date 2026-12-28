@@ -3760,12 +3760,12 @@
       "team": [
        {
         "species": 487,
-        "level": 47
+        "level": 47,
+        "form": "GIRATINA_ORIGIN"
        }
       ],
       "wild": true,
       "finish_on_escape": true,
-      "form": "origin",
       "capture_flag": "s_caught_487"
      }
     },

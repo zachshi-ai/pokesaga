@@ -28,6 +28,25 @@ static func eligible(required: Array, flags: Dictionary) -> bool:
 		if not flags.get(key,false): return false
 	return true
 
+## Only the Giratina just caught here owes its form to the rift. Don't
+## rewrite older specimens or a player's imported alternate forms.
+static func leave_rift(save: Dictionary, previous: String, destination: String) -> void:
+	const RIFT := "sinnoh_distortion_world_"
+	if not previous.begins_with(RIFT) or destination.begins_with(RIFT):return
+	var groups := [save.get("party",[]),save.get("box",[])]
+	for box in save.get("boxes",[]):
+		if box is Dictionary:groups.append(box.get("mons",[]))
+	for group in groups:
+		if not group is Array:continue
+		for mon in group:
+			if not mon is Dictionary or not mon.erase("s_rift_caught"):continue
+			if int(mon.get("species_id",0))!=487 or mon.get("form","")!="GIRATINA_ORIGIN":continue
+			if mon.get("held","")=="GRISEOUS_ORB":
+				mon.before_held_form=""
+				continue
+			Party.set_form(mon,"")
+			preload("res://core/dex_variants.gd").record(save,mon,true)
+
 static func origin(map: Dictionary) -> Vector2i:
 	var xy: Array=map.get("platinum_origin",[0,0])
 	return Vector2i(int(xy[0]),int(xy[1]))
@@ -79,7 +98,11 @@ static func _overlay_row(id: String, stage: Dictionary) -> Dictionary:
 	if id.ends_with("_CYNTHIA"): sprite="CYNTHIA"
 	if id.ends_with("_PORTAL"):
 		return {"local_id":id,"source_id":id,"name":stage.name,"field_art":"sinnoh_rift","in_water_pose":true,"at":stage.at}
-	return {"local_id":id,"source_id":id,"platinum_gfx":"OBJ_EVENT_GFX_"+sprite,"name":stage.name,"at":stage.at,"facing":"down"}
+	var row:={"local_id":id,"source_id":id,"platinum_gfx":"OBJ_EVENT_GFX_"+sprite,"name":stage.name,"at":stage.at,"facing":"down"}
+	if sprite=="GIRATINA_ORIGIN":
+		row.field_zoom=1.25
+		row.display_lift=6
+	return row
 
 static func roster(map: Dictionary, flags: Dictionary, rows: Array) -> Array:
 	var header: String=map.get("source_id","")

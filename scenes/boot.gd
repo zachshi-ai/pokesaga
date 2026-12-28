@@ -1911,6 +1911,7 @@ func _do_warp(target: Dictionary) -> void:
 		Unova.leave_league(world.map_data,next_map,_flags())
 		preload("res://core/unova_tunnel.gd").cross_gate(_flags(),world.map_data.id,next_map.id)
 	Sinnoh.leave_league(world.map_data,next_map,_flags())
+	Sinnoh.leave_rift(save_data,world.map_data.id,next_map.id)
 	if world.map_data.has("platinum_native") and world.map_data.id!=next_map.id:
 		for obstacle in world.objects:
 			if obstacle.get("platinum_obstacle",false): _flags().erase(world._object_key(obstacle))
@@ -3797,6 +3798,8 @@ func _start_wild_battle(species_id: int, level: int, form_key: String = "", on_d
 				mon.hp_text="%d/%d"%[mon.hp,mon.max_hp]
 				mon.pp=mon.moves.map(func(m):return int(Data.move_of(int(m)).get("pp",10)))
 			mon["berry"] = str(caught.get("berry", ""))
+			if species_id==487 and cur_story.get("id","")=="s_giratina" and mon.get("form","")=="GIRATINA_ORIGIN":
+				mon.s_rift_caught=true
 			if species_id==898 and cur_story.get("id","")=="dlc_king_capture" and not contest:
 				mon.fused_part=GalarExpansion.mon(896 if _flags().get("dlc_horse","")=="ice" else 897,75)
 				DexVariants.record(save_data,mon.fused_part,true)
@@ -3984,7 +3987,7 @@ func _size_field_toast() -> void:
 func _show_toast(text: String) -> void:
 	_toast_serial+=1
 	var ticket:=_toast_serial
-	toast.text = text
+	toast.text = DexCatalog.message(text)
 	_size_field_toast()
 	hint_label.hide()
 	toast.visible = true
@@ -9651,6 +9654,7 @@ func _board_truck(staged: Dictionary, destination: Dictionary) -> void:
 	staged.hoenn_truck={"phase":"moving","destination":destination.duplicate(true)}
 
 func _load_chapter(staged: Dictionary) -> void:
+	Sinnoh.leave_rift(staged,world.map_data.get("id",""),staged.get("map",""))
 	if not SaveScript.save(staged):
 		_dialog(["写入失败，请检查设备空间。"])
 		return

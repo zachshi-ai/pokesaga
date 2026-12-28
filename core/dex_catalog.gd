@@ -13,6 +13,8 @@ static var _related := {}
 static var _children := {}
 static var _search := {}
 static var _female := {}
+static var _form_labels := {}
+static var _message_names := {}
 
 static func _ensure() -> void:
 	if not _species.is_empty(): return
@@ -20,9 +22,14 @@ static func _ensure() -> void:
 	_species = data.species
 	_related = data.related
 	for sid in _species:
+		var labels:Dictionary={}
 		for option in _species[sid].variants:
+			for key in record_forms(option):
+				if key!="":labels[key]=option.label
+			if option.get("form","")!="":labels[option.form]=option.label
 			if option.kind=="gender" and str(option.art_key).ends_with("_FEMALE"):
 				_female[int(sid)]=option.art_key
+		_form_labels[int(sid)]=labels
 	for key in data.paradox:
 		var source := int(key)
 		var parent := int(data.paradox[key])
@@ -89,6 +96,47 @@ static func entry_name(entry: int) -> String:
 
 static func record_forms(variant: Dictionary) -> Array:
 	return variant.get("record_forms", [variant.get("art_key", "")])
+
+## The keys in saves and battle calculations stay the same. An old name
+## such as 蕾冠王（Ice） is a table label, not the player's nickname.
+static func form_label(sid:int,form:String,fallback:="")->String:
+	if form.is_empty():return fallback
+	_ensure()
+	return str(_form_labels.get(sid,{}).get(form,fallback))
+
+static func _caption(base:String,label:String)->String:
+	var short_name:=label.trim_suffix("的样子")
+	return short_name if short_name.contains(base) else base+"·"+short_name
+
+static func member_name(mon:Dictionary,separate_form:=false)->String:
+	var name_text:=str(mon.get("name",""))
+	var key:=str(mon.get("form",""))
+	if key.is_empty() or not name_text.contains("（"):return name_text
+	var sid:=int(mon.get("species_id",0))
+	var base:=str(Data.species_of(sid).get("name",""))
+	var old_label:=str(Data.form_of(sid,key).get("label",""))
+	if base.is_empty() or name_text!=base+"（"+old_label+"）":return name_text
+	if separate_form:return base
+	var label:=form_label(sid,key)
+	return name_text if label=="" else _caption(base,label)
+
+## A past turn can mention a different form from the current one. Translate
+## only complete species + form pairs, including both ends of a raid attack.
+static func message(text:String)->String:
+	if not text.contains("（"):return text
+	if _message_names.is_empty():
+		_ensure()
+		for sid in _form_labels:
+			var base:=str(Data.species_of(sid).get("name",""))
+			for row in Data.forms_of(sid):
+				var label:=str(_form_labels[sid].get(row.key,""))
+				if label=="" or row.get("label","")=="":continue
+				_message_names[base+"（"+str(row.label)+"）"]=_caption(base,label)
+	for old in _message_names:
+		if text.contains(old):
+			text=text.replace(old,_message_names[old])
+			if not text.contains("（"):break
+	return text
 
 ## A search for a paradox species or a numbered entry opens that exact species.
 ## A form label or English slug selects the matching variant inside the notebook.

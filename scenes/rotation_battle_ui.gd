@@ -35,7 +35,8 @@ func _open_commands(focus_key: String="fight",prompt: String="") -> void:
 			button.accessibility_name="轮转至"+str(player_team[slot].name)
 
 func _on_command_kind(kind: String) -> void:
-	for button in rotate_buttons:button.hide()
+	if kind!="report":
+		for button in rotate_buttons:button.hide()
 	super._on_command_kind(kind)
 
 func _slot_mark(i:int)->String:

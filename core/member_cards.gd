@@ -6,8 +6,8 @@ const STATUS:={"psn":"中毒","tox":"剧毒","par":"麻痹","brn":"灼伤","frz"
 const ALERT:=Color("#9e3929")
 const MARK:={"star":"★","square":"◇"}
 
-static func title(m:Dictionary)->String:
-	return str(MARK.get(Party.shiny_kind(m),""))+str(m.get("name",""))
+static func title(m:Dictionary,separate_form:=false)->String:
+	return str(MARK.get(Party.shiny_kind(m),""))+preload("res://core/dex_catalog.gd").member_name(m,separate_form)
 
 static func condition(m:Dictionary)->String:
 	if int(m.get("hp",0))<=0:return "濒死"

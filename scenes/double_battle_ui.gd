@@ -13,6 +13,18 @@ var sprites := {"a":[],"b":[]}
 var target_buttons := []
 var animations := {}
 
+func _opening_line()->String:
+	if alola_totem.is_empty():return super._opening_line()
+	challenge_label="霸主考验"
+	return "%s 出现了！" % trainer_name
+
+func report_members(side:String)->Array:
+	var team:Array=player_team if side=="a" else enemy_team
+	var active:Array=[]
+	for index in battle.lanes[side]:
+		if index>=0 and index<team.size():active.append(team[index])
+	return active
+
 func _battle_engine(seed_value: int):
 	var engine:=preload("res://core/double_battle.gd").new(seed_value)
 	engine.positions=positions

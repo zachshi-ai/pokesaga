@@ -28,6 +28,28 @@ func next_shiny(kind: String) -> void:
 func status(sid: int, form := "", shiny := "none", tera := "") -> int:
 	return dex.status(game.save_data.dex_variants, sid, form, shiny, tera)
 
+func check_names()->void:
+	var catalog:=load("res://core/dex_catalog.gd")
+	var cards:=load("res://core/member_cards.gd")
+	var data:=root.get_node("Data")
+	var checked:=0
+	for id in data.species:
+		for row in data.forms_of(id):
+			var label:String=catalog.form_label(id,row.key)
+			check(label!="","unmapped "+row.key)
+			var name_text:String=data.stats_of(id,row.key).name
+			var mon:={"species_id":id,"form":row.key,"name":name_text}
+			check(cards.title(mon)==catalog.message(name_text),"inconsistent name "+row.key)
+			check(cards.title(mon,true)==data.species_of(id).name,"party heading "+row.key)
+			check(mon.name==name_text and mon.form==row.key,"changed stored form "+row.key)
+			checked+=1
+	var past:String=catalog.message("苍响（王冠） 对 无极汰那（Eternamax） 使用了巨兽斩！")
+	check(past=="苍响·剑之王 对 无极汰那·无极巨化 使用了巨兽斩！","raid text")
+	check(catalog.form_label(898,"CALYREX_ICE")=="骑白马的样子","rider label")
+	check(cards.title({"species_id":898,"form":"CALYREX_ICE","name":"蕾冠王（我的伙伴）"})=="蕾冠王（我的伙伴）","nickname")
+	check(checked>=439,"missing species data")
+	print("Form labels checked ",checked)
+
 func run() -> void:
 	Save.use_test_slot()
 	game = load("res://scenes/boot.tscn").instantiate()
@@ -37,6 +59,7 @@ func run() -> void:
 	await process_frame
 	party = load("res://core/party.gd")
 	dex = load("res://core/dex_variants.gd")
+	check_names()
 	game._close_all_dialogs()
 	game.appearance_rng.seed = 731
 	var old := {"party":[{"species_id":25, "shiny":true}], "boxes":[{"mons":[

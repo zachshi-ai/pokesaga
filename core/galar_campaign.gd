@@ -62,8 +62,11 @@ static func roster(m: Dictionary,flags: Dictionary,rows: Array=[]) -> Array:
 			if actor.has("version") and actor.version!=version(flags):continue
 			var id: String=e.id if i==0 else "%s_guest_%d"%[e.id,i]
 			result=result.filter(func(row):return row.name!=actor.name and row.at!=actor.at)
-			result.append({"at":actor.at,"name":actor.name,"galar_actor":actor.name,"gfx":"expert_m",
-				"local_id":id,"role":id,"facing":"down","lines":[e.steps[0].say[0] if i==0 else "去听听%s怎么说吧。"%e.who]})
+			var npc:={"at":actor.at,"name":actor.name,"galar_actor":actor.name,"gfx":"expert_m",
+				"local_id":id,"role":id,"facing":"down","lines":[e.steps[0].say[0] if i==0 else actor.get("hint","去听听%s怎么说吧。"%e.who)]}
+			for key in ["field_form","field_zoom","display_lift"]:
+				if actor.has(key):npc[key]=actor[key]
+			result.append(npc)
 	return result
 
 static func gate(target: Dictionary,flags: Dictionary,_current: Dictionary={}) -> String:

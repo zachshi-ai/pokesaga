@@ -1,0 +1,362 @@
+入口脚本	运行方式	结果	本次输出摘要
+tools/test_3ds_field_survey.gd	独立存档	通过	FIELD SERVICE 64 verified across a marked solid counter
+tools/test_activity_tour.gd	独立存档	通过	ACTIVITIES PASS views=9 clicks=9
+tools/test_alola_campaign.gd	独立存档	通过	ALOLA CAMPAIGN PASS 22476 checks, 470 version events x 3 starters, 0 failures
+tools/test_alola_editions.gd	独立存档	通过	ALOLA EDITIONS PASS checks=10
+tools/test_alola_entry.gd	独立存档	通过	ALOLA SHARED SAVE AND BATTLE PASS checks=71
+tools/test_alola_field.gd	独立存档	通过	ALOLA FIELD PASS checks=721
+tools/test_alola_hyper_training.gd	独立存档	通过	ALOLA HYPER TRAINING PASS []
+tools/test_alola_mimikyu.gd	独立存档	通过	ALOLA TOTEM MIMIKYU PASS gift, battle hit, notebook discovery, front/back shiny art, dimensions, saved individual
+tools/test_alola_pelago.gd	独立存档	通过	ALOLA PELAGO PASS UI presses=39 []
+tools/test_alola_photo_roller.gd	独立存档	通过	ALOLA ROLLER AND PHOTO PASS UI inputs=40
+tools/test_alola_positions.gd	独立存档	通过	ISLAND CAST PASS roles=438 costumes=438 directional=96 rosters=4202 retained=5240 doors=5 steps=158 saves=2 errors=0
+tools/test_alola_side.gd	独立存档	通过	"ALOLA SIDE TABLES PASS 438 events · { ""cell"": 95, ""sticker"": 100, ""core"": 5 } · area count 63 · Battle Tree sets 1451"
+tools/test_arena_halls.gd	独立存档	通过	ARENA HALLS PASS steps=435 transfers=32 desks=8 blocked=8 shortcuts=8 editions=4 old=6 saves=8 problems=[]
+tools/test_armor_styles.gd	独立存档	通过	TOWER STYLES PASS steps=384 trips=24 trainers=10 denied=8 scrolls=2 postpone=4 saves=16 issues=[]
+tools/test_baths.gd	独立存档	通过	BATHS PASS blocked=14 open=10 rests=3 steps=704 errors=0
+tools/test_battle_commands.gd	独立存档	通过	BATTLE COMMANDS PASS
+tools/test_battle_hp.gd	独立存档	通过	BATTLE HP PASS
+tools/test_battle_pockets.gd	独立存档	通过	BATTLE POCKETS PASS screens=23 clicks=65
+tools/test_boardwalks.gd	独立存档	通过	BOARDWALKS PASS maps=77 spans=160 landings=320 lanes=474 rails=314 steps=17248 issues=0
+tools/test_box_moves.gd	独立存档	通过	BOX MOVES PASS screens=21 clicks=45
+tools/test_brooklet_walk.gd	独立存档	通过	BROOKLET WALK PASS steps=2192 crossings=16 lakes=12 checks=12 denied=4 reloads=12 ripple=144 issues=0
+tools/test_canalave_walk.gd	独立存档	通过	CANALAVE PASS transitions=12 steps=661 shelves=144 volumes=7
+tools/test_chapter_storage.gd	独立存档	通过	CHAPTER STORAGE PASS locked=10 ready=6 preserved=5 checks=10 loads=5
+tools/test_city_lights.gd	独立存档	通过	RETURN OF LIGHT PASS steps=376 trips=8 gates=16 cast=8 retired=8 circuits=10 saves=2
+tools/test_clinics.gd	独立存档	通过	SINNOH CLINICS PASS cures=18 PCs=54 desks=108 stores=13 registers=25 crossings=72 steps=1993
+tools/test_collection.gd	独立存档	通过	COLLECTION PASS  variants=6
+tools/test_compass.gd	独立存档	通过	COMPASS PASS screens=14 clicks=26
+tools/test_contest_and_powder.gd	独立存档	通过	CONTEST AND BERRY CRUSH PASS
+tools/test_coronet_lake.gd	独立存档	通过	CORONET LAKE PASS steps=769 casts=9 rare=4 cells=528 rocks=23 pushes=26 items=19 crossings=10 []
+tools/test_coronet_pass.gd	独立存档	通过	CORONET PASS PASS steps=1984 arches=4 saves=4 rails=34 rocks=17 climbs=17 pushes=13 items=44 crossings=30 []
+tools/test_counter_tour.gd	独立存档	通过	COUNTER TOUR PASS views=20 clicks=24
+tools/test_crystal_sidequests.gd	独立存档	通过	CRYSTAL SIDEQUESTS PASS checks=339
+tools/test_den_survey.gd	独立存档	通过	DEN SURVEY PASS steps=595 trips=17 sides=6 barred=11 notes=10 exits=1 autosave=24 recover=2 issues=[]
+tools/test_desert_survey.gd	独立存档	通过	DESERT SURVEY PASS steps=9724 crossings=36 rests=16 gates=40 drinks=4 tasks=2 wild=8 fans=48 issues=0
+tools/test_dex_battles.gd	独立存档	通过	DEX BATTLES PASS gender forms=102 records=12
+tools/test_dex_catalog.gd	独立存档	通过	DEX CATALOG PASS entries=1003 species=1025
+tools/test_dex_sightings.gd	独立存档	通过	DEX SIGHTINGS PASS
+tools/test_district_navigation.gd	独立存档	通过	DISTRICT NAVIGATION PASS markers=451 doors=1424 legs=992 rooms=1488 titles=1939
+tools/test_ds_repaired_routes.gd	独立存档	通过	b2 connected 14 transitions, 1559 actual steps
+tools/test_ds_step_returns.gd	独立存档	通过	DS STEP RETURNS PASS walks=958 transfers=1916 stairs=12 failed=0
+tools/test_ds_threshold_staff.gd	独立存档	通过	DS DOOR STAFF PASS
+tools/test_emerald_base_effects.gd	独立存档	通过	BASE EFFECTS PASS 34
+tools/test_emerald_cycling.gd	独立存档	通过	CYCLING ROAD PASS physical_steps=282
+tools/test_emerald_fan_club.gd	独立存档	通过	EMERALD FAN CLUB 29 checks PASS
+tools/test_emerald_frontier.gd	独立存档	通过	EMERALD FRONTIER PASS · 180 checks
+tools/test_emerald_lilycove_lady.gd	独立存档	通过	LILYCOVE LADY PASS (97 checks)
+tools/test_emerald_side.gd	独立存档	通过	EMERALD SIDE PASS (381 checks)
+tools/test_emerald_story_counts.gd	独立存档	通过	EMERALD STORY COUNTS PASS checks=24
+tools/test_evolution_items.gd	独立存档	通过	EVOLUTION ITEMS PASS
+tools/test_far_shores.gd	独立存档	通过	ULTRA PATHS PASS gates=38 steps=1724 trips=24 creatures=10 fields=8 grass=298 logs=16 grants=2 arcs=24 reloads=4
+tools/test_field_buttons.gd	独立存档	通过	FIELD BUTTONS PASS controls=7 positions=1199
+tools/test_field_contacts.gd	独立存档	通过	FIELD CONTACTS PASS stages=2861 actors=9113 service fronts=126 counters=4 panels=7355 shared=13 temporary=0 entrance shutters=0 ice=0 failures=0
+tools/test_field_directory.gd	独立存档	通过	FIELD DIRECTORY PASS buildings=329 steps=325 captions=0 outside=0 visible=0 roofs=0 panoramas=0 issues=0
+tools/test_field_doors.gd	独立存档	通过	FIELD DOORS PASS animations=1508 guarded=10 stages=40 league=3 failed=0
+tools/test_field_landings.gd	独立存档	通过	LANDINGS PASS moved=748 retained=151 old=899 current=899 water=0 issues=0
+tools/test_field_loading.gd	独立存档	通过	FIELD LOADING PASS views=13 peak=471 memory=162
+tools/test_field_mapping.gd	独立存档	通过	PASS native field: Pallet north border, Viridian Mart, Saffron gates, Cerulean Gym boardwalk, boarding and dismounting, mansion statue, Mt Ember quest cave.
+tools/test_field_medicine.gd	独立存档	通过	FIELD MEDICINE PASS slots=12 uses=8 reloads=3 refused=2 errors=0
+tools/test_field_navigation.gd	独立存档	通过	FIELD NAVIGATION PASS markers=96 routes=126 indoors=129
+tools/test_field_pursuit.gd	独立存档	通过	PURSUIT PASS steps=136 found=3 companions=6 messages=6 errors=0
+tools/test_field_rosters.gd	独立存档	通过	FIELD ROSTERS PASS stages=4246 required=1714 side=928 expansion=114 actors=16327 panels=11989 forecourts=2727 doorstep guests=0 failures=0
+tools/test_field_save_migration.gd	独立存档	通过	REGIONAL FIELD SAVE MIGRATION PASS
+tools/test_field_seams.gd	独立存档	通过	FIELD SEAMS PASS fields=69 links=125 lanes=1194 water=544 locked=0 phases=5 corners=23 checks=1935 failures=0
+tools/test_field_seating.gd	独立存档	通过	SEATS PASS maps=238 seats=1529 steps=33101 saves=38 walking=370 screenshots=0 errors=0
+tools/test_field_shops.gd	独立存档	通过	FIELD SHOPS PASS steps=139 counters=4 seats=12 shows=1 purchases=1 return=1 views=0 errors=0
+tools/test_field_tracks.gd	独立存档	通过	FIELD TRACKS PASS prints=55 bends=13 hard=6 cancelled=6 saves=6 []
+tools/test_field_upgrade.gd	两个旧版	通过	4.69 → 4.70.2  /  4,039 positions in 361 maps. 4.68 → 4.70.2  /  9,611 positions in 1,736 maps.
+tools/test_field_visits.gd	独立存档	通过	FIELD VISITS PASS trips=6 checks=102 []
+tools/test_fieldcraft.gd	独立存档	通过	STREETS PASS maps=457 exits=2043 residents=630 stairs=233 columns=740 signs=1081 pickups=86 steps=141003 water=2156 issues=0
+tools/test_fire_walk.gd	独立存档	通过	FIRE WALK PASS steps=2752 crossings=32 actors=8 checks=28 retries=12 cancels=12 rounds=12 rail=12 steam=48 issues=0
+tools/test_firered_passages.gd	独立存档	通过	FIRERED PASSAGES PASS field_warps=20
+tools/test_first_chapter.gd	新档及重载	通过	真新镇新档至第一枚徽章并重新读档 · CHAPTER play PASS walks=3419 encounters=335 balls=3 nurse=22 wins=283
+tools/test_forest_camps.gd	独立存档	通过	FOREST CAMPS PASS steps=377 camps=13 cooks=11 beach=2 saved=13 denied=11 errors=0
+tools/test_form_counter.gd	独立存档	通过	FORM COUNTER PASS views=11 clicks=18 combos=34 swipes=13 pages=3
+tools/test_frlg_sidequests.gd	独立存档	通过	FRLG SIDE PASS checks=333
+tools/test_frlg_story.gd	独立存档	通过	FRLG STORY PASS
+tools/test_frlg_wire.gd	本机双端	通过	两进程跳绳、摘果、单打、领奖并读档 · TWO ISLAND WIRE PASS
+tools/test_frontier_harbor.gd	独立存档	通过	FRONTIER PORT PASS desks=3 steps=86 crossings=4
+tools/test_frost_square.gd	独立存档	通过	FROST SQUARE PASS visits=4 steps=116 errors=0
+tools/test_galar_atlas.gd	独立存档	通过	GALAR ATLAS 234 variants, 1099 exits, 20173 steps, 0 issues
+tools/test_galar_campaign.gd	独立存档	通过	GALAR CHAPTER PASS 180 version/starter events · errors=0
+tools/test_galar_centers.gd	独立存档	通过	GALAR CLINICS PASS towns=10 rooms=14 steps=958 trips=56 entrances=14 cures=14 marts=14 PC=14 advisors=14 saved=14
+tools/test_galar_entry.gd	独立存档	通过	GALAR SHARED SAVE AND WARP GATES PASS checks=44
+tools/test_galar_expansion.gd	独立存档	通过	GALAR EXPANSION PASS 57 events · ten tower floors, both light patterns, raid, held items
+tools/test_galar_gym.gd	独立存档	通过	GALAR GYM PASS: band, venue, two independent sides, base PP, grass terrain, speed drop, three turns, switch, and restricted species
+tools/test_galar_homesteads.gd	独立存档	通过	GALAR HOUSEHOLDS PASS homes=23 steps=1032 doors=92 former=23 saves=23 actors=37 retired=8 frames=90 hearths=3 notes=7 journal=32
+tools/test_galar_households.gd	独立存档	通过	POSTWICK PASS steps=790 doors=18 roles=38 retired=24 frames=24 screens=4 cases=6 saves=6
+tools/test_galar_later_campaign.gd	独立存档	通过	GALAR LATER CAMPAIGN PASS | 6 version/partner routes, 45 trainers, 13 habitats, errors=0
+tools/test_galar_league_gyms.gd	独立存档	通过	GALAR LATER GYMS PASS: 14 version-specific TM dispatches, story gates, actual G-Max previews, both double lanes, G-Max effects, restoration and competitive targeting.
+tools/test_galar_lodging.gd	独立存档	通过	GALAR LODGING PASS steps=644 trips=30 rooms=8 cast=36 retired=14 dialogues=17 witnesses=3 gifts=4 views=48 old=25 saves=15 rest=4
+tools/test_galar_market.gd	独立存档	通过	GALAR MARKET PASS steps=611 trips=26 shops=6 counters=30 labels=24 bills=6 boards=6 gates=2 cast=5 retired=5 saves=11
+tools/test_galar_neighbours.gd	独立存档	通过	GALAR NEIGHBOURS PASS residents=355 directional=38 poses=152 named=4 other=13 rooms=165 dialogues=334 front only=0 counters=0 steps=4549
+tools/test_galar_nurseries.gd	独立存档	通过	GALAR NURSERIES PASS steps=6763 trips=10 frames=720 rejects=1 returned=6 bells=6 old=6 loads=6 cast=2
+tools/test_galar_rail.gd	独立存档	通过	STATION LOBBIES PASS steps=806 doors=10 tickets=20 cancelled=5 gates=9 saves=5 former=5 signs=10 actors=6 retired=4 express=4
+tools/test_galar_stands.gd	独立存档	通过	GALAR STANDS PASS phases=6 steps=770 exits=22 notes=55 cast=41 retired=41 saves=5 lights=32 gates=10 denied=5 problems=[]
+tools/test_galar_steam.gd	独立存档	通过	MOTOSTOKE WORKS PASS inputs=155 doors=6 pressures=19 shifts=84 valves=8 denied=2 views=4 saved=2
+tools/test_galar_styles.gd	图形渲染	通过	GALAR WARDROBE PASS steps=536 doors=18 purchases=5 mirrors=9 chairs=12 cuts=4 free=10 rows=67 poses=201 saves=9
+tools/test_galar_supply.gd	独立存档	通过	GALAR SUPPLY PASS pages=34 local=148 reference=40 elsewhere=22 expenditure=441700 saved=1
+tools/test_galar_taxi.gd	独立存档	通过	GALAR TAXI PASS outside=45 enclosed=118 PC locks=17 refusals=8 transfer menus=8
+tools/test_galar_weaving.gd	图形渲染	通过	WOOL TRAIL PASS steps=608 doors=23 cast=16 gates=1 cancelled=9 garments=3 sheets=4 saved=12
+tools/test_hgss_safari_admission.gd	独立存档	通过	HGSS SAFARI admission, capture, clock, six-slot save, all-area console and two Baoba tests · errors=0
+tools/test_hidden_machines.gd	独立存档	通过	HIDDEN MACHINES PASS
+tools/test_hoenn_encounters.gd	独立存档	通过	HOENN PAIRED BATTLES PASS []
+tools/test_hoenn_ferry.gd	独立存档	通过	HOENN FERRY PASS Kanto → Frontier → Littleroot → Frontier → Kanto
+tools/test_hoenn_field.gd	独立存档	通过	HOENN FIELD PASS []
+tools/test_hoenn_items.gd	独立存档	通过	HOENN FIELD PASS (104 checks)
+tools/test_hoenn_travel.gd	独立存档	通过	HOENN REPEATABLE TRAVEL PASS
+tools/test_iron_lifts.gd	独立存档	通过	IRON LIFTS PASS steps=1121 lifts=9 battle=5 handovers=2 items=20 crossings=11 []
+tools/test_island_capes.gd	独立存档	通过	ISLAND CAPES PASS steps=2126 trips=12 guests=4 swimmers=6 rewards=2 saved=2 issues=0
+tools/test_island_clinics.gd	独立存档	通过	ISLAND CARE PASS steps=1277 trips=30 PC=15 cures=15 shops=15 drinks=15 saves=15 issues=0
+tools/test_island_gardens.gd	独立存档	通过	ISLAND GARDENS PASS steps=1294 trips=20 harvests=2 shop=1 saved=1 inscriptions=7 cast=3 issues=0
+tools/test_island_harvest.gd	独立存档	通过	ISLAND HARVEST PASS steps=2124 transitions=40 checks=4 gates=48 actors=22 stoves=4 issues=0
+tools/test_island_inns.gd	独立存档	通过	ISLAND INTERIORS PASS steps=1425 trips=42 rests=8 drinks=2 desks=4 pastry=1 lenses=2 suspects=3 cast=40 side=59 retired=77 issues=0
+tools/test_island_lap.gd	独立存档	通过	ISLAND LAP PASS steps=224 legs=36 laps=2 issues=0
+tools/test_island_optics.gd	独立存档	通过	ISLAND OPTICS PASS steps=559 clocks=8 views=17 albums=3 issues=0
+tools/test_island_school.gd	独立存档	通过	ISLAND SCHOOL PASS steps=2251 trips=12 screens=3 lock=1 staff=24 panels=16 saves=3 issues=0
+tools/test_island_stalls.gd	独立存档	通过	STREET MARKET PASS steps=1202 menu cards=26 sold=16 spent=12 price checks=12 reloads=4 errors=0
+tools/test_island_terraces.gd	独立存档	通过	ISLAND TERRACES PASS steps=4714 signs=17 portals=38 routes=8 issues=0
+tools/test_island_trials.gd	独立存档	通过	ISLAND TRIALS PASS steps=3336 crossings=44 gates=32 cast=50 retired=44 issues=0
+tools/test_johto_cast.gd	独立存档	通过	JOHTO EMERALD CAST 1006 checks PASS
+tools/test_johto_items.gd	独立存档	通过	JOHTO ITEMS PASS
+tools/test_johto_league.gd	独立存档	通过	JOHTO LEAGUE PASS
+tools/test_johto_legacy_fields.gd	独立存档	通过	JOHTO LEGACY FIELD 47 checks PASS
+tools/test_johto_passage.gd	独立存档	通过	PASS Kanto ferry -> Hall of Fame: 2079 steps, 39 crossings, 10 surf entries.
+tools/test_johto_stair_approaches.gd	独立存档	通过	JOHTO STAIR APPROACHES PASS 8 two-way staircases, two story gates in both states, 26 steps
+tools/test_journey_log.gd	独立存档	通过	JOURNEY LOG PASS views=8 taps=8
+tools/test_kalos_ascent.gd	独立存档	通过	KALOS ASCENT PASS steps=1624 warps=32 saves=6 pickups=3 gates=3 overhead=70 stone=1 climbs=1
+tools/test_kalos_avenues.gd	独立存档	通过	KALOS AVENUES PASS steps=53 warps=4 saves=5 berries=2401 drinks=2 balls=10 throws=10
+tools/test_kalos_boulevards.gd	独立存档	通过	KALOS BOULEVARDS PASS steps=2891 crossings=17 blocked=5 rides=7 panoramas=2 saves=2
+tools/test_kalos_cafes.gd	独立存档	通过	KALOS CAFES PASS steps=542 warps=34 saves=7 counters=14 guided=6 sets=7 signs=0
+tools/test_kalos_campaign.gd	独立存档	通过	KALOS CAMPAIGN PASS 7431 checks, 103 events × 6 paths, 0 failures
+tools/test_kalos_coast.gd	独立存档	通过	KALOS COAST PASS steps=2535 warps=32 scales=1 laps=2 rode=340 mounted=1 filled=3 refused=3 saves=8
+tools/test_kalos_courts.gd	独立存档	通过	KALOS COURTS PASS steps=1303 warps=14 saves=5 actors=11 choices=4 counts=6
+tools/test_kalos_dining.gd	独立存档	通过	KALOS DINING PASS steps=80 warps=8 saves=9 bookings=9 refused=14 belt=0
+tools/test_kalos_elevators.gd	独立存档	通过	KALOS ELEVATORS PASS steps=325 warps=28 saves=4 denied=2 wrong=8 correct=4
+tools/test_kalos_entry.gd	独立存档	通过	KALOS SHARED SAVE AND MEGA PASS checks=48
+tools/test_kalos_express.gd	独立存档	通过	KALOS EXPRESS PASS steps=784 warps=24 saves=6 fusions=2 gifts=2 machines=2 encounters=4 closed=2
+tools/test_kalos_falls.gd	独立存档	通过	KALOS FALLS PASS steps=501 warps=6 surf=65 climbed=1 refused=3 resumed=3
+tools/test_kalos_fen.gd	独立存档	通过	KALOS FEN PASS steps=996 warps=16 saves=6 denied=2 pickups=8 belts=4 surf=16
+tools/test_kalos_fountains.gd	独立存档	通过	KALOS FOUNTAINS PASS bowls=24 sides=120 steps=2025 styles=9 frames=384 old=6 saves=30
+tools/test_kalos_gallery.gd	独立存档	通过	KALOS GALLERY PASS steps=470 warps=16 saves=4 visits=3 labels=11 routes=2
+tools/test_kalos_grid.gd	独立存档	通过	KALOS GRID PASS steps=784 warps=13 scanner=3 saves=2 denied=2 items=9
+tools/test_kalos_hospitality.gd	独立存档	通过	KALOS HOSPITALITY PASS steps=434 warps=14 saves=8 jobs=2 stations=6 gifts=3
+tools/test_kalos_ignition.gd	独立存档	通过	KALOS IGNITION PASS steps=1090 warps=54 saves=5 panels=28 locks=6 power=3
+tools/test_kalos_meridian.gd	独立存档	通过	KALOS MERIDIAN PASS steps=666 warps=29 saves=2 lanes=6 closed=2 hours=4
+tools/test_kalos_meteor.gd	独立存档	通过	KALOS METEOR PASS steps=360 warps=6 saves=3 pickups=3 gates=1 lessons=2 pits=1
+tools/test_kalos_mine.gd	独立存档	通过	KALOS MINE PASS steps=1061 warps=17 saves=5 pickups=13 smash=5 rope=1
+tools/test_kalos_mirrors.gd	独立存档	通过	KALOS MIRRORS PASS steps=977 warps=24 saves=4 blocked=2 phases=3 mirrors=5
+tools/test_kalos_monorail.gd	独立存档	通过	KALOS MONORAIL PASS steps=442 warps=22 saves=3 denied=2 ascents=2
+tools/test_kalos_neighbours.gd	独立存档	通过	KALOS NEIGHBOURS PASS steps=0 warps=0 saves=0 poses=212 conversations=3
+tools/test_kalos_offices.gd	独立存档	通过	KALOS OFFICES PASS steps=343 warps=30 saves=12 gifts=6 tickets=5 damage=60
+tools/test_kalos_opowers.gd	独立存档	通过	KALOS O-POWERS PASS 89 checks
+tools/test_kalos_parfum.gd	独立存档	通过	KALOS PARFUM PASS steps=1967 warps=23 rail=4 cut=3 plots=36 stages=5 harvested=4 events=5 saves=6
+tools/test_kalos_puzzles.gd	独立存档	通过	KALOS PUZZLES PASS ice rotations, trainer gates, save reload, Geosenge phases, Laverre portals
+tools/test_kalos_rapids.gd	独立存档	通过	KALOS RAPIDS PASS lanes=23 frames=276 braziers=40 gated=69 climbs=23 reloads=15 steps=156
+tools/test_kalos_riverbank.gd	独立存档	通过	KALOS RIVERBANK PASS steps=1142 warps=11 saves=5 items=18 bins=4 waterfall=1 boulders=1
+tools/test_kalos_roundhouse.gd	独立存档	通过	KALOS ROUNDHOUSE PASS steps=1108 warps=55 saves=2 lamps=13 rooms=9 refused=7 archive=1
+tools/test_kalos_side.gd	独立存档	通过	KALOS SIDE PASS checks=867 failures=[]
+tools/test_kalos_snowline.gd	独立存档	通过	KALOS SNOWLINE PASS steps=1344 warps=31 saves=5 items=5 blocks=3 slides=6 charges=3
+tools/test_kalos_source_approaches.gd	独立存档	通过	KALOS SOURCE APPROACHES PASS 735 moves
+tools/test_kalos_stadiums.gd	独立存档	通过	KALOS STADIUMS PASS steps=1335 warps=32 silk=24 bridge=4 ice=12 reachability=14 saves=10
+tools/test_kalos_stoops.gd	独立存档	通过	KALOS STOOPS PASS streets=36 facades=170 bells=2 poses=81 legacy=24 wall=1047 corners=121 steps=986 reloads=121
+tools/test_kalos_suspension.gd	独立存档	通过	KALOS SUSPENSION PASS steps=1061 warps=22 saves=4 pickups=7 closed=3 climb=1 denied=4
+tools/test_kalos_tides.gd	独立存档	通过	KALOS TIDES PASS steps=781 warps=8 saves=3 denied=4 items=12 jumps=6 surf=363
+tools/test_kalos_tower_path.gd	独立存档	通过	KALOS TOWER_PATH PASS steps=914 warps=30 saves=2 closed=2 doors=8 surf=15
+tools/test_kalos_verges.gd	独立存档	通过	KALOS VERGES PASS walked=719 rests=4 views=12 greetings=7 signs=1 old=95 reloads=102
+tools/test_kalos_woodland.gd	独立存档	通过	KALOS WOODLAND PASS steps=1344 warps=62 saves=4 pickups=3 gates=2 ribbons=29 bins=3 falls=1
+tools/test_kanto_campaign.gd	独立存档	通过	KANTO CAMPAIGN PASS
+tools/test_kanto_services.gd	独立存档	通过	KANTO SERVICES PASS
+tools/test_lantern_walk.gd	独立存档	通过	LANTERN WALK PASS displays=2 loops=2 steps=192 saves=4 issues=0
+tools/test_map_index.gd	独立存档	通过	MAP INDEX PASS screens=23
+tools/test_marsh_boardwalk.gd	独立存档	通过	MARSH BOARDWALK PASS steps=348 wild=6 crossings=9 []
+tools/test_marsh_tram.gd	独立存档	通过	MARSH BOARDWALK PASS steps=22 wild=0 crossings=3 []
+tools/test_match_trials.gd	独立存档	通过	TRIALS PASS steps=534 valves=5 slides=6 reverse_denied=6 pits=4 rides=12 rebounds=2 saved=18 issues=[]
+tools/test_matchdays.gd	独立存档	通过	MATCH DAYS PASS steps=912 gates=40 signs=58 battles=10 rescues=9 cast=16 retired=26 saves=10 issues=[]
+tools/test_menu_focus.gd	独立存档	通过	MENU FOCUS PASS cycles=72 clicks=11
+tools/test_menu_routes.gd	独立存档	通过	MENU ROUTES PASS views=22 clicks=12
+tools/test_menu_tour.gd	独立存档	通过	MENU TOUR PASS views=33 clicks=31
+tools/test_mountain_walk.gd	独立存档	通过	MOUNTAIN WALK PASS steps=1820 transitions=16 roles=78 retired=40 altars=16 tablets=16 frames=36 issues=0
+tools/test_native_streets.gd	独立存档	通过	NATIVE STREETS PASS maps=1706 circuits=2962 legs=22270 walked=275982 channels=211 surf=11825 failures=0
+tools/test_ninth_coast.gd	独立存档	通过	NINTH COAST PASS steps=316 shores=3 denied=12 crossings=2 saves=2 trainers=11 errors=0
+tools/test_notebook.gd	独立存档	通过	NOTEBOOK PASS screens=21 clicks=42
+tools/test_npc_appearances.gd	独立存档	通过	61 种人物贴图，共 4142 次出现
+tools/test_observation_posts.gd	独立存档	通过	OBSERVATORIES PASS steps=1383 trips=52 old=39 loads=8 readings=20 pulses=12 grids=10 awards=2 gates=18
+tools/test_opponent_choices.gd	独立存档	通过	OPPONENT CHOICES PASS
+tools/test_play_controls.gd	独立存档	通过	PLAY CONTROLS PASS views=10 clicks=13 physical=6 answers=[true]
+tools/test_pockets.gd	独立存档	通过	POCKETS PASS screens=21 clicks=57
+tools/test_poni_canyon.gd	独立存档	通过	PONI CANYON PASS steps=6240 trips=48 legacy=20 locks=34 retired=18 actors=20 bridge=24 saved=8 frames=42 issues=0
+tools/test_poni_tree.gd	独立存档	通过	PONI TREE PASS steps=7024 trips=72 gates=24 actors=26 retired=4 desks=12 BP=8 saved=12 encounters=4 issues=0
+tools/test_poni_wilds.gd	独立存档	通过	PONI WILDS PASS steps=4680 trips=64 bells=4 harvests=24 bridges=12 cast=32 retired=20 locks=16 reloads=20 issues=0
+tools/test_postwick.gd	独立存档	通过	POSTWICK PASS steps=514 crossings=46 tall_grass_steps=10
+tools/test_ranch_gates.gd	独立存档	通过	NURSERY PASS steps=4756 laps=50 inside=2520 trips=8 saved=5 denied=3 bells=6 family=3 failures=0
+tools/test_region_journey.gd	独立存档	通过	UNIFIED REGIONAL JOURNEY PASS checks=25
+tools/test_region_transfer.gd	独立存档	通过	REGION TRANSFER PASS destinations=21
+tools/test_rift_floor.gd	独立存档	通过	RIFT FLOOR PASS steps=2503 cells=5965 lips=329 guards=301 lifts=48 rides=49 water=113 people=7 pushes=19 items=1 crossings=65 reloads=5 []
+tools/test_rift_scenery.gd	独立存档	通过	RIFT SCENERY PASS
+tools/test_ruin_relief.gd	独立存档	通过	RUIN RELIEF PASS steps=28 floor=10 solved_lights=14 reloads=2 issues=0
+tools/test_sevii_campaign.gd	连续战斗	通过	关都新档至七岛网络修复 · SEVII CAMPAIGN PASS battles=84
+tools/test_shuttle.gd	独立存档	通过	SUMMIT BUS PASS steps=3304 crossings=24 rides=8 denied=4 cancelled=4 actors=4 views=32 saved=8 issues=0
+tools/test_side_passages.gd	独立存档	通过	SIDE PASSAGES PASS maps=17 itineraries=9 steps=1038 transfers=23 counters=3 atlases=2 text=13 writes=4 errors=0
+tools/test_sinnoh_armatures.gd	独立存档	通过	CLOCK AND GEARS PASS crossings=8 phases=17 buttons=9 handwheels=4 recoveries=2 surfaces=3711 restores=15 battles=5 steps=541 []
+tools/test_sinnoh_breeding_dining.gd	独立存档	通过	SINNOH BREEDING AND DINING PASS 1882 checks []
+tools/test_sinnoh_cabin.gd	独立存档	通过	CABIN PASS views=4 steps=31 gates=4 sides=6 []
+tools/test_sinnoh_campaign.gd	独立存档	通过	SINNOH CAMPAIGN 1965 checks PASS []
+tools/test_sinnoh_chateau.gd	独立存档	通过	OLD HOUSE PASS steps=348 apparitions=2 sights=4 clues=4 items=6 crossings=24 []
+tools/test_sinnoh_contests.gd	独立存档	通过	SINNOH SUPER CONTEST UI PASS []
+tools/test_sinnoh_craters.gd	独立存档	通过	CRATERS PASS steps=1148 transfers=35 buildings=13 signs=2 stairs=24 climbs=2 finds=6 meteors=7 forms=4 []
+tools/test_sinnoh_cycleway.gd	独立存档	通过	SINNOH CYCLEWAY PASS checks=13 rides=6 trees=4 rails=4 saves=6 transitions=12 steps=623 finds=6 []
+tools/test_sinnoh_dailies.gd	独立存档	通过	PLATINUM DAILY LOTTERY / TROPHY GARDEN PASS checks=38 []
+tools/test_sinnoh_dojo.gd	独立存档	通过	FIGHT SCHOOL PASS entries=4 bags=9 punches=22 tires=15 posters=6 reloads=7 battles=1 steps=426 []
+tools/test_sinnoh_elevators.gd	独立存档	通过	SINNOH ELEVATORS PASS rides=18 returns=16 crossings=73 calls=78 answers=29 purchases=10 steps=781
+tools/test_sinnoh_entry.gd	独立存档	通过	PLATINUM SHARED SAVE PASS checks=23
+tools/test_sinnoh_escorts.gd	独立存档	通过	SINNOH ESCORTS PASS departures=9 yielded=3 actor_steps=78 ticks=559
+tools/test_sinnoh_estate.gd	独立存档	通过	SINNOH ESTATE PASS crossings=28 calls=42 finds=8 appliances=6 cabinets=12 beds=6 steps=816
+tools/test_sinnoh_exhibits.gd	独立存档	通过	SINNOH EXHIBITS PASS crossings=12 calls=67 answers=54 computers=10 steps=638
+tools/test_sinnoh_ferries.gd	独立存档	通过	SINNOH FERRIES PASS steps=380 boats=7 crossings=4 []
+tools/test_sinnoh_frontier.gd	独立存档	通过	PLATINUM FRONTIER PASS checks=79
+tools/test_sinnoh_gallery.gd	独立存档	通过	SINNOH GALLERY PASS steps=459 inscriptions=24 cups=6 waterfalls=6 reloads=3 []
+tools/test_sinnoh_gantry.gd	独立存档	通过	CANALAVE GANTRY PASS rides=79 tram=42 ends=48 floors=4 cells=4096 reloads=5 battles=1 steps=497 []
+tools/test_sinnoh_garden.gd	独立存档	通过	SINNOH GARDEN PASS partners=22 pond=222 meters=6 pickups=2 pads=27 restores=10 crossings=8 signs=6 people=11 finds=4 steps=649 frames=2212 []
+tools/test_sinnoh_hotel.gd	独立存档	通过	SINNOH HOTEL PASS rest=1 finds=4 sittings=126 crossings=16 steps=202
+tools/test_sinnoh_hq.gd	独立存档	通过	SINNOH HQ PASS crossings=80 calls=17 finds=23 beds=2 doors=4 scenes=12 bosses=3 audience=34 pads=30 steps=2015 []
+tools/test_sinnoh_lake_routes.gd	独立存档	通过	SINNOH LAKES PASS items=3 reloads=28 transfers=22 locks=4 steps=367 surf=220 []
+tools/test_sinnoh_lifts.gd	独立存档	通过	LEAGUE LIFTS PASS lifts=30 holds=288 saves=10 guards=36 []
+tools/test_sinnoh_lodge.gd	独立存档	通过	FURNISHED VILLA PASS entrances=2 visits=15 guests=17 footprints=912 orders=3 PC=1 rest=2 steps=546 []
+tools/test_sinnoh_mines.gd	独立存档	通过	MINES PASS steps=786 surf=161 rocks=19 drops=6 ramps=4 pushes=4 items=12 crossings=10 []
+tools/test_sinnoh_park_arcade.gd	独立存档	通过	PLATINUM GAME CORNER / PAL PARK PASS checks=43 []
+tools/test_sinnoh_pass.gd	独立存档	通过	PASS GALLERIES PASS steps=2711 arches=26 saves=26 rails=108 ramps=9 pushes=42 items=28 crossings=26 []
+tools/test_sinnoh_patrols.gd	独立存档	通过	SINNOH PATROLS PASS shifts=42 battles=28 chats=49 issues=0
+tools/test_sinnoh_podium.gd	独立存档	通过	FRONTIER LOBBIES PASS crossings=32 desks=10 ramps=12 tours=14 signs/boards=15 PC=5 visitors=4 steps=635 []
+tools/test_sinnoh_ridgeways.gd	独立存档	通过	SINNOH RIDGEWAYS PASS bridges=23 arches=26 through=276 layers=793 water=100 sides=562 rails=289 saves=53 river=4 objects=1 steps=1107 failures=0
+tools/test_sinnoh_rink.gd	独立存档	通过	ICE SCHOOL PASS entries=4 glides=146 locked=582 snow=31 staff=7 reloads=6 battles=1 steps=728 []
+tools/test_sinnoh_ruins.gd	独立存档	通过	SINNOH RUINS PASS steps=804 rooms=28 plates=21 panels=3 pickups=14 crossings=58 []
+tools/test_sinnoh_seams.gd	独立存档	通过	SINNOH TOUCH SEAMS PASS transfers=22 frames=154 actions=88 locks=3 saves=22 failures=0
+tools/test_sinnoh_shelters.gd	独立存档	通过	SINNOH SHELTERS PASS rest=6 cancelled=6 boards=3 prices=38 items=1 steps=90 doors=4
+tools/test_sinnoh_shores.gd	独立存档	通过	SINNOH SHORES PASS steps=867 falls=2 surf=10 crossings=5 []
+tools/test_sinnoh_side.gd	独立存档	通过	Platinum side events 53 checks PASS []
+tools/test_sinnoh_solar.gd	独立存档	通过	SOLAR PASS steps=938 transfers=71 spans=30 layers=78 guards=56 vent=1 saves=6 sea=23 climbs=2 people=3 items=3 []
+tools/test_sinnoh_square.gd	独立存档	通过	SINNOH SQUARE PASS entries=5 ticks=819 water=24 buildings=9 crossings=53 signs=0 people=4 finds=1 steps=801 []
+tools/test_sinnoh_theatre.gd	独立存档	通过	SINNOH THEATRE PASS crossings=44 clues=236 matches=8 wrong=26 restores=2 bosses=2 steps=2363 []
+tools/test_sinnoh_tidepool.gd	独立存档	通过	PASTORIA POOL PASS crossings=2 phases=6 controls=10 checked=4536 restores=26 bosses=1 steps=530 []
+tools/test_sinnoh_towns.gd	独立存档	通过	SINNOH TOWNS PASS buildings=49 crossings=267 lanes=73 rests=4 signs=9 people=13 hops=78 finds=16 conveyors=2 frames=12 steps=4493 []
+tools/test_sinnoh_tracks.gd	独立存档	通过	SNOW TRACKS PASS lanes=2 crossings=10 meetings=1 runner=44 prints=54 saves=2 frames=308 steps=115 []
+tools/test_sinnoh_turnback.gd	独立存档	通过	TURNBACK PASS steps=3789 trials=7 layouts=18 awards=6 transfers=123 []
+tools/test_sinnoh_villa.gd	独立存档	通过	SINNOH VILLA UI PASS []
+tools/test_sinnoh_wharf.gd	独立存档	通过	SINNOH WHARF PASS battles=1 buildings=8 crossings=24 signs=3 people=1 finds=2 steps=462 []
+tools/test_sinnoh_works.gd	独立存档	通过	IRONWORKS PASS steps=2234 pads=58 spinning=1156 chains=53 items=10 crossings=6 []
+tools/test_snowpoint_floor.gd	独立存档	通过	SNOWPOINT PASS steps=578 ice=194 checks=2 pushes=3 items=3 crossings=12 []
+tools/test_stark_approach.gd	独立存档	通过	STARK APPROACH PASS steps=691 cliffs=9 jumps=9 ramps=2 surf=66 events=3 crossings=8 []
+tools/test_stark_summit.gd	独立存档	通过	STARK SUMMIT PASS steps=3489 climbs=33 actors=35 pushes=44 items=20 battles=2 turns=7 crossings=25 []
+tools/test_start_menu.gd	独立存档	通过	START MENU PASS
+tools/test_station_yards.gd	独立存档	通过	STATION YARDS PASS frames=1320 sites=6 walk=275 gates=5 overpass=3 recoveries=54 issues=0
+tools/test_studio_tour.gd	独立存档	通过	STUDIO TOUR PASS views=29 clicks=38
+tools/test_summit.gd	独立存档	通过	SNOW LINE PASS steps=5648 trips=48 rides=8 denied=8 cancels=8 cast=8 retired=8 gates=38 items=20 old=32 reloads=8
+tools/test_switch_fields.gd	独立存档	通过	SWITCH FIELDS PASS maps=192 exits=717 steps=11700 counters=31
+tools/test_team_slots.gd	独立存档	通过	TEAM SLOTS PASS screens=19 clicks=30
+tools/test_till.gd	独立存档	通过	TILL PASS screens=17 clicks=29
+tools/test_title_touch.gd	独立存档	通过	TITLE TOUCH PASS continue, duplicate launch, arrows, START, next deliberate tap
+tools/test_tower_walk.gd	独立存档	通过	TOWER WALK PASS checks=36 []
+tools/test_travel_copy.gd	独立存档	通过	TRAVEL COPY PASS bytes=37334 views=12 touches=16
+tools/test_tree_paths.gd	独立存档	通过	TREE PATHS PASS steps=283 circuits=6 live=6 retired=6 reloads=6 views=3 issues=0
+tools/test_unova_album.gd	独立存档	通过	MEMORY PAGES PASS checks=351 viewed=30 talks=80 []
+tools/test_unova_apron.gd	独立存档	通过	UNOVA APRON PASS steps=317 events=2 repeats=3 denied=2 wind_frames=8
+tools/test_unova_arcades.gd	独立存档	通过	UNOVA ARCADES PASS artwork=42 steps=1794 signs=10 doors=28 exits=68 transfers=142 saves=28
+tools/test_unova_ascent.gd	独立存档	通过	UNOVA ASCENT PASS steps=1395 transfers=82 caves=15 openings=19 glides=8 frames=177 jumps=2 stones=3 readings=5 supplies=8 saves=13
+tools/test_unova_avenue.gd	独立存档	通过	UNOVA AVENUE PASS steps=591 warps=6 tenants=8 services=8 reuse_checks=8 signage=44 signs=2 saves=4
+tools/test_unova_bell.gd	独立存档	通过	UNOVA BELFRY PASS steps=698 warps=20 caches=1 bells=3 nurses=2 signs=10 saves=7
+tools/test_unova_berths.gd	独立存档	通过	UNOVA BERTHS PASS old saves=103 farthest=3 checked edges=88 reloads=107 laps=7 strokes=326
+tools/test_unova_campaign.gd	独立存档	通过	UNOVA CHAPTER CONTRACTS PASS 145 events × 3 starters · failures=0
+tools/test_unova_centers.gd	独立存档	通过	UNOVA CENTERS PASS steps=2446 transfers=204 stations=34 shops=68 PC=34 maps=34 nurse=34 details=31 saves=34
+tools/test_unova_charge.gd	独立存档	通过	UNOVA CHARGE PASS steps=1718 warps=28 detours=2 closed=2 signs=15 saves=7
+tools/test_unova_classrooms.gd	独立存档	通过	UNOVA CLASSROOMS PASS steps=836 warps=60 houses=9 registers=4 classmates=10 schools=1 descents=3 parcels=1 machines=1 signs=15 saves=19
+tools/test_unova_clock.gd	独立存档	通过	UNOVA CLOCK PASS steps=142 transitions=4 purchases=6 signs=4 seconds=8 ticks=64 saves=6
+tools/test_unova_coaster.gd	独立存档	通过	UNOVA COASTER PASS steps=655 warps=6 trips=16 frames=1616 locks=3 lights=3 runway=3 cast=3 saves=8
+tools/test_unova_counters.gd	独立存档	通过	UNOVA COUNTERS PASS steps=152 warps=12 desks=8 confirms=4 payments=4 refusal=6 specials=4 signs=2 saves=17
+tools/test_unova_courts.gd	独立存档	通过	UNOVA COURTS PASS steps=468 warps=16 gates=3 locks=9 hosts=6 crew=2 tours=1 signs=7 saves=6
+tools/test_unova_crags.gd	独立存档	通过	UNOVA CRAGS PASS steps=1459 warps=14 caves=3 on water=337 pickups=20 signs=0 saves=9
+tools/test_unova_crater.gd	独立存档	通过	UNOVA CRATER PASS steps=1988 warps=35 states=4 locks=2 ledges=12 stones=6 signs=6 supplies=11 saves=10
+tools/test_unova_crossings.gd	独立存档	通过	UNOVA TOUCH SEAMS PASS transfers=72 frames=504 actions=288 blocks=5 saves=43 landings=24 speakers=24 swimmers=19 water=17 pier=3
+tools/test_unova_crossroads.gd	独立存档	通过	UNOVA CROSSROADS PASS steps=2197 warps=38 rests=6 ledges=8 pushes=20 solved=6 falls=2 cuts=2 decks=2 channels=2 supplies=28 saves=18
+tools/test_unova_desert.gd	独立存档	通过	UNOVA DESERT PASS steps=1030 warps=18 medics=2 west_paths=2 statues=5 signs=14 saves=7
+tools/test_unova_districts.gd	独立存档	通过	UNOVA DISTRICTS PASS steps=859 warps=36 nurses=4 locked=4 services=2 lodge_panels=8
+tools/test_unova_entry.gd	独立存档	通过	UNOVA SHARED SAVE PASS checks=45
+tools/test_unova_faces.gd	独立存档	通过	UNOVA FACES PASS maps=856 trainer appearances=954 talks=143 stages=1129 landings=4849 guarded=0 models=114 issues=0
+tools/test_unova_facings.gd	独立存档	通过	UNOVA FACINGS PASS doors=52 exits=152 transfers=304 saves=52 lane_steps=260
+tools/test_unova_factory.gd	独立存档	通过	UNOVA FACTORY PASS steps=950 warps=12 tours=2 bridges=2 trees=2 loot=24 signs=16 saves=10
+tools/test_unova_field.gd	独立存档	通过	UNOVA FIELD PASS checks=32
+tools/test_unova_flyover.gd	独立存档	通过	UNOVA FLYOVER PASS steps=1044 transfers=50 doors=7 upper=4 side walls=24 cutaways=14 saves=4 desert=10
+tools/test_unova_foothills.gd	独立存档	通过	UNOVA FOOTHILLS PASS steps=1331 warps=12 actors=1 ledges=5 stones=36 solved=7 cuts=6 decks=6 tunnels=4 supplies=4 saves=13
+tools/test_unova_freight.gd	独立存档	通过	UNOVA FREIGHT PASS steps=1395 warps=14 benches=4 shadows=2 gates=2 cast=3 slides=10 supplies=11 saves=6
+tools/test_unova_frigate.gd	独立存档	通过	UNOVA FRIGATE PASS steps=860 warps=74 landings=24 cabins=12 pairs=11 switches=4 locks=5 loot=2 beds=2 signs=7 saves=18
+tools/test_unova_frostline.gd	独立存档	通过	UNOVA FROSTLINE PASS loops=4 ledges=8 signs=6 locks=6 supplies=3 saves=5 crossings=6 steps=1322 []
+tools/test_unova_grottos.gd	独立存档	通过	UNOVA GROTTOS PASS mouths=20 returns=20 steps=450 restores=40 habitats=5 checks=316 problems=0
+tools/test_unova_harbour.gd	独立存档	通过	UNOVA HARBOUR PASS steps=2880 warps=56
+tools/test_unova_harvest.gd	独立存档	通过	UNOVA HARVEST PASS steps=590 warps=8 tours=2 pins=154 locate=10 mirror=2 signs=18 saves=6
+tools/test_unova_headlands.gd	独立存档	通过	UNOVA HEADLANDS PASS steps=2906 warps=58 joints=17 ledges=3 pushes=6 solved=4 cuts=4 decks=6 channels=6 supplies=4 saves=11
+tools/test_unova_highlands.gd	独立存档	通过	UNOVA HIGHLANDS PASS steps=2193 transfers=40 rooms=8 pickups=10 decks=11 crossings=11 signs=11 saves=14 received=1 boards=208
+tools/test_unova_hill.gd	独立存档	通过	UNOVA HILL PASS steps=502 warps=12 porches=6 rescued=3 gifts=1 signs=7 saves=4
+tools/test_unova_hive.gd	独立存档	通过	UNOVA HIVE PASS steps=836 warps=12 plates=10 gates=12 ice=84 shuttles=4 signs=0 saves=11
+tools/test_unova_hollows.gd	独立存档	通过	UNOVA HOLLOWS PASS steps=317 transfers=4 crystals=6 sites=3 forms=2 saves=3 readings=9
+tools/test_unova_homes.gd	独立存档	通过	UNOVA HOMES PASS steps=1194 transfers=96 gates=33 exhibits=28 upper floors=10 poses=144 visits=5
+tools/test_unova_league_walk.gd	独立存档	通过	UNOVA LEAGUE PASS steps=2974 crossings=84 doors=16 board=22 locked=21 saves=10 readings=30 rosters=8 marks=18
+tools/test_unova_liberty.gd	独立存档	通过	UNOVA LIGHTHOUSE PASS steps=649 warps=18 crossings=4 guards=3 signs=16 saves=6
+tools/test_unova_liner.gd	独立存档	通过	UNOVA LINER PASS steps=866 warps=184 cabins=30 returns=90 passengers=30 signs=0 saves=18
+tools/test_unova_mall.gd	独立存档	通过	UNOVA MALL PASS steps=767 transitions=18 pickups=9 hidden=3 purchases=10 duplicates=2 denied=1 signs=14 saves=12
+tools/test_unova_marina.gd	独立存档	通过	UNOVA MARINA PASS steps=387 transfers=40 homes=5 cast=4 items=4 refused=1 coast=9 saves=3 old=5
+tools/test_unova_market.gd	独立存档	通过	UNOVA MARKET PASS steps=522 warps=24 counters=6 pickups=2 gate=1 signs=8
+tools/test_unova_mates.gd	独立存档	通过	UNOVA MATES PASS steps=278 warps=3 meetings=7 participants=17 signs=3 saves=8
+tools/test_unova_mines.gd	独立存档	通过	UNOVA MINES PASS steps=604 transfers=18 closed=3 cars=10 crew=10 pushes=7 saves=11
+tools/test_unova_moonhouse.gd	独立存档	通过	UNOVA MOONHOUSE PASS steps=1054 warps=32 rooms=8 cleared=6 loot=2 signs=22 saves=12
+tools/test_unova_moorings.gd	独立存档	通过	UNOVA MOORINGS PASS variants=20 walk=20 warps=10 denied=19 hull and sea cells=2408
+tools/test_unova_museum.gd	独立存档	通过	UNOVA MUSEUM PASS steps=428 warps=12 notes=5 exhibits=5 revivals=2 closed=1 signs=16 saves=10
+tools/test_unova_offices.gd	独立存档	通过	UNOVA OFFICES PASS steps=614 warps=90 addresses=20 desks=4 lifts=50 classes_given=2 hideout=1 signs=11 saves=9
+tools/test_unova_palace.gd	独立存档	通过	UNOVA PALACE PASS steps=1175 warps=37 rooms=10 services=2 loot=7 stages=4 signs=9 saves=15
+tools/test_unova_passport.gd	独立存档	通过	UNOVA PASSPORT PASS steps=915 transfers=26 gates=10 refusals=11 returns=2 ledges=2 rails=2 actors=5 signs=11 decks=3 channels=3 supplies=6 saves=12
+tools/test_unova_pastures.gd	独立存档	通过	UNOVA PASTURES PASS steps=1175 transfers=29 actors=9 autumn=48 months=60 homes=3 decks=2 channels=4 supplies=4 locks=3 climbs=1 saves=11 signs=11
+tools/test_unova_platforms.gd	独立存档	通过	UNOVA PLATFORMS PASS steps=1391 warps=21 trips=140 samples=1532 leaders=7 staff=5 collected=5 denied=1 signs=2 saves=12
+tools/test_unova_plaza.gd	独立存档	通过	UNOVA PLAZA PASS steps=810 warps=34 phases=8 actor checks=23 saves=1
+tools/test_unova_preserve.gd	独立存档	通过	UNOVA PRESERVE PASS steps=358 warps=0 flights=4 caches=3 signs=5 saves=7
+tools/test_unova_pwt.gd	独立存档	通过	UNOVA PWT PASS checks=155 failures=[]
+tools/test_unova_quarry.gd	独立存档	通过	UNOVA QUARRY PASS steps=2906 warps=90 crossings=4 pockets=4 growth=12 pushes=23 thaw=30 signs=43 saves=9
+tools/test_unova_reeds.gd	独立存档	通过	UNOVA REEDS PASS steps=2498 waded=980 surf=180 pools=12 blocked=56 talks=4 switches=4 restores=16
+tools/test_unova_relic.gd	独立存档	通过	UNOVA RELIC PASS steps=1480 transfers=16 rocks=4 pushes=18 drops=2 water=71 signs=7 items=11 caches=4 saves=6
+tools/test_unova_riptide.gd	独立存档	通过	UNOVA RIPTIDE PASS steps=3244 warps=310 currents=120 sea_pairs=144 pushes=6 solved=4 supplies=4 water_steps=2480 saves=19
+tools/test_unova_riverways.gd	独立存档	通过	UNOVA RIVERWAYS PASS steps=1480 transfers=36 houses=12 items=4 ledges=80 levels=16 saves=16
+tools/test_unova_seals.gd	独立存档	通过	UNOVA SEALS PASS steps=1077 warps=14 rooms=5 locks=7 keys=3 signs=5 saves=8
+tools/test_unova_seams.gd	独立存档	通过	UNOVA SEAMS PASS fields=142 links=200 lanes=2192 water=1240 locked=682 corners=36 windows=31512 failures=0
+tools/test_unova_shoals.gd	独立存档	通过	UNOVA SHOALS PASS steps=1080 warps=20 visits=2 swimmers=8 seals=2 jumps=3 cleared=1 signs=18 saves=11
+tools/test_unova_side.gd	独立存档	通过	UNOVA SIDE PASS checks=746 failures=[]
+tools/test_unova_skyway.gd	独立存档	通过	UNOVA SKYWAY PASS steps=3758 warps=36 rests=6 ledges=8 gates=2 cast=7 decks=2 channels=2 supplies=33 saves=18
+tools/test_unova_sluice.gd	独立存档	通过	UNOVA SLUICE PASS steps=1406 warps=16 rooms=4 drops=1 signs=21 guests=3 dry=120 swim=120 changes=240 supplies=17 saves=8
+tools/test_unova_snow.gd	独立存档	通过	UNOVA SNOW PASS steps=1764 months=24 winter=6 jumps=12 pickups=3 thaw=72 save=2
+tools/test_unova_soundings.gd	独立存档	通过	UNOVA SOUNDINGS PASS steps=9698 warps=60 dives=8 relics=92 sales=2 lessons=2 refused=4 saves=10 shoal=123 visitor=1
+tools/test_unova_spire.gd	独立存档	通过	UNOVA SPIRE PASS steps=1972 transfers=60 loops=2 supplies=24 trainers=4 actors=4 pushes=2 saves=12 months=48 denied=1
+tools/test_unova_sports.gd	独立存档	通过	UNOVA SPORTS PASS steps=5064 warps=168 outside=28 fixtures=28 surfaces=10 views=10 practices=332 challengers=168 signs=94 saves=28
+tools/test_unova_stage.gd	独立存档	通过	UNOVA STAGE PASS steps=642 warps=24 shows=4 homes=8 prop_cases=1 decorations=8 signs=28 saves=9
+tools/test_unova_stations.gd	独立存档	通过	UNOVA STATIONS PASS steps=1432 warps=52 stops=16 trains=4 houses=6 services=14 locks=4 rails=4 signs=36 saves=14
+tools/test_unova_stones.gd	独立存档	通过	UNOVA STONES PASS rooms=41 pushes=229 placements=86 unauthorized=86 walked=436 filled=344 saves=134 broken=[]
+tools/test_unova_studio.gd	独立存档	通过	UNOVA STUDIO PASS steps=511 warps=12 film=true archive=2 guards=3 signs=10 saves=3
+tools/test_unova_sun.gd	独立存档	通过	UNOVA SUN PASS steps=1381 warps=85 rooms=39 halls=31 pits=15 jumps=12 treasure=9 caches=5 signs=15 saves=6
+tools/test_unova_supplies.gd	独立存档	通过	UNOVA SUPPLIES PASS rooms=253 steps=35231 placements=1078 collected=1078 hidden=392 distinct=1055 aliases=23 spawn_only=0 errors=0
+tools/test_unova_tides.gd	独立存档	通过	UNOVA TIDES PASS steps=1188 warps=156 coast=68 migrated=136 dismount=2 climbs=4 refused=8 taught=2 saves=3
+tools/test_unova_trails.gd	独立存档	通过	UNOVA TRAILS PASS steps=1358 transfers=28 trailers=4 pickups=16 above=8 below=8 trainers=3 saves=20 climbs=2 refused=16
+tools/test_unova_tube.gd	独立存档	通过	UNOVA TUBE PASS steps=681 thresholds=10 refused=3 shuttles=2 saves=3
+tools/test_unova_tubeline.gd	独立存档	通过	UNOVA TUBELINE PASS steps=3026 transitions=24 pickups=8 meetings=2 panels=28 signs=24 weather=8 saves=6
+tools/test_unova_twins.gd	独立存档	通过	UNOVA TWINS PASS steps=3828 transfers=76 gates=6 actors=2 signs=9 jumps=5 stones=25 solved=6 decks=5 channels=4 climbs=2 saves=17
+tools/test_unova_verandas.gd	独立存档	通过	UNOVA VERANDAS PASS doors=51 exits=147 transfers=294 saves=162 lane_steps=28 seats=126 recoveries=90 bridge_passes=32 lap=48 jet_frames=16
+tools/test_unova_viaduct.gd	独立存档	通过	UNOVA VIADUCT PASS steps=566 blocked=40 saves=6
+tools/test_unova_visits.gd	独立存档	通过	UNOVA VISITS PASS checks=176 routes=8 rooms=18 []
+tools/test_unova_volcano.gd	独立存档	通过	UNOVA VOLCANO PASS steps=2049 warps=37 visits=2 locked=2 heals=4 signs=22 saves=6
+tools/test_unova_wheel.gd	独立存档	通过	UNOVA WHEEL PASS steps=514 warps=8 rides=4 frames=1584 guests=2 incoming=10 outgoing=20 signs=4 saves=4
+tools/test_unova_windworks.gd	独立存档	通过	UNOVA WINDWORKS PASS steps=1414 panels=91 frames=112 items=5 doors=4 exits=16 reloads=14
+tools/test_unova_works.gd	独立存档	通过	UNOVA WORKS PASS steps=392 warps=24 stripes=5 drops=1 cuts=1 supplies=7 saves=6
+tools/test_upper_storeys.gd	独立存档	通过	UPPER STOREYS PASS steps=306 doors=9 cast=5 retired=5 stops=4 saves=6 denied=6 rail=2 old=6 frames=24 redeemed=2 used=2 problems=[]
+tools/test_wayward_cycle.gd	独立存档	通过	WAYWARD CYCLE PASS steps=478 pads=9 retried=3 drops=8 pickups=6 crossings=6 []
+tools/test_web_deck.gd	独立存档	通过	WEB DECK PASS views=7 signals=28
+tools/test_workbench.gd	独立存档	通过	WORKBENCH PASS screens=26 clicks=77
+tools/test_world_atlas.gd	独立存档	通过	ATLAS PASS
+tools/test_world_returns.gd	独立存档	通过	WORLD RETURNS PASS registry=3272 bedroom_out_and_back=3164 dynamic_origins=128
+tools/test_world_walks.gd	独立存档	通过	WORLD WALK PASS regions=21 maps=211 pairs=209 steps=12552 crossings=418 road_circuits=11
+tools/test_wyndon_river.gd	独立存档	通过	RIVER PASS quay=1 frames=396 doors=3 steps=217 errors=0

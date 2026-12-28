@@ -51,6 +51,7 @@ var spoken_lines := 0
 var frontier_rules
 var frontier_kit := Callable()
 var trainer_name := ""
+var challenge_label := ""
 var backdrop := "grass"
 var backdrop_texture: Texture2D
 var dialogue_texture: Texture2D
@@ -80,10 +81,27 @@ func setup(p_team: Array, e_team: Array, seed_value: int = 0, p_bag: Array = [],
 		return
 	battle.health_changed.connect(_queue_health)
 	_build()
-	var opponent := _display_name(battle.cur_b())
-	_say("野生的 %s 出现了！" % opponent if trainer_name == "" else "%s 派出了 %s！" % [trainer_name, opponent])
+	_say(_opening_line())
 	state = "intro"
 	wait = _dur(0.9)
+
+func _opening_line() -> String:
+	var foe: Dictionary = battle.cur_b()
+	var opponent := _display_name(foe)
+	if trainer_name.is_empty():return "野生的 %s 出现了！" % opponent
+	# Scripted encounters still enforce their no-capture and no-flee rules.
+	var species:=str(Data.species_of(int(foe.species_id)).get("name",""))
+	if trainer_name in [species,"究极奈克洛兹玛","暗黑酋雷姆","失控的传说宝可梦"]:
+		challenge_label="剧情对战"
+		return "%s 向你发起了挑战！" % (opponent if trainer_name=="失控的传说宝可梦" else trainer_name)
+	return "%s 派出了 %s！" % [trainer_name,opponent]
+
+func encounter_label()->String:
+	if not challenge_label.is_empty():return challenge_label
+	return "野生对战" if trainer_name.is_empty() else "训练家对战"
+
+func report_members(side:String)->Array:
+	return [battle.cur_a()] if side=="a" else [battle.cur_b()]
 
 func _battle_engine(seed_value: int):
 	return preload("res://core/battle.gd").new(seed_value)
@@ -176,14 +194,17 @@ func _make_hpbox(pos: Vector2, c: Dictionary, player: bool) -> Control:
 	name_l.name = "Name"
 	name_l.position = Vector2(left, 1)
 	name_l.clip_text = true
-	name_l.size = Vector2(126, 20)
+	name_l.size = Vector2(114, 20)
+	name_l.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_l.add_theme_color_override("font_color", HUD_INK)
 	box.add_child(name_l)
 	_set_hpbox_name(name_l, c)
 
 	var lv := Label.new()
 	lv.name = "Lv"
-	lv.position = Vector2(left+126, 5)
+	lv.position = Vector2(left+118, 5)
+	lv.size = Vector2(42, 18)
+	lv.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
 	lv.text = "Lv %d" % int(c.get("level", 1))
 	lv.add_theme_font_size_override("font_size", 12)
 	lv.add_theme_color_override("font_color", HUD_INK)
@@ -283,6 +304,7 @@ func _make_menu() -> Control:
 	_rule(panel,Rect2(118,13,1,70))
 	_rule(panel,Rect2(15,47,207,1))
 	var options := [["战斗","fight",16],["背包","bag",2],["宝可梦","switch",1],["逃跑","flee",17]]
+	if not trainer_name.is_empty():options[3]=["战况","report",10]
 	for i in options.size():
 		var entry: Array = options[i]
 		var button := _choice(entry[0],_on_command_kind.bind(entry[1]),17)
@@ -372,17 +394,21 @@ func _open_moves() -> void:
 		var effect := "变化" if str(mv.get("category","")) == "status" else ("威力%d" % power if power > 0 else "威力—")
 		var max_pp:=preload("res://core/recovery.gd").pp_limit(c,int(moves[i]))
 		if releasing:effect="蓄力完成"
-		var details := UI.label("%s · %s · PP %d/%d" % [Data.type_name(str(mv.get("type","normal"))),effect,uses,max_pp],
-			11,Color("#506761") if uses > 0 else Color("#a05340"))
-		details.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-		UI.place(b,details,18,22,140,17)
+		var tone:=Color("#506761") if uses > 0 else Color("#a05340")
+		var details := UI.label("%s · %s" % [Data.type_name(str(mv.get("type","normal"))),effect],11,tone)
+		UI.place(b,details,18,22,84,17)
+		var remaining:=UI.label("PP %d/%d"%[uses,max_pp],11,tone)
+		remaining.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+		UI.place(b,remaining,103,22,52,17)
 		if first == null and not b.disabled:
 			first = b
 	if not exhausted and moves.size() > 2:
 		_rule(move_menu,Rect2(20,47,295,1))
 	var special: bool = not _forms().is_empty() or _has_z_move() or battle.can_use_tera("a")
 	var planned:bool=c.has("kalos_intent") or c.get("galar_intent",false)
-	var readout:=_choice("战况",report.open.bind(self),14)
+	var wild:=trainer_name.is_empty()
+	var readout:=_choice("战况" if wild else "详情",report.open.bind(self,0 if wild else 1),14)
+	readout.accessibility_name="战况" if wild else "招式详情"
 	readout.name="Report"
 	_rule(move_menu,Rect2(342,47,121,1))
 	if special or planned:
@@ -494,6 +520,7 @@ func _dur(x: float) -> float:
 	return 0.02 if fast else x
 
 func _say(text: String) -> void:
+	text = DexCatalog.message(text)
 	report.append(0,text)
 	msg.text = text
 	pending.append(text)
@@ -517,7 +544,7 @@ func _process(delta: float) -> void:
 			if pending.size() > 0:
 				wait -= delta
 				if wait <= 0:
-					msg.text = pending.pop_front()
+					msg.text = DexCatalog.message(pending.pop_front())
 					report.append(maxi(1,int(battle.completed_turns)),msg.text)
 					_play_health(spoken_lines)
 					spoken_lines += 1
@@ -550,6 +577,7 @@ func _on_command_kind(kind: String) -> void:
 		"fight": _open_moves()
 		"bag": _open_balls()
 		"switch": _open_switch()
+		"report": report.open(self,0)
 		"flee": _try_flee()
 		"form": _open_transform()
 		"z": _open_z_moves()
@@ -576,7 +604,7 @@ func _open_special() -> void:
 	var tera: bool = battle.can_use_tera("a")
 	var list := _list_sheet("SpecialPanel","特殊行动",forms.size()+int(z)+int(tera))
 	for f in forms:
-		_row(list,str(f.label),_do_transform.bind(str(f.key)))
+		_row(list,DexCatalog.form_label(int(battle.cur_a().species_id),str(f.key),str(f.label)),_do_transform.bind(str(f.key)))
 	if z:
 		_row(list,"Z 招式",_open_z_moves)
 	if tera:
@@ -587,7 +615,7 @@ func _open_transform() -> void:
 	if forms.is_empty(): return
 	var list := _list_sheet("FormPanel","选择变化",forms.size())
 	for f in forms:
-		_row(list,str(f.label),_do_transform.bind(str(f.key)))
+		_row(list,DexCatalog.form_label(int(battle.cur_a().species_id),str(f.key),str(f.label)),_do_transform.bind(str(f.key)))
 
 func _open_z_moves() -> void:
 	var c: Dictionary = battle.cur_a()
@@ -754,7 +782,7 @@ func _try_flee() -> void:
 	if state != "menu":
 		return
 	if trainer_name != "":
-		_open_commands("flee","训练家对战不能逃跑。")
+		_open_commands("report",encounter_label()+"不能逃跑。")
 		return
 	_begin_resolve()
 	pending.clear()
@@ -907,18 +935,7 @@ func _sync_sprites() -> void:
 
 func _display_name(mon: Dictionary) -> String:
 	var marker: String = {"star":"★ ", "square":"◇ "}.get(Party.shiny_kind(mon), "")
-	var display := str(mon.get("name", "?"))
-	var form := str(mon.get("form", ""))
-	if not form.is_empty():
-		var sid := int(mon.get("species_id", 0))
-		var base := str(Data.species_of(sid).get("name", ""))
-		if display.begins_with(base + "（"):
-			for variant in DexCatalog.variants(sid):
-				if int(variant.species_id) == sid and variant.get("form", "") == form:
-					var label := str(variant.label).trim_suffix("的样子")
-					display = label if label.contains(base) else base + "·" + label
-					break
-	return marker + display
+	return marker + DexCatalog.member_name(mon)
 
 func _set_hpbox_name(label: Label, mon: Dictionary) -> void:
 	label.text = _display_name(mon)

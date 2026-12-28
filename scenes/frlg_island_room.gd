@@ -115,7 +115,7 @@ func enter_online(ids: Array,mons: Array) -> void:
 	phase="arena"
 	new_arena(true)
 	var neighbor:int=members[(members.find(my_id())+1)%members.size()]
-	arena.companion=load(Data.sprite_path(int(players[neighbor])))
+	arena.companion=Arcade.Art.texture(int(players[neighbor]),"",false)
 	view_for(my_id())
 
 func my_id() -> int:

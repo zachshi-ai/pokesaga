@@ -23,7 +23,7 @@ func append(turn:int,text:String)->void:
 	history.append([turn,text])
 	if history.size()>240:history.pop_front()
 
-func open(source)->void:
+func open(source,section:=0)->void:
 	view=source
 	focus=view.get_viewport().gui_get_focus_owner()
 	var sheet:Control=view._book("BattleReport","战况","第 %d 回合"%(view.battle.completed_turns+1),16)
@@ -34,7 +34,7 @@ func open(source)->void:
 		tabs.append(b)
 	sc=UI.scroll(sheet,Vector2(8,95),Vector2(464,218))
 	content=UI.list_box(sc,6)
-	select(page)
+	select(section)
 	tabs[page].grab_focus()
 
 func close()->void:
@@ -59,8 +59,12 @@ func select(i:int)->void:
 	for k in tabs.size():UI.style_button(tabs[k],k==i)
 	var battle=view.battle
 	if i==0:
-		_side("a",battle.cur_a(),"我方")
-		_side("b",battle.cur_b(),"对手")
+		for side in ["a","b"]:
+			var members:Array=view.report_members(side)
+			for j in members.size():
+				var label:="我方" if side=="a" else "对手"
+				if members.size()>1:label+=" %d"%(j+1)
+				_side(side,members[j],label,members.size()>1)
 		var f=battle.field
 		var effects:PackedStringArray=[]
 		for pair in [[f.weather,f.weather_turns],[f.terrain,f.terrain_turns],["重力",f.gravity_turns],["戏法空间",f.trick_room_turns]]:
@@ -93,7 +97,7 @@ func select(i:int)->void:
 		if turn>=0:_entry(("第 %d 回合"%turn) if turn else "开场","\n".join(lines),UI.GREEN)
 		else:_entry("还没有出招","在这里查看本场最近的战斗消息。")
 
-func _side(side:String,m:Dictionary,label:String)->void:
+func _side(side:String,m:Dictionary,label:String,compact:bool)->void:
 	var types:PackedStringArray=[]
 	for key in m.get("types",[]):types.append(Data.type_name(key))
 	var title:="%s   %s   ·   %s   ·   HP %s  %s"%[label,view._display_name(m),"／".join(types),Cards.life(m),Cards.condition(m)]
@@ -101,7 +105,7 @@ func _side(side:String,m:Dictionary,label:String)->void:
 	for k in STAGES:
 		var stage:=int(m.stages.get(k,0))
 		if stage:stats.append(STAGES[k]+" %+d"%stage)
-	if stats.is_empty():stats.append("能力未变化")
+	if stats.is_empty() and not compact:stats.append("能力未变化")
 	var effects:PackedStringArray=[]
 	if m.get("trapped",false):effects.append("无法换人")
 	if m.has("galar_turns"):effects.append("极巨化 %d 回合"%int(m.galar_turns))
@@ -114,5 +118,5 @@ func _side(side:String,m:Dictionary,label:String)->void:
 		var n:=int(f.hazards[side][k])
 		if n>0:effects.append(str(NAMES.get(k,k))+(" %d 层"%n if k in ["spikes","toxic_spikes"] else ""))
 	var info:="    ".join(stats)
-	if effects:info+="\n"+"    ".join(effects)
+	if effects:info+=("\n" if not info.is_empty() else "")+"    ".join(effects)
 	_entry(title,info,UI.GREEN if side=="a" else Cards.ALERT)

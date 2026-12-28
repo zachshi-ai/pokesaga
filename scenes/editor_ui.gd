@@ -3,6 +3,7 @@ extends Control
 ## confirmations are local sheets. Back always unwinds one visible layer.
 const UI:=preload("res://core/field_ui.gd")
 const Cards:=preload("res://core/member_cards.gd")
+const Catalog:=preload("res://core/dex_catalog.gd")
 const Party:=preload("res://core/party.gd")
 const Recovery:=preload("res://core/recovery.gd")
 const Work:=preload("res://core/workbench.gd")
@@ -424,9 +425,9 @@ func _species(m:Dictionary)->void:
 	var row:=_line(39)
 	_at(row,"更换物种   No.%04d  %s  ›"%[id,Data.species_of(id).name],_open_picker.bind("member"),0,0,302,39)
 	_at(row,"编辑种族值",_edit_member_base,307,0,157,39)
-	var info:=Data.form_of(id,str(m.get("form","")))
+	var info:=Catalog.form_label(id,str(m.get("form","")),"默认形态")
 	row=_line(39)
-	_at(row,"形态    "+str(info.get("label","默认形态"))+"  ›",_open_picker.bind("form"),0,0,464,39)
+	_at(row,"形态    "+info+"  ›",_open_picker.bind("form"),0,0,464,39)
 	row=_line(39)
 	var labels:=["普通","★  星星闪","◇  方块闪"]
 	for i in labels.size():
@@ -450,7 +451,7 @@ func _can_remove()->bool:
 
 func _request_removal()->void:
 	if not _can_remove():return
-	_ask("移除这名成员？","%02d   %s 将被删除。\n成员不会进入盒子，保存前可以撤销。"%[slot+1,party[slot].name],
+	_ask("移除这名成员？","%02d   %s 将被删除。\n成员不会进入盒子，保存前可以撤销。"%[slot+1,Cards.title(party[slot])],
 		[["保留成员",_dismiss],["确认移除",_remove_member]])
 
 func _remove_member()->void:
@@ -631,9 +632,10 @@ func _choices()->Array:
 			if q=="" or "默认形态".contains(q):choices.append(["","默认形态"])
 			for f in Data.forms_of(int(m.species_id)):
 				if f.get("kind","") in ["mega","gmax"] or f.get("battle",false):continue
-				var label:=str(f.get("label",""))
 				var key:=str(f.get("key",""))
-				if q=="" or (label+" "+key).to_lower().contains(q):choices.append([key,label])
+				var original:=str(f.get("label",""))
+				var label:=Catalog.form_label(int(m.species_id),key,original)
+				if q=="" or (label+" "+original+" "+key).to_lower().contains(q):choices.append([key,label])
 		"ability":
 			for id in Data.stats_of(int(m.species_id),str(m.get("form",""))).get("abilities",[]):
 				var trait_row:Dictionary=Data.abilities.get(int(id),{})

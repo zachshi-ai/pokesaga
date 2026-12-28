@@ -65,6 +65,17 @@ static func resolve(e: Dictionary,flags: Dictionary)->Dictionary:
 	for guest in copy.guests:guest.name=name_for(guest.name,flags)
 	for step in copy.steps:
 		if step.has("who"):step.who=name_for(step.who,flags)
+	# Receiving the partner is saved before the closing conversation. On
+	# resume, keep the next speaker in reach without replaying the catch.
+	if e.id=="g_eternatus_caught" and flags.get("g_eternatus_received",false):
+		copy.guests=copy.guests.filter(func(actor):return actor.name!="无极汰那")
+		copy.steps[0].say=["接住了！听听丹帝接下来的安排吧。"]
+		copy.steps.remove_at(1)
+	if e.id=="g_wolf_caught" and flags.get("g_wolf_received",false):
+		copy.who="索妮亚"
+		copy.guests=copy.guests.filter(func(actor):return actor.name!=copy.who)
+		copy.steps[0].say=["它已经认可你了。聂梓还有件礼物要交给你。"]
+		copy.steps.remove_at(1)
 	return copy
 
 static func team(cfg: Dictionary,flags: Dictionary)->Dictionary:
@@ -121,6 +132,7 @@ static func _eternatus(g)->void:
 		g._store_mon(mon)
 		g._flags().g_eternatus_received=true
 		g._persist()
+		g.world.refresh_story_actors(g._flags())
 		_then(g,["球停住了。无极汰那被收服了！"]),func():Hoenn.abort_event(g))
 
 static func _collection(save: Dictionary)->Array:
@@ -145,6 +157,7 @@ static func _capture_wolf(g)->void:
 				break
 			g._flags().g_wolf_received=true
 			g._persist()
+			g.world.refresh_story_actors(g._flags())
 			_then(g,[name_for("@己方狼",g._flags())+"认可了你，带着遗物加入队伍。"])
 		else:
 			Hoenn.abort_event(g)

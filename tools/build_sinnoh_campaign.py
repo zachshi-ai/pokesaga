@@ -256,7 +256,7 @@ for floor in ('B5F','B6F'):
         show(m,obj,[flag(prereq)],[flag(name)],zh,hint5 if upper else hint6,absolute=True,sprite=spirit.upper())
 e('dist_lift','distortion_world_b6f','~DIST_WORLD_MAP_OBJECT_B6F_CYNTHIA','竹兰','三只湖之宝可梦回去了！那边的石台动了，我们可以下到最后一层。',require='boulder_uxie boulder_mesprit boulder_azelf',at=[85,80])
 e('dist_boss','distortion_world_b7f','~DIST_WORLD_MAP_OBJECT_B7F_CYRUS','赤日','这个被遗弃的世界也妨碍着我的计划。最后再与你一战！',fight('赤日','galactic_boss_cyrus_distortion_world'),say('竹兰','我来治疗你的宝可梦。前面就是骑拉帝纳。'),{'heal':True},require='dist_lift',at=[85,70])
-e('giratina','distortion_world_giratina_room','~DIST_WORLD_MAP_OBJECT_GIRATINA_ROOM_GIRATINA','骑拉帝纳','巨大的影子浮现了。骑拉帝纳以起源形态望着你！',{'battle':{'name':'骑拉帝纳','team':[{'species':487,'level':47}],'wild':True,'finish_on_escape':True,'form':'origin','capture_flag':'s_caught_487'}},at=[15,13])
+e('giratina','distortion_world_giratina_room','~DIST_WORLD_MAP_OBJECT_GIRATINA_ROOM_GIRATINA','骑拉帝纳','巨大的影子浮现了。骑拉帝纳以起源形态望着你！',{'battle':{'name':'骑拉帝纳','team':[{'species':487,'level':47,'form':'GIRATINA_ORIGIN'}],'wild':True,'finish_on_escape':True,'capture_flag':'s_caught_487'}},at=[15,13])
 e('portal','distortion_world_giratina_room','~DIST_WORLD_MAP_OBJECT_GIRATINA_ROOM_PORTAL','空间裂缝','扭曲的空间恢复平静。透过裂缝，能够看见现实世界的泉水。',warp('sendoff_spring',32,17),at=[15,13])
 e('spring','sendoff_spring','!OnFrame_Cynthia','竹兰','我们回到送行之泉了！现实与毁坏的世界都平安了。去告诉山梨博士吧。')
 e('reported','sandgem_town_pokemon_research_lab','!OnFrame_ReturnedFromDistortionWorld','山梨博士','你和宝可梦一起保护了神奥。往滨海市去吧，最后一枚徽章正等着你。')

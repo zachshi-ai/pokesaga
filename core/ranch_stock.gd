@@ -33,9 +33,8 @@ func populate(w)->void:
 			var lane0:=lerpf(l,r,float(i)/people.size())
 			var lane1:=lerpf(l,r,float(i+1)/people.size())
 			var path:="res://assets/party/%d.png"%id
-			if not ResourceLoader.exists(path):path="res://assets/mon/%d.png"%id
-			if not ResourceLoader.exists(path):continue
-			var img:Texture2D=load(path)
+			var img:Texture2D=load(path) if ResourceLoader.exists(path) else preload("res://core/dex_art.gd").texture(id,"",false)
+			if not img:continue
 			var who:String=n.get("name",Data.species_of(id).get("name",""))
 			var to_gate:=Vector2(clampf(at.x*16+8+(i-(people.size()-1)/2.)*33,l,r),b)
 			var points:=[Vector2(lane0+5,b-5),Vector2(lane1-7,b-3),

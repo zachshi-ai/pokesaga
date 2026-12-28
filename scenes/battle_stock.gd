@@ -66,9 +66,9 @@ func open(reset:=true)->void:
 		cats.all+=1
 		cats[row.cat]=int(cats.get(row.cat,0))+1
 	if rows.is_empty() and owner_view.trainer_name!="":
-		owner_view._open_commands("bag","训练家对战不能投球。\n没有可用道具。")
+		owner_view._open_commands("bag",owner_view.encounter_label()+"不能投球。\n没有可用道具。")
 		return
-	var sheet:Control=owner_view._book("BallPanel","战斗背包","训练家对战  ·  不能投球" if owner_view.trainer_name!="" else "野生对战",2)
+	var sheet:Control=owner_view._book("BallPanel","战斗背包",owner_view.encounter_label()+("  ·  不能投球" if owner_view.trainer_name!="" else ""),2)
 	if rows.is_empty():
 		UI.center(sheet,"没有可用的战斗道具。",15,UI.MUTED,8,123,464,60)
 		return

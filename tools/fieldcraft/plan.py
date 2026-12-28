@@ -811,6 +811,10 @@ class Plan:
             backdrops(self,art_image,root)
         self.data.update(tiles=self.tiles.tolist(),npcs=self.npcs,objects=self.objects,warps=self.warps,
                          street_plan=1, street_actors=sorted(self.actors), walkways=pack(np.packbits((self.road!="") & (self.tiles==0),bitorder="little").tobytes()))
+        if self.id=="galar_tower_summit":
+            # This square is free between the two summit encounters.
+            # Only move a returning player if the new guest is present.
+            self.data["street_refuges"]=[[14,7,13,7]]
         if "switch_sites" in self.data:
             self.data["switch_sites"]=self.sites
         if "galar_atlas_ports" in self.data:
