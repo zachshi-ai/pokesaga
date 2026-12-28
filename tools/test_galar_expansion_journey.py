@@ -66,6 +66,11 @@ class ExpansionPlayer(GalarPlayer):
         raise ValueError(f"{species} is not in the collection")
 
     def doubles_team(self, trio):
+        # The last den can leave only slots 9–12 conscious. Heal at Wyndon
+        # before depositing them so the PC never needs a last-partner override.
+        if not any(member[3] > 0 for member in self.state["party"][:8]):
+            self.nurse("galar_wyndon")
+            print("STAR TEAM healed before using the PC", flush=True)
         self.room_in_party(8)
         for sid in trio:self.retrieve(sid)
         for target in [1,2,0]:

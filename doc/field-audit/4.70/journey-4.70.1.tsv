@@ -1,0 +1,13 @@
+段落	脚本阶段	地点	X	Y	同行	箱内	已捕获	外观记录	剧情节点
+1	kanto	一号岛·宝可梦中心	14	6	12	42	60	138	sevii_network_online
+2	johto	白银山	30	36	7	54	75	208	j2_red_defeated
+3	hoenn	未白镇西侧民居 1F	5	7	5	61	85	296	h_champion
+4	sinnoh	双叶镇·小悠的家·2层	4	6	5	66	96	424	s_champion
+5	unova	桧扇市·家	5	9	7	71	108	570	u2_champion
+6	kalos	内向咖啡馆	11	9	7	78	122	661	k_parade
+7	alola	小悠的房间	8	7	8	85	134	754	a_credits
+8	galar	草路竞技场・对战草坪	14	12	5	93	144	778	g_badge_1
+9	wyndon	微寐森林・英雄的石台	13	8	10	93	153	883	g_hop_final
+10	armor	马师傅武馆	10	8	7	99	159	891	dlc_mustard
+11	crown	极巨巢穴・调查营地	14	5	12	105	170	902	dlc_beast
+12	star	宫门竞技场	14	9	10	107	170	905	dlc_star_wins
