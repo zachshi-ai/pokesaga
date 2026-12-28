@@ -2,9 +2,19 @@
 
 一个存档，从关都走到伽勒尔。第一次踏上新地区时，可以把队伍交给电脑，也可以带着原来的伙伴继续旅行。当地的初始伙伴、徽章和剧情通行条件单独计算。
 
-[**下载 4.70 安卓版**](https://github.com/zachshi-ai/pokesaga/releases/download/v4.70.0-study/PokeSaga-4.70.0-study.apk) · [下载 2,411 份地图的离线对照册](https://github.com/zachshi-ai/pokesaga/releases/download/v4.70.0-study/PokeSaga-4.70.0-study-maps.html) · [逐图记录与实测](doc/field-audit/4.70/README.md) · [发布说明](https://github.com/zachshi-ai/pokesaga/releases/tag/v4.70.0-study)
+[**下载 4.70.1 安卓版**](https://github.com/zachshi-ai/pokesaga/releases/download/v4.70.1-study/PokeSaga-4.70.1-study.apk) · [下载 2,411 份地图的离线对照册](https://github.com/zachshi-ai/pokesaga/releases/download/v4.70.0-study/PokeSaga-4.70.0-study-maps.html) · [逐图记录与实测](doc/field-audit/4.70/README.md) · [发布说明](https://github.com/zachshi-ai/pokesaga/releases/tag/v4.70.1-study)
 
-Godot 4.7.2 横屏同人 RPG，版本 `4.70.0-study`，versionCode 103，包名 `com.stepx.pokesaga.study`。适用 Android 7.0 及以上的 ARM64 设备。已有 4.69 学习版时直接覆盖安装，点「继续冒险」。**不要先卸载**，卸载会清除本机存档。
+Godot 4.7.2 横屏同人 RPG，版本 `4.70.1-study`，versionCode 104，包名 `com.stepx.pokesaga.study`。适用 Android 7.0 及以上的 ARM64 设备。已有 4.69 或 4.70.0 学习版时，建议先从标题页「存档管理」导出备份，再覆盖安装，点「继续冒险」。**不要先卸载**，卸载会清除本机存档。
+
+## 4.70.1 · 一路同行的伙伴
+
+按 START，点左下角的「旅程」。用方向键时，在 START 主菜单按左。选一个去过的地区，可以按获得顺序翻看徽章，再点「名人堂」重看第一次夺冠时的队伍。合众前篇和两年后的记录分别保留。
+
+| START 左下角 | 九段旅程 | 关都首次夺冠 |
+| --- | --- | --- |
+| ![水脉市菜单](.github/preview/v4.70.1/start.png) | ![跨地区进度](.github/preview/v4.70.1/journey.png) | ![首次夺冠时的 12 只伙伴](.github/preview/v4.70.1/kanto.png) |
+
+标题、START 和存档预览统一显示当地进度。比如神奥拿到第六枚徽章，三处都显示「神奥 · 徽章 6/8」。城都包括关都的后半程，共 16 枚。阿罗拉显示 4 枚大考验印章。存档预览会分别列出同行、见过和已捕获的数量。[查看同一份存档的各页画面](doc/field-audit/4.70/README.md#journey)
 
 ## 4.70 可以先试这几处
 
@@ -205,7 +215,7 @@ Godot 4.7.2 横屏同人 RPG，版本 `4.70.0-study`，versionCode 103，包名 
 ```bash
 godot --headless --path . --import
 godot --path .
-tools/build_android.sh ../交付/PokeSaga-4.70.0-study.apk
+tools/build_android.sh ../交付/PokeSaga-4.70.1-study.apk
 ```
 
 构建 Android 需要匹配的 Godot 导出模板、JDK 17、Android SDK、platform-tools、build-tools 和 Godot 可访问的本机调试签名。已配置的机器可用 `GODOT_BIN`、`JAVA_HOME`、`ANDROID_HOME` 选择工具路径。本机脚本也识别 `~/Library/Application Support/PokeSagaBuild`。学习版使用 `Android Study` 导出预设，目标架构为 ARM64，输出为签名调试 APK。安装可用 `adb install -r ../交付/PokeSaga-4.70.0-study.apk`。

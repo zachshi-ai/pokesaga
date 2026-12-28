@@ -11,6 +11,15 @@ def talk(p, room, xy, flag):
     if not earned(p, flag):
         role = {"j_basement_key":"j_fake_director","j_radio_free":"j_broadcast_boss"}.get(flag)
         p.interact("johto_" + room, xy, role=role)
+        # Only walk back after an actual knockout. Missing dialogue and locked
+        # story gates must still fail at the original interaction.
+        for attempt in range(2):
+            if earned(p, flag) or not any("赶到安全" in s for s in p.state["dialog"]):
+                break
+            print("REMATCH", flag, attempt + 1, "from", p.pos, flush=True)
+            if flag == "j_gym3":
+                p.train("johto_route_34", 25 + 2 * attempt)
+            p.interact("johto_" + room, xy, role=role)
         p.milestone(flag)
 
 
@@ -36,6 +45,10 @@ def opening(p):
 def azalea(p):
     items.route32(p)
     talk(p,"kurts_house",(1,1),"j_kurt_well")
+    # Union Cave can leave the lead on single-digit HP. Use the local nurse
+    # before challenging the well instead of assuming a lucky first turn.
+    if not earned(p,"j_well_clear"):
+        p.heal("azalea")
     talk(p,"slowpoke_well_b1_f",(2,1),"j_well_clear")
     p.train("johto_route_33",18)
     if not earned(p,"昆虫徽章"):

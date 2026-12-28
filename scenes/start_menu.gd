@@ -18,7 +18,9 @@ var can_travel:=false
 var riding:=false
 var local_ride:=false
 var badge_line:Label
+var journey_key:Button
 var address:Label
+var coordinates:Label
 var summary:PanelContainer
 var current:ColorRect
 
@@ -94,13 +96,13 @@ func setup(in_center:bool, external_pad:=false) -> void:
 	frame.add_child(current)
 	_populate(0)
 
-func show_field_status(location: String, cell: Vector2i, money: int, badges: int) -> void:
+func show_field_status(location: String, cell: Vector2i, money: int, progress: String) -> void:
 	if not summary:
 		summary=PanelContainer.new()
 		summary.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		var slab:=UI.box(Color("#163f39ea"),Color("#b6d5bc"),4)
 		slab.content_margin_left=11
-		slab.content_margin_right=11
+		slab.content_margin_right=67
 		slab.content_margin_top=6
 		slab.content_margin_bottom=6
 		summary.add_theme_stylebox_override("panel",slab)
@@ -109,16 +111,39 @@ func show_field_status(location: String, cell: Vector2i, money: int, badges: int
 		lines.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		lines.add_theme_constant_override("separation",1)
 		summary.add_child(lines)
+		var top:=HBoxContainer.new()
+		top.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		top.add_theme_constant_override("separation",6)
+		lines.add_child(top)
 		address=UI.label("",14,PAPER)
+		address.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		address.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+		coordinates=UI.label("",11,Color("#d9f0de"))
 		badge_line=UI.label("",12,Color("#fbe99b"))
-		lines.add_child(address)
+		top.add_child(address)
+		top.add_child(coordinates)
 		lines.add_child(badge_line)
+		journey_key=UI.button("旅程 ›",func():chosen.emit("旅程"),true)
+		journey_key.name="Journey"
+		journey_key.focus_mode=Control.FOCUS_NONE
+		journey_key.accessibility_name="查看旅程、徽章和名人堂"
+		add_child(journey_key)
 	address.text=location
-	badge_line.text="¥%d    徽章 %d    (%d, %d)" % [money,badges,cell.x,cell.y]
-	summary.custom_minimum_size=Vector2(clampf(maxf(badge_line.get_minimum_size().x,address.get_theme_font("font").get_string_size(location,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x)+24.,174.,278.),52.)
+	badge_line.text="%s   ¥%d"%[progress,money]
+	# The two Unova captions can coincide with a seven-digit balance.
+	var font:=badge_line.get_theme_font("font")
+	var width:=font.get_string_size(badge_line.text,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x
+	var height_px:=11 if width>206 else 12
+	badge_line.add_theme_font_size_override("font_size",height_px)
+	badge_line.clip_text=true
+	width=font.get_string_size(badge_line.text,HORIZONTAL_ALIGNMENT_LEFT,-1,height_px).x
+	coordinates.text="(%d, %d)"%[cell.x,cell.y]
+	var top_width:=address.get_theme_font("font").get_string_size(location,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+coordinates.get_minimum_size().x+6
+	summary.custom_minimum_size=Vector2(clampf(maxf(width,top_width)+82.,235.,288.),56.)
 	summary.reset_size()
 	summary.position=Vector2(8,312-summary.size.y)
+	journey_key.position=summary.position+Vector2(summary.size.x-62,6)
+	journey_key.size=Vector2(56,summary.size.y-12)
 
 func _populate(focus_row: int) -> void:
 	for b in rows:
@@ -233,8 +258,9 @@ func _input(event: InputEvent) -> void:
 		_focus(selected - 1)
 	elif event.is_action_pressed("ui_down", true) or key == KEY_S or pad == JOY_BUTTON_DPAD_DOWN:
 		_focus(selected + 1)
-	elif tools_open and (event.is_action_pressed("ui_left") or key==KEY_A):
-		handle_back()
+	elif event.is_action_pressed("ui_left") or key==KEY_A or pad==JOY_BUTTON_DPAD_LEFT:
+		if tools_open:handle_back()
+		elif not event.is_echo():chosen.emit("旅程")
 	elif not tools_open and rows[selected].text=="工具" and (event.is_action_pressed("ui_right") or key==KEY_D):
 		_activate(selected)
 	elif event.is_echo():

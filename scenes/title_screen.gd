@@ -21,6 +21,7 @@ var cancel_button: Button
 var confirm_button: Button
 var confirmation: Control
 var status_line: Label
+var progress_line: Label
 var has_file := false
 
 func setup(saved: Dictionary, file_exists: bool) -> void:
@@ -52,10 +53,14 @@ func setup(saved: Dictionary, file_exists: bool) -> void:
 		UI.place(self, continue_button, 22, 200, 174, 41)
 		continue_button.name = "Continue"
 		var location := str(saved.get("location", ""))
-		status_line = UI.label("%s  ·  %d 枚徽章" % [location, saved.get("badge_count", 0)], 12, ICE)
-		status_line.add_theme_stylebox_override("normal",UI.box(Color("#103a36ec"),Color("#4c9587"),3))
+		var detail:=Panel.new()
+		detail.add_theme_stylebox_override("panel",UI.box(Color("#103a36f2"),Color("#4c9587"),5))
+		UI.place(self,detail,22,141,214,54)
+		status_line = UI.label(location, 15, ICE)
 		status_line.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-		UI.place(self,status_line,22,172,244,25)
+		UI.place(detail,status_line,9,3,196,24)
+		progress_line=UI.label(saved.get("progress",""),13,AQUA)
+		UI.place(detail,progress_line,9,26,196,24)
 	new_button = _button("新的冒险", _on_new, saved.is_empty())
 	UI.place(self, new_button, 22, 264 if continue_button else 204, 174, 42)
 	new_button.name = "NewGame"

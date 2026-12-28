@@ -64,16 +64,21 @@ static func _preview_party(ids:Dictionary,members:Array)->void:
 		ids[int(mon.species_id)]=true
 		if mon.get("fused_part") is Dictionary:_preview_party(ids,[mon.fused_part])
 
-static func preview_count(save:Dictionary)->int:
+static func preview_totals(save:Dictionary)->Dictionary:
 	var ids:={}
-	for column in ["caught","seen"]:
-		for id in save.get("dex",{}).get(column,[])+save.get("dex_"+column,[]):
-			ids[int(id)]=true
+	for id in save.get("dex",{}).get("caught",[])+save.get("dex_caught",[]):
+		ids[int(id)]=true
 	_preview_party(ids,save.get("party",[]))
 	_preview_party(ids,save.get("box",[]))
 	for box in save.get("boxes",[]):
 		if box is Dictionary:_preview_party(ids,box.get("mons",[]))
-	return Catalog.aggregate(ids.keys()).size()
+	var caught:=Catalog.aggregate(ids.keys()).size()
+	for id in save.get("dex",{}).get("seen",[])+save.get("dex_seen",[]):
+		ids[int(id)]=true
+	return {"caught":caught, "seen":Catalog.aggregate(ids.keys()).size()}
+
+static func preview_count(save:Dictionary)->int:
+	return preview_totals(save).seen
 
 static func restore(save: Dictionary) -> void:
 	# 旧图鉴只有物种编号，保留总记录。只为实际找到的个体补录外观。

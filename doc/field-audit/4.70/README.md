@@ -1,6 +1,35 @@
 # 4.70 · 地图、触屏操作与连续存档
 
-[安卓 ARM64 安装包](https://github.com/zachshi-ai/pokesaga/releases/download/v4.70.0-study/PokeSaga-4.70.0-study.apk) · [离线地图对照册](https://github.com/zachshi-ai/pokesaga/releases/download/v4.70.0-study/PokeSaga-4.70.0-study-maps.html) · [校验文件](https://github.com/zachshi-ai/pokesaga/releases/download/v4.70.0-study/SHA256SUMS-4.70.0-study.txt) · [逐张观察](review.tsv) · [安卓截图](../../../.github/preview/v4.70)
+[安卓 ARM64 安装包](https://github.com/zachshi-ai/pokesaga/releases/download/v4.70.1-study/PokeSaga-4.70.1-study.apk) · [离线地图对照册](https://github.com/zachshi-ai/pokesaga/releases/download/v4.70.0-study/PokeSaga-4.70.0-study-maps.html) · [安卓包校验文件](https://github.com/zachshi-ai/pokesaga/releases/download/v4.70.1-study/SHA256SUMS-4.70.1-study.txt) · [逐张观察](review.tsv) · [安卓截图](../../../.github/preview/v4.70)
+
+<a id="journey"></a>
+## 4.70.1 · 在 START 里回看旅程
+
+在水脉图书馆外保存后，旧标题会把其他地区的徽章一起算进来，显示 30 枚。现在标题、存档管理和 START 统一显示「神奥 · 徽章 6/8」。第一次到新地区时，带队和寄存的选择以及剧情条件保持原样。进度页只读取已有记录，不会解锁地点、补发徽章或改写首次夺冠的队伍。
+
+| 标题 | START | 旅程记录 |
+| --- | --- | --- |
+| ![继续水脉市进度](../../../.github/preview/v4.70.1/title.png) | ![左下角旅程按钮](../../../.github/preview/v4.70.1/start.png) | ![尚未出发的章节留空](../../../.github/preview/v4.70.1/log.png) |
+
+| 存档管理 | 神奥已获得六枚徽章 | 关都首次夺冠的十二只伙伴 |
+| --- | --- | --- |
+| ![见过与捕获分别统计](../../../.github/preview/v4.70.1/save.png) | ![神奥按获得顺序查看](../../../.github/preview/v4.70.1/sinnoh.png) | ![关都名人堂](../../../.github/preview/v4.70.1/kanto.png) |
+
+在 Android 11 ARM64 模拟器把 4.70.0 覆盖升级到 4.70.1，首次启动前存档逐字节一致。读档后仍在水脉市 (5, 15)。上面两行的存档管理取自桌面 Godot 打开同一份进度，其余五张为模拟器实拍。
+
+另用到达明星赛的进度，检查两个时期的合众队伍能否单独查看。前篇六只，两年后七只，第一只大剑鬼分别是 80 级和 83 级。下面是桌面 Godot 截图。
+
+| 九段旅程 | 城都与关都 | 阿罗拉 |
+| --- | --- | --- |
+| ![九段旅程均有记录](../../../.github/preview/v4.70.1/journey.png) | ![城都十六枚](../../../.github/preview/v4.70.1/johto.png) | ![阿罗拉四枚大考验印章](../../../.github/preview/v4.70.1/alola.png) |
+
+| 合众前篇 | 两年后 |
+| --- | --- |
+| ![前篇名人堂](../../../.github/preview/v4.70.1/unova.png) | ![后篇名人堂](../../../.github/preview/v4.70.1/sequel.png) |
+
+桌面 Godot 共检查 159 份样本、950 次界面点击，包括旧版地点、再次保存后的样本和不同主线阶段。这些样本包含同一条旅程的多个保存点。下文 4.70.0 的地图、路线和对照册仍适用，4.70.1 没有修改地图数据。
+
+## 4.70.0 · 地图对照册
 
 **可以从水脉市开始。** 下载对照册后，用浏览器打开保存到本机的 HTML。搜索「水脉」或序号 47，先看整座城，再看小悠所在的位置。换到 201 可看图书馆一层。拖动分隔线能对照两个版本的同一位置。文件约 201 MiB，所有图片放在文件内，断网也能看。
 
@@ -157,7 +186,8 @@
 
 ```bash
 godot --headless --path . --import
-python3 tools/field_inventory.py --apk ../交付/PokeSaga-4.70.0-study.apk
+python3 tools/field_inventory.py --apk ../交付/PokeSaga-4.70.1-study.apk
+godot --path . --fixed-fps 60 --script res://tools/test_journey_log.gd
 python3 tools/subset_ui_font.py --check
 godot --headless --path . --fixed-fps 60 --script res://tools/test_field_rosters.gd
 godot --headless --path . --fixed-fps 60 --script res://tools/test_field_contacts.gd

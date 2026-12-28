@@ -5,6 +5,7 @@ signal closed(changed:bool)
 const UI:=preload("res://core/field_ui.gd")
 const Save:=preload("res://core/save_game.gd")
 const Copy:=preload("res://core/travel_copy.gd")
+const Progress:=preload("res://core/journey_summary.gd")
 var current:Dictionary
 var preview:Dictionary={}
 var recovering:=false
@@ -33,9 +34,11 @@ func render(note:="")->void:
 	var exists:=not data.is_empty()
 	if exists:
 		var location:=str(data.get("location_label",data.map))
-		var title:=UI.label(location,18)
+		var title:=UI.label(location,16)
 		title.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-		UI.place(card,title,12,6,279,31)
+		UI.place(card,title,12,4,277,23)
+		var marks:=Progress.progress(data,data.region)
+		UI.place(card,UI.label("%s    ·    相册 %d 张"%[marks,data.get("alola_photos",[]).size()],12,UI.GREEN),13,29,277,22)
 		var hour:=int(data.get("play_time",0))/3600
 		var minute:=int(data.get("play_time",0))%3600/60
 		var stamp:="旅程  %d 小时 %d 分钟"%[hour,minute] if hour or minute else "尚无时长记录"
@@ -43,10 +46,10 @@ func render(note:="")->void:
 			var zone:=int(Time.get_time_zone_from_system().bias)*60
 			var dt:=Time.get_datetime_string_from_unix_time(int(data.saved_at)+zone,true)
 			stamp="%s   ·   %d 小时 %02d 分钟"%[dt.left(16),hour,minute]
-		UI.place(card,UI.label(stamp,13,UI.MUTED),13,39,278,24)
+		UI.place(card,UI.label(stamp,13,UI.MUTED),13,54,277,22)
 		var team:Array=data.get("party",[]).filter(func(m):return m is Dictionary and not m.is_empty())
-		var total:=preload("res://core/dex_variants.gd").preview_count(data)
-		UI.place(card,UI.label("同行 %d 只   ·   图鉴 %d   ·   相册 %d 张"%[team.size(),total,data.get("alola_photos",[]).size()],13),13,74,283,28)
+		var totals:=preload("res://core/dex_variants.gd").preview_totals(data)
+		UI.place(card,UI.label("同行 %d   ·   见过 %d   ·   已捕获 %d"%[team.size(),totals.seen,totals.caught],13),13,79,277,25)
 		if team.is_empty():UI.place(card,UI.glyph(5),343,25,60,60)
 		else:
 			for i in team.size():

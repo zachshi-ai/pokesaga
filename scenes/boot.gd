@@ -38,6 +38,7 @@ const SinnohField := preload("res://core/sinnoh_field.gd")
 const SinnohLibrary := preload("res://core/sinnoh_library.gd")
 const SinnohSide := preload("res://core/sinnoh_side.gd")
 const Journey := preload("res://core/region_journey.gd")
+const Progress := preload("res://core/journey_summary.gd")
 const TitleScreen := preload("res://scenes/title_screen.gd")
 const WorldScript := preload("res://core/world.gd")
 const BattleScript := preload("res://core/battle.gd")
@@ -698,7 +699,7 @@ func _show_title() -> void:
 		if stored.region=="unova":Data.set_unova_era(UnovaField.era(stored.get("flags",{})))
 		var last_map: Dictionary = Data.load_map(str(stored.region), str(stored.map))
 		summary = {"location":str(stored.get("location_label", last_map.get("name", stored.map))),
-			"badge_count":Journey.badges(stored,stored.region).size() if stored.region in ["unova","kalos","alola","galar"] else stored.get("badges", []).size()}
+			"progress":Progress.progress(stored,stored.region)}
 	title_layer = CanvasLayer.new()
 	title_layer.layer = 12
 	add_child(title_layer)
@@ -9168,10 +9169,8 @@ func _start_details(first:bool)->void:
 	start_menu.alola_pelago=world.map_data.region=="alola" and _flags().get("a_ride_charizard",false)
 	if first:start_menu.setup(_in_pokemon_center(),web_controls.docked)
 	else:start_menu.has_fusion=_in_pokemon_center()
-	var badge_region: String = world.map_data.region
-	if badge_region in ["armor","crown"]:
-		badge_region = "galar"
-	start_menu.show_field_status(world.display_name(), world.player_pos, int(save_data.get("money", 0)), Journey.badges(save_data, badge_region).size())
+	start_menu.show_field_status(world.display_name(), world.player_pos, int(save_data.get("money", 0)),
+		Progress.progress(save_data,world.map_data.region))
 
 func _remove_start_menu() -> void:
 	var menu := start_menu
@@ -9192,6 +9191,15 @@ func _resume_start_menu() -> void:
 
 func _region_shortcut()->void:
 	if _bag_count(Data.REGION_TRANSFER_ITEM)>0:_open_world_atlas(true)
+
+func _open_journey_log()->void:
+	var page:=preload("res://scenes/journey_log.gd").new()
+	menu_layer.add_child(page)
+	panel_open+=1
+	page.closed.connect(func():
+		panel_open=maxi(0,panel_open-1)
+		_set_hud_visible(panel_open==0))
+	page.setup(save_data,world.map_data.region)
 
 func _open_play_settings(title:=false)->void:
 	if is_instance_valid(settings_page):return
@@ -9219,7 +9227,7 @@ func _start_selected(command: String) -> void:
 	# Keep the selected row underneath a child page. Field actions return to the map.
 	var pages := {"图鉴": _open_dex, "队伍": _open_party, "背包": _open_bag, "电脑": _open_pc,
 		"修改器": _open_editor, "融合": _open_fusion, "秘传": _open_hm,
-		"设置":_open_play_settings,"地区转移":_region_shortcut}
+		"设置":_open_play_settings,"地区转移":_region_shortcut,"旅程":_open_journey_log}
 	if pages.has(command):
 		start_menu.hide()
 		pages[command].call()
